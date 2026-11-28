@@ -47,6 +47,7 @@ import { kivonSpediTransMezoket } from "./speditrans";
 import { kivonGhibliMezoket } from "./ghibli";
 import { kivonKuehneNagelMezoket } from "./kuehne-nagel";
 import { kivonLogoTrekMezoket } from "./logotrek";
+import { kivonTransSpedMezoket } from "./trans-sped";
 
 export type Partner = {
   /** Belső azonosító (napló, mintafájlok neve). */
@@ -192,6 +193,9 @@ export const PARTNEREK: readonly Partner[] = [
     // napon belül benyújtjuk.
     fizetesiHataridoNap: 30,
     hivatkozasNeve: "Fuvarfeladat száma",
+    // A szám csak az élőfejben áll, a fejlécben "Referencia szám: N/A" —
+    // a modell ezért üresen hagyta (lásd trans-sped.ts).
+    kivon: (nyersSzoveg) => kivonTransSpedMezoket(nyersSzoveg),
   },
   {
     kod: "flott-trans",

@@ -1,5 +1,12 @@
 # PROGRESS
 
+## 2026-11-26 — Trans-Sped megbízás: a hivatkozási szám üresen maradt (Környe–Debrecen)
+- Tünet: a `74912_1795537498_order.pdf` (Trans-Sped, Környe Sonoco → Debrecen Globus) pozíciószám nélkül került be.
+- Ok: a fejlécben „Referencia szám: N/A” áll, a valódi szám „Fuvarfeladat száma: 59913” néven csak az oldalak élőfejében; a Trans-Spednek nem volt szabályalapú olvasója, a számot a nyelvi modell adta (üresen). A fájlnév első száma nem a megbízás száma.
+- Javítás: új `lib/fuvarozas/import/trans-sped.ts` (a „Fuvarfeladat száma” a pozíciószám; kétféle számnál nem tippel), bekötve a `partnerek.ts` trans-sped `kivon` mezőjébe; `drive-sync-core.ts` új `hivatkozasokPotlasa` — a már beolvasott, szám nélküli sorokat a napló nyers szövegéből pótolja (csak DB, modell nélkül; kitöltött / „nincs” jelölésű / kiszámlázott sort nem érint; csak a saját olvasóval rendelkező partnerek sorait nézi, a napló `partner_kod` szerint).
+- Teszt: `scripts/teszt-import.mts` 136/0 (5 új állítás), `teszt-kiolvasas-kepes` 22/0, tsc és eslint tiszta az érintett fájlokon.
+- Nyitott: a mintát a Drive szövegnézetén ellenőriztem, éles pdf-parse kimeneten még nem — az első éles szinkron naplója igazolja. 21 partnerből csak 4-nél (+Duvenbeck) jön szabályból a hivatkozási szám, és a forrás-ellenőrzés (`importGyanu`) a számot nem nézi.
+
 ## 2026-11-24 — Megbízások: városnév ország helyett, számlázási segéd, saját fuvar űrlap
 - `lib/fuvarozas/varos.ts`: ha az irányítószám után országnév áll („Környe, 2851 Hungary”, „Debrecen, Monostorpályi út 92, 4030 Hungary” — Trans-Sped), a város a cím első, házszám nélküli tagja. A városnév megjelenítéskor számolódik, ezért a régi sorok is javultak (#369, #452). Teszt: `scripts/teszt-varos-erintes.ts` (44 ok).
 - Kocsi-sínek: a jegy húzással adható kocsira; saját fuvar zöld; „+ Új bérfuvar” kivéve; „Számlázok” gomb a lerakott, számlázatlan bérfuvar jegye alatt.

@@ -49,7 +49,7 @@ import { pdfSzovegElemek } from "@/lib/fuvarozas/import/pdf-elemek";
 import { importModellek, oldalKepek } from "@/lib/fuvarozas/import/oldal-kepek";
 import { importGyanu, kiolvasottIgazolas } from "@/lib/fuvarozas/kiolvasas-kepes-alap";
 import { EXCEL_MIME_TIPUSOK, excelMegbizasnakLatszik, excelSzovege } from "@/lib/fuvarozas/import/excel";
-import { felismerPartner, partnerKodSzerint } from "@/lib/fuvarozas/import/partnerek";
+import { felismerPartner, PARTNEREK, partnerKodSzerint } from "@/lib/fuvarozas/import/partnerek";
 import { frissitsdFuvarozas2Modellt } from "@/lib/fuvarozas2/modell-szinkron";
 import { ellenorizKivontFuvart, type KivontFuvar } from "@/lib/fuvarozas/import/ellenorzes";
 import { dontsLerakasNapot, type LerakasNapDontes } from "@/lib/fuvarozas/import/lerakas-nap";
@@ -1272,6 +1272,56 @@ async function megrendelokHelyesbitese(hibak: string[], figyelmeztetesek: string
 }
 
 /**
+ * A MÁR BEOLVASOTT, hivatkozási szám nélküli sorok pótlása a partner
+ * determinisztikus olvasójából (pl. Trans-Sped „Fuvarfeladat száma”,
+ * trans-sped.ts). Csak DB-munka: a napló őrzi az irat nyers szövegét, nyelvi
+ * modell nem fut. Kitöltött számot, „nincs ilyen” jelölést és kiszámlázott
+ * sort nem érint, tehát kézi javítást nem ír felül.
+ *
+ * Csak a saját olvasóval rendelkező partnerek sorait nézi (a napló
+ * partner_kod mezője szerint) — a többinél úgysem jönne szám, és az irat
+ * teljes szövegét minden szinkronnál fölösleges lenne újra lekérni.
+ */
+async function hivatkozasokPotlasa(hibak: string[], figyelmeztetesek: string[]): Promise<number> {
+  const olvasosPartnerek = PARTNEREK.filter((p) => p.kivon).map((p) => p.kod);
+  if (!olvasosPartnerek.length) return 0;
+  const sorok = await query<{ id: string; fajlnev: string | null; nyers_szoveg: string }>(
+    `select f.id::text, n.fajlnev, n.nyers_szoveg
+       from fuvar_megbizasok f
+       join lateral (select x.fajlnev, x.nyers_szoveg, x.partner_kod from fuvar_import_naplo x
+                      where x.fuvar_id = f.id and x.nyers_szoveg is not null
+                      order by x.frissitve_at desc limit 1) n on true
+      where f.forras = 'pdf_import'
+        and n.partner_kod = any($1::text[])
+        and f.statusz <> 'torolt'
+        and f.reise_id is null
+        and coalesce(trim(f.pozicioszam), '') = ''
+        and not coalesce(f.pozicioszam_nincs, false)
+        and coalesce(f.szamla_szam, '') = ''
+      order by f.id`,
+    [olvasosPartnerek]
+  );
+  let potolt = 0;
+  for (const sor of sorok) {
+    try {
+      const partner = felismerPartner(normalizaltSzoveg(sor.nyers_szoveg));
+      const szam = partner?.kivon?.(sor.nyers_szoveg, null).pozicioszam?.trim();
+      if (!szam) continue;
+      await query(
+        `update fuvar_megbizasok set pozicioszam = $2 where id = $1 and coalesce(trim(pozicioszam), '') = ''`,
+        [sor.id, szam]
+      );
+      await frissitsdFuvarozas2Modellt(sor.id);
+      potolt++;
+      figyelmeztetesek.push(`${sor.fajlnev ?? `#${sor.id}`}: a hiányzó hivatkozási számot (${szam}) az iratból pótoltuk.`);
+    } catch (err) {
+      hibak.push(`hivatkozás-pótlás (${sor.id}): ${err instanceof Error ? err.message : "ismeretlen hiba"}`);
+    }
+  }
+  return potolt;
+}
+
+/**
  * Ha a sor felrakója/lerakója városnév nélküli (a modell a rakodóhely cégét
  * írta a cím helyére — K+N 36998, 2026-10-01: „AWF KFT. UM_15705911”), és
  * a partner-sablon olvasója címet ad, a címet beírjuk. A megállókon csak a
@@ -1340,6 +1390,7 @@ async function vegrehajtDriveSyncBelso(): Promise<DriveSyncEredmeny> {
   // Az új iratok után, hogy a most felvett sorok naplója már megvan.
   const figyelmeztetesek = [...uj.figyelmeztetesek];
   const helyesbitettMegrendelok = await megrendelokHelyesbitese(hibak, figyelmeztetesek);
+  await hivatkozasokPotlasa(hibak, figyelmeztetesek);
   await levelSzovegPotlasa(hibak);
   await soforAdatokPotlasa(hibak);
   return {

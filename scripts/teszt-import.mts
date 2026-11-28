@@ -23,6 +23,7 @@ import { ellenorizKivontFuvart, type KivontFuvar } from "@/lib/fuvarozas/import/
 import { findJarmuInSzoveg } from "@/lib/fuvarozas/vehicles";
 import { kivonSpediTransMezoket } from "@/lib/fuvarozas/import/speditrans";
 import { kivonGhibliMezoket } from "@/lib/fuvarozas/import/ghibli";
+import { kivonTransSpedMezoket } from "@/lib/fuvarozas/import/trans-sped";
 import { kivonKuehneNagelMezoket } from "@/lib/fuvarozas/import/kuehne-nagel";
 import { cimPontossaga } from "@/lib/fuvarozas/varos";
 import type { SzovegElem } from "@/lib/fuvarozas/import/pdf-elemek";
@@ -322,6 +323,30 @@ egyenlo(
   "Ghibli felismerése a fejlécből"
 );
 egyenlo(felismerPartner("NK_FUVMEGREND")?.kod, "ghibli", "Ghibli felismerése a nyomtatvány kódjából");
+
+// Trans-Sped: a megbízás száma „Fuvarfeladat száma” néven csak az élőfejben
+// áll, a fejlécben „Referencia szám: N/A” — a modell üresen hagyta
+// (74912_1795537498_order.pdf, 2026-11-24).
+const transSpedSzoveg =
+  "Referencia szám: N/A 1. Felrakó: Környe, Minta Kft.\n1. oldal 2026.11.24\nFuvarfeladat száma: 59913\n" +
+  "Megbízó adatai: Trans-Sped Kft. talas@trans-sped.hu\nFuvarfeladat száma:\n59913\nVontató: NMZ-492 Fuvarfeladat száma:\t59913";
+egyenlo(kivonTransSpedMezoket(transSpedSzoveg).pozicioszam, "59913", "Trans-Sped: a Fuvarfeladat száma a pozíciószám");
+egyenlo(
+  felismerPartner(transSpedSzoveg)?.kivon?.(transSpedSzoveg, null).pozicioszam,
+  "59913",
+  "Trans-Sped: a partner-sablon olvasója be van kötve"
+);
+egyenlo(
+  kivonTransSpedMezoket("Fuvarfeladat sza\u0301ma: 56303").pozicioszam,
+  "56303",
+  "Trans-Sped: bontott ékezettel (NFD) is olvas"
+);
+egyenlo(
+  kivonTransSpedMezoket("Fuvarfeladat száma: 59913 … Fuvarfeladat száma: 56303").pozicioszam,
+  undefined,
+  "Trans-Sped: kétféle számnál nem tippel"
+);
+egyenlo(kivonTransSpedMezoket("Referencia szám: N/A").pozicioszam, undefined, "Trans-Sped: szám nélkül a modell értéke marad");
 egyenlo(
   felismerPartner("HAJDÚSPEDÍCIÓ Fuvarozó és Szolgáltató Kft. 3360 Heves, Táncsics M. út 4. sz.")?.kod,
   "hajduspedicio",
