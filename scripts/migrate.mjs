@@ -1762,6 +1762,10 @@ async function naplozFuvarHelyEllenorzest(pool) {
     // Két sor NEM duplikátum, ha mindkettőnek van Út ID-je és az eltér: a
     // Duvenbeck ugyanarra az útvonalra, ugyanarra a napra több megbízást is
     // adhat (pl. 2026-09-15 Pápa → Debrecen, H80F1 és H80F2 lerakó-kód).
+    // És akkor sem, ha mindegyik sornak van számlaszáma, és mind különböző:
+    // két külön kiszámlázott fuvar (2026-11-29, pl. RBT 08-03, Endo-Star 11-24).
+    // A díj azért látszik, mert a Kimutatás/Eredmény soronként adja össze a
+    // fuvardíjat — egy két díjas duplikátum kétszer számít a bevételbe.
     const { rows: dupok } = await pool.query(
       `select kulcs,
          string_agg('#' || id || ' (' || statusz
@@ -1769,26 +1773,28 @@ async function naplozFuvarHelyEllenorzest(pool) {
            || case when coalesce(szamla_szam, '') <> '' then ', számla ' || szamla_szam else ', nincs számla' end
            || case when postazva then ', postázva' else '' end
            || case when reise_id is not null then ', Út ID ' || reise_id else '' end
+           || case when coalesce(fuvardij, 0) > 0 then ', díj ' || fuvardij::text || ' ' || fuvardij_penznem else ', díj nélkül' end
            || ')', '; ' order by id) as sorok
        from (
-         select id, statusz, ellenorzott, szamla_szam, postazva, reise_id, 'poz. ' || pozicioszam as kulcs
+         select id, statusz, ellenorzott, szamla_szam, postazva, reise_id, fuvardij, fuvardij_penznem, 'poz. ' || pozicioszam as kulcs
          from fuvar_megbizasok
          where statusz <> 'torolt' and tipus = 'sajat' and coalesce(pozicioszam, '') <> ''
          union all
-         select id, statusz, ellenorzott, szamla_szam, postazva, reise_id,
+         select id, statusz, ellenorzott, szamla_szam, postazva, reise_id, fuvardij, fuvardij_penznem,
            to_char(datum, 'YYYY-MM-DD') || ' ' || coalesce(felrako, '?') || ' → ' || lerako
          from fuvar_megbizasok
          where statusz <> 'torolt' and tipus = 'sajat'
          union all
          -- azonos nap + megrendelő: a docx+pdf párban felvett megbízást a
          -- címszöveg eltérése miatt az útvonal-kulcs nem fogja meg
-         select id, statusz, ellenorzott, szamla_szam, postazva, reise_id,
+         select id, statusz, ellenorzott, szamla_szam, postazva, reise_id, fuvardij, fuvardij_penznem,
            to_char(datum, 'YYYY-MM-DD') || ' megrendelő: ' || lower(regexp_replace(megrendelo, '[^[:alnum:]]', '', 'g'))
          from fuvar_megbizasok
          where statusz <> 'torolt' and tipus = 'sajat' and coalesce(megrendelo, '') <> ''
        ) k
        group by kulcs
        having count(*) > 1 and count(*) - count(distinct reise_id) > 0
+         and not (count(nullif(szamla_szam, '')) = count(*) and count(distinct nullif(szamla_szam, '')) = count(*))
        order by kulcs limit 40`
     );
     // Duvenbeck-átvilágítás (csak napló): a párban érkező iratok (TA =
