@@ -50,9 +50,11 @@ emlékeztető, nem feltétlenül naprakész a legutóbbi commitokhoz képest.
 
   Ha ezt javítod, az közös CSS/komponens is lehet, tehát koordinálj, nehogy
   két session egyszerre nyúljon ugyanahhoz a fájlhoz.
-- Már megvan és jól működik: alsó mobil tab-navigáció (`app-shell.tsx`),
-  44px érintési célpontok globálisan (`button.tsx`, `input.tsx`).
-- Redesign (2026-10-29-től): modulonként haladunk, a feladatleírások a
+- Már megvan és jól működik: alsó mobil tab-navigáció
+  (`components/layout/app-shell.tsx`), 44px érintési célpontok globálisan
+  (`components/ui/button.tsx`, `components/ui/input.tsx`).
+- Redesign (2026-10-29-től): modulonként haladtunk, a feladatleírások a
   `docs/redesign/*.md`-ben vannak (a 0. lépés az alap: betű, színek, kártya,
-  88 px-es oldalsáv). A Fuvarozás 2, a Számlák és a Jelenlét saját témái a
-  saját modul-lépésükben cserélődnek — ne előre, és ne egyszerre.
+  88 px-es oldalsáv). A Fuvarozás 2, a Számlák és a Jelenlét saját témái már
+  lecserélődtek (4., 6., 7. lépés, mind a main-en). Ami kimaradt vagy
+  későbbre maradt: `docs/redesign/KIMARADT.md`.

@@ -3,8 +3,8 @@
 A felügyelő (Claude) vezeti; a redesign végén ezt nézzük át a felhasználóval.
 
 ## Modulok, amik még hátravannak
-- Fuvarozás · Megbízások (R1 terv)
-- Jelenlét + Szabadság egy oldalon (K2 terv) — a felhasználó döntése: később
+- ~~Fuvarozás · Megbízások (R1 terv)~~ — kész (4. lépés).
+- ~~Jelenlét + Szabadság egy oldalon (K2 terv)~~ — kész (6. lépés).
 - Számlák · Számlalista és Kifizetve fül restyle (nem volt rá külön terv)
 - Info / kezdőlap, Dolgozók, Járművek, Beállítások — nem volt rájuk külön terv, csak az alap (0/0c) érvényes
 
@@ -43,4 +43,4 @@ A felügyelő (Claude) vezeti; a redesign végén ezt nézzük át a felhasznál
 ## Folyamat
 - Helyi előnézet nem megy: a `.env` helyi Postgresre mutat (nincs telepítve), a Postgres-teszt adatbázis elavult (hiányoznak táblák). Élesítés + szükség esetén visszavonás a gyakorlat.
 - A Mac-en a `helyi/nevegyezes.mts` (nem verziókövetett) elrontja a helyi `npm run build`-et → a build tiszta másolatban (git worktree) fut.
-- A Claude Code `~/.claude/settings.json` OpenRouter-kulcsa érvénytelen (401) → a redesign futások az előfizetéssel mennek.
+- ~~A Claude Code `~/.claude/settings.json` OpenRouter-kulcsa érvénytelen (401)~~ — 2026-11-29: az OpenRouter-útválasztás kikerült, a Claude Code mindenhol az előfizetéssel fut.

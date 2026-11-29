@@ -7,7 +7,8 @@ Next.js 16 (App Router) + React 19 + PostgreSQL. Élesben a Railway-en fut, a `m
 | Útvonal | Mi ez | Kód |
 |---|---|---|
 | `/keszlet`, `/felvasarlas`, `/erkezes` | Raklapkészlet, felvásárlás, dolgozói mobil nézet | `lib/keszlet`, `components/keszlet` |
-| `/fuvarozas2`, `/m` | Fuvarozás (Kocsik, Megbízások, Pénz, Tervezés, Ajánlat), mobil nézetek | `lib/fuvarozas`, `lib/fuvarozas2` |
+| `/fuvarozas2`, `/m`, `/utvonaltervezo.html` | Fuvarozás (Kocsik: Ma + hét, Ajánlat · Térkép: Útvonaltervező · Megbízások · Pénz), mobil nézetek | `lib/fuvarozas`, `lib/fuvarozas2`, `lib/megbizasok`, `public/utvonaltervezo.html` |
+| `/jarmuvek` | Járművek törzsadata, okmányok, Ecofleet-telemetria | `lib/jarmuvek`, `lib/jarmu-telemetria` |
 | `/szamlak` | Számlák (Számlázz.hu-szinkron, kontókivonat-párosítás) | `lib/szamlak` |
 | `/dolgozok`, `/jelenlet` | Bérek, előlegek, jelenlét, feladatok | `lib/dolgozok`, `lib/jelenlet` |
 | `/attekintes` | Vezetői mobil áttekintés | `lib/attekintes` |
@@ -42,4 +43,4 @@ Az indítás (`npm start`) előbb a `scripts/migrate.mjs`-t futtatja, utána a N
 
 Szükséges környezeti változók: `DATABASE_URL`, `SESSION_SECRET`, valamint az integrációkhoz `SZAMLAZZHU_API_KEY`, `ECOFLEET_API_KEY`, `ECOFLEET_WEBHOOK_TOKEN`, `OPENROUTER_API_KEY`, `GOOGLE_SERVICE_ACCOUNT_KEY`, `DRIVE_SYNC_SECRET`, `GMAIL_FIGYELO_SECRET`.
 
-Opcionális: `OPENROUTER_MODEL`, `OPENROUTER_PDF_MODEL` (modellválasztás), `NEXT_PUBLIC_MAP_TILE_URL`, `NEXT_PUBLIC_MAP_TILE_ATTRIBUTION` (térképcsempe), `TELEMETRIA_NAPLO` (részletes telemetria-napló), `SEED_*_PASSWORD` (a `migrate.mjs` ezekkel hozza létre a fiókokat az első induláskor — plaintext jelszó a repóba nem kerülhet), `TESZT_DATABASE_URL` (néhány DB-s teszt-szkript), `SMOKE_USER`/`SMOKE_PASSWORD` (smoke tesztek).
+Opcionális: `OPENROUTER_IMPORT_MODELLEK` (a megbízás-beolvasás modelljei vesszővel; alapból az ingyenes lista, `lib/fuvarozas/import/oldal-kepek.ts`), `NEXT_PUBLIC_MAP_TILE_URL`, `NEXT_PUBLIC_MAP_TILE_ATTRIBUTION` (térképcsempe), `TELEMETRIA_NAPLO` (részletes telemetria-napló), `SEED_*_PASSWORD` (a `migrate.mjs` ezekkel hozza létre a fiókokat az első induláskor — plaintext jelszó a repóba nem kerülhet), `TESZT_DATABASE_URL` (néhány DB-s teszt-szkript), `SMOKE_USER`/`SMOKE_PASSWORD` (smoke tesztek).
