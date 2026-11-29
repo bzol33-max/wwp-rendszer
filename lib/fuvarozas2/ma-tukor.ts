@@ -123,7 +123,7 @@ const ekezetNelkul = (x: string) => x.toLowerCase().normalize("NFD").replace(/[�
  * helykitöltő idő (a régi `tervezett_nap 00:00+00` budapesti 02:00 volt).
  * Ha a napra JÓVÁHAGYOTT menet van (lib/menet), annak sorrendje dönt.
  */
-function fuvarSorrend(fuvarok: TukorFuvar[], menetSorrend: readonly string[] | null): TukorFuvar[] {
+function fuvarSorrend(fuvarok: TukorFuvar[], menetSorrend: readonly string[] | null, kezdoCim: string | null): TukorFuvar[] {
   return alkalmazMenetSorrendet(napiSorrend(fuvarok, (f) => {
     const felrakok = f.megallok.filter((g) => g.tipus === "felrako");
     const lerakok = f.megallok.filter((g) => g.tipus === "lerako");
@@ -151,7 +151,7 @@ function fuvarSorrend(fuvarok: TukorFuvar[], menetSorrend: readonly string[] | n
       lezart: !!f.lezart,
       tervIdo,
     };
-  }), menetSorrend, (f) => f.id);
+  }, kezdoCim), menetSorrend, (f) => f.id);
 }
 
 export function tukorSorok(be: {
@@ -166,6 +166,8 @@ export function tukorSorok(be: {
   ma: string;
   /** A mai JÓVÁHAGYOTT menet megbízás-sorrendje (lib/menet), ha van — különben a közös napi szabály. */
   menetSorrend?: readonly string[] | null;
+  /** A kocsi előző lerakója: innen indul az időpont nélküli fuvarok lánca (napi-sorrend.ts). */
+  kezdoCim?: string | null;
 }): TukorSor[] {
   const { most, ma } = be;
   const allasok = be.allasok.map((a) => ({ ...a, felhasznalva: false }));
@@ -181,7 +183,7 @@ export function tukorSorok(be: {
   const eredmeny: TukorSor[] = [];
   // A megálló tényleges ideje — ehhez sorolódnak be a különálló állások.
   const rendezoIdo = new Map<TukorSor, number | null>();
-  const fuvarok = fuvarSorrend(be.fuvarok, be.menetSorrend ?? null);
+  const fuvarok = fuvarSorrend(be.fuvarok, be.menetSorrend ?? null, be.kezdoCim ?? null);
   // Ahol a kocsi MOST áll (GPS-érkezés, nincs kész) — akkor is „most”, ha egy
   // előtte álló megálló még nyitott (Micó 09-29: a két etei lerakó közül a
   // másodikon kezdett, az első „következő” lett, a valódi „most” szürke).

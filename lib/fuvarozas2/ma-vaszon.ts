@@ -56,6 +56,7 @@ import { kocsiJelzesek, type KartyaJelzes } from "@/lib/fuvarozas2/ma-kartya-ala
 import { pihenoNapE } from "@/lib/fuvarozas2/ma-het";
 import { munkanap } from "@/lib/jelenlet/shared";
 import { melegitVarosPontokat } from "@/lib/fuvarozas2/varos-pont";
+import { kocsikElozoLerakoi } from "@/lib/fuvarozas2/elozo-lerako";
 import { elvinniSurgosseg, type ElvinniSurgosseg } from "@/lib/megbizasok/elvinni-szabalyok";
 
 export type CsempeSzin = "normal" | "amber" | "red" | "mint";
@@ -472,6 +473,8 @@ export async function getMaVaszon(): Promise<MaVaszon> {
   );
   for (const f of hetFuvarok) f.partner = megbizoMegjelenites(f.jelleg, f.partner);
   const menetSorrendje = (kod: string | null, nap: string) => (kod ? menetek.get(kod)?.get(nap) ?? null : null);
+  const [elozoLerakoMa, elozoLerakoHolnap] = await Promise.all([kocsikElozoLerakoi(ma), kocsikElozoLerakoi(holnap)]);
+  await melegitVarosPontokat([...elozoLerakoMa.values(), ...elozoLerakoHolnap.values()]);
 
   const aznap = (s: { felrakas_nap: string | null; lerakas_nap: string | null }, nap: string) =>
     (s.felrakas_nap ?? "") <= nap && (s.lerakas_nap ?? s.felrakas_nap ?? "") >= nap;
@@ -803,7 +806,8 @@ export async function getMaVaszon(): Promise<MaVaszon> {
         (s) => ({
           id: s.id, felrakasNap: s.felrakas_nap, lerakasNap: s.lerakas_nap, felrako: s.felrako, lerako: s.lerako,
           tervIdo: tervIdoMegbizasbol(s.felrakas_nap, s.felrakas_ablak_tol, s.idopont),
-        })
+        }),
+        elozoLerakoHolnap.get(j.kod)
       ),
       menetSorrendje(j.kod, holnap),
       (s) => s.id
@@ -893,6 +897,7 @@ export async function getMaVaszon(): Promise<MaVaszon> {
         most,
         ma,
         menetSorrend: menetSorrendje(j.kod, ma),
+        kezdoCim: elozoLerakoMa.get(j.kod),
       }),
       holnap: holnapiak.map(blokkKesz),
       holnapFolytatodik,

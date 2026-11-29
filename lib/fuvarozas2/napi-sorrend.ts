@@ -38,6 +38,10 @@
 //    előző lerakójához (Szakoly → Kisvárda után a 20 km-re lévő Záhony, nem
 //    a 300 km-re lévő Tata). Ha valamelyik pont hiányzik, a régi, pontos
 //    városegyezéses láncolás marad.
+//    2026-11-05 („reggel Nyíracsádon kezd”): ha a hívó megadja a kocsi előző
+//    lerakóját (elozo-lerako.ts), a lánc onnan indul, nem a legkorábban
+//    rögzített fuvartól. Gergő 11.06.: Balkány után Nyíracsád jön, nem a
+//    Füzesabony, pedig az került be előbb.
 // Mesterséges helykitöltő időt (éjfél UTC, reggel 7) a szabály nem használ.
 
 import { bontsMegallokra, varosNev } from "@/lib/fuvarozas/varos";
@@ -87,8 +91,11 @@ function varosKulcs(cim: string | null): string {
   return (varosNev(cim) || "").trim().toLowerCase();
 }
 
-/** Egy kocsi fuvarjai a közös szabály szerint (a–e, láncolással). Mindig EGY kocsi listáját add át. */
-export function napiSorrend<T>(lista: T[], adat: (t: T) => SorrendAdat): T[] {
+/**
+ * Egy kocsi fuvarjai a közös szabály szerint (a–e, láncolással). Mindig EGY kocsi listáját add át.
+ * A kezdoCim a kocsi előző lerakója: innen indul a lánc, ha a lista elején időpont nélküli fuvarok állnak.
+ */
+export function napiSorrend<T>(lista: T[], adat: (t: T) => SorrendAdat, kezdoCim?: string | null): T[] {
   const elemek = lista.map((t) => {
     const a = adat(t);
     return { t, a, k: fuvarSorrendKulcs(a) };
@@ -96,7 +103,7 @@ export function napiSorrend<T>(lista: T[], adat: (t: T) => SorrendAdat): T[] {
   elemek.sort((x, y) => kulcsSorrend(x.k, y.k));
 
   // d/1) Közelség-alapú láncolás (ha minden érintett pont ismert).
-  if (kozelsegiLancolas(elemek)) return elemek.map((e) => e.t);
+  if (kozelsegiLancolas(elemek, kezdoCim ?? null)) return elemek.map((e) => e.t);
 
   // d) Láncolás az időpont nélküliek között, azonos napon: ha egy későbbi
   // elem lerakója ennek a felrakója, az előre kerül. Az időzítettek és a már
@@ -140,7 +147,7 @@ function varosPont(cim: string | null, utolso: boolean): VarosPont | null {
  * lista MINDEN időpont nélküli elemének mindkét pontja ismert — különben
  * false, és a régi szabály fut. Egyenlő távolságnál a meglévő sorrend dönt.
  */
-function kozelsegiLancolas(elemek: { a: SorrendAdat; k: FuvarSorrendKulcs }[]): boolean {
+function kozelsegiLancolas(elemek: { a: SorrendAdat; k: FuvarSorrendKulcs }[], kezdoCim: string | null): boolean {
   const csoport2 = elemek.filter((e) => e.k.csoport === 2);
   if (csoport2.length < 2) return false;
   const pontok = new Map(csoport2.map((e) => [e, { fel: varosPont(e.a.felrako, false), le: varosPont(e.a.lerako, true) }]));
@@ -153,7 +160,7 @@ function kozelsegiLancolas(elemek: { a: SorrendAdat; k: FuvarSorrendKulcs }[]): 
     while (veg < elemek.length && egyCsoport(elemek[veg].k, elemek[i].k)) veg++;
     const maradek = elemek.slice(i, veg);
     const lanc: typeof maradek = [];
-    let elozo: VarosPont | null = i > 0 ? varosPont(elemek[i - 1].a.lerako, true) : null;
+    let elozo: VarosPont | null = varosPont(i > 0 ? elemek[i - 1].a.lerako : kezdoCim, true);
     if (!elozo) {
       const elso = maradek.shift()!;
       lanc.push(elso);

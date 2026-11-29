@@ -52,6 +52,7 @@ import { getSajatTelephelyek } from "./telephelyek-db";
 import { napiSorrend, parositasiSorrend, tervIdoMegbizasbol } from "@/lib/fuvarozas2/napi-sorrend";
 import { alkalmazMenetSorrendet } from "@/lib/menet/menet-alap";
 import { menetSorrendek } from "@/lib/menet/repo";
+import { kocsikElozoLerakoi } from "@/lib/fuvarozas2/elozo-lerako";
 import { naplozEtat } from "./eta-naplo";
 import { megalloTavozas, soforAllapotSzakaszokbol, tanultRakodas, vezetSzaballyal, type LancSzabaly, type SoforAllapot } from "./eta-lanc";
 import { melegitVarosPontokat } from "@/lib/fuvarozas2/varos-pont";
@@ -682,7 +683,9 @@ function fuvarBlokkok(
   /** Fuvaronként a megbízás kiírt terv-ideje (ms; lásd tervIdoMegbizasbol) — null, ha nincs. */
   tervIdok: Map<string, number | null> = new Map(),
   /** A nap JÓVÁHAGYOTT menetének megbízás-sorrendje (lib/menet), ha van — az dönt. */
-  menetSorrend: readonly string[] | null = null
+  menetSorrend: readonly string[] | null = null,
+  /** A kocsi előző lerakója: innen indul az időpont nélküli fuvarok lánca (napi-sorrend.ts). */
+  kezdoCim: string | null = null
 ): FuvarBlokk[] {
   const blokkok = tervezettFuvarok
     .map((f): { blokk: FuvarBlokk; f: TervezettFuvarSzakasz } => {
@@ -759,7 +762,7 @@ function fuvarBlokkok(
       lezart: f.megallok.some((m) => m.fuvarLezarva),
       tervIdo: tervIdok.get(f.id) ?? null,
     };
-  }), menetSorrend, ({ f }) => f.id).map(({ blokk }) => blokk);
+  }, kezdoCim), menetSorrend, ({ f }) => f.id).map(({ blokk }) => blokk);
 }
 
 /**
@@ -835,7 +838,8 @@ async function szamitsIdovonalakat(nap: string): Promise<IdovonalNap> {
     ...sajatFuvarok.filter((row) => !napElottKesz(row)).map((row) => ({ row, tipus: "ber" as const })),
   ];
   // A napi sorrend közelség-alapú láncolásához (napi-sorrend.ts).
-  await melegitVarosPontokat(maiFuvarok.flatMap(({ row }) => [row.felrako, row.lerako]));
+  const elozoLerakok = await kocsikElozoLerakoi(napISO);
+  await melegitVarosPontokat([...maiFuvarok.flatMap(({ row }) => [row.felrako, row.lerako]), ...elozoLerakok.values()]);
   // Csúszó: a lerakási napja a megjelenített nap előtt volt, és még nincs kész.
   const csuszoIds = new Set(
     maiFuvarok.filter(({ row }) => !row.teljesitve && (row.lerakas_datum ?? row.datum) < napISO).map(({ row }) => row.id)
@@ -911,6 +915,7 @@ async function szamitsIdovonalakat(nap: string): Promise<IdovonalNap> {
       // fuvarhoz rendelhette.
       const kocsiSorai = maiFuvarok.filter(({ row }) => driverMatchesRow(jarmu, row, jarmuLista));
       const menetSorrend = menetek.get(jarmu.kod ?? jarmu.rendszamok[0] ?? "")?.get(napISO) ?? null;
+      const kezdoCim = (jarmu.kod ? elozoLerakok.get(jarmu.kod) : null) ?? null;
       const sorrend = alkalmazMenetSorrendet(parositasiSorrend(kocsiSorai.map(({ row }) => row)), menetSorrend, (row) => row.id);
       const sajatSorok = sorrend.map((row) => kocsiSorai.find((x) => x.row === row)!);
       const tervezettFuvarok = await Promise.all(
@@ -924,7 +929,7 @@ async function szamitsIdovonalakat(nap: string): Promise<IdovonalNap> {
           eloPozicio: null,
           eloEta: null,
           hiba: null,
-          fuvarok: fuvarBlokkok(keziJelolesekkel(tervezettFuvarok, sajatSorok), napISO, null, csuszoIds, gondokByFuvar, tervIdok, menetSorrend),
+          fuvarok: fuvarBlokkok(keziJelolesekkel(tervezettFuvarok, sajatSorok), napISO, null, csuszoIds, gondokByFuvar, tervIdok, menetSorrend, kezdoCim),
           napiKm: null,
           nemTervezettAllasok: [],
           vezetesSec: null,
@@ -1005,7 +1010,7 @@ async function szamitsIdovonalakat(nap: string): Promise<IdovonalNap> {
         const lancoltFuvarok = livePos
           ? await lancoltEloBecsles(jeloltFuvarok, { lat: livePos.latitude, lon: livePos.longitude }, veg, kalibracio, soforAllapotSzakaszokbol(szakaszok))
           : jeloltFuvarok;
-        const fuvarok = fuvarBlokkok(lancoltFuvarok, napISO, maiNap ? veg : null, csuszoIds, gondokByFuvar, tervIdok, menetSorrend);
+        const fuvarok = fuvarBlokkok(lancoltFuvarok, napISO, maiNap ? veg : null, csuszoIds, gondokByFuvar, tervIdok, menetSorrend, kezdoCim);
         // ETA-napló (pontosság-méréshez): a még el nem ért, 12 órán belüli
         // megállók láncolt becslése. A hiba a gps_erkezes-hez mérve jön ki
         // (lib/fuvarozas/eta-naplo.ts). Nem várjuk meg, nem dobhat. (2026-10-11)
@@ -1097,7 +1102,7 @@ async function szamitsIdovonalakat(nap: string): Promise<IdovonalNap> {
           eloPozicio: null,
           eloEta: null,
           hiba: message,
-          fuvarok: fuvarBlokkok(keziJelolesekkel(tervezettFuvarok, sajatSorok), napISO, null, csuszoIds, gondokByFuvar, tervIdok, menetSorrend),
+          fuvarok: fuvarBlokkok(keziJelolesekkel(tervezettFuvarok, sajatSorok), napISO, null, csuszoIds, gondokByFuvar, tervIdok, menetSorrend, kezdoCim),
           napiKm: null,
           nemTervezettAllasok: [],
           vezetesSec: null,

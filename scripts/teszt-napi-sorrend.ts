@@ -111,5 +111,23 @@ eq("ütközés: két bérfuvar egy napon az", berUtkozes([{ jelleg: "ber" }, { j
     ["1", "2"]);
 }
 
+// Kezdőpont: a kocsi előző lerakója (Gergő 2026-11-06: reggel Nyíracsádon kezd,
+// pedig a Füzesabony-fuvar került be előbb).
+{
+  const pontok: [string, number, number][] = [["Balkány", 47.77, 21.86], ["Nyíracsád", 47.6, 22.0], ["Mezőkövesd", 47.81, 20.57], ["Füzesabony", 47.75, 20.42], ["Nyíregyháza", 47.95, 21.72]];
+  for (const [v, lat, lon] of pontok) varosPontTarba(v, { lat, lon });
+  const f = (id: string, felrako: string, lerako: string): SorrendAdat => ({ id, felrakasNap: "2026-11-06", lerakasNap: "2026-11-06", felrako, lerako });
+  const bhs = f("363", "3390 Füzesabony, Patak u 1", "4400 Nyíregyháza, Lego u. 2.");
+  const a1p = f("364", "4262 Nyíracsád, Asszonyrész tanya 1", "3400 Mezőkövesd, Lövői út 35");
+  const sor = (l: SorrendAdat[], kezdo?: string | null) => napiSorrend(l, (x) => x, kezdo).map((x) => x.id);
+  eq("kezdőpont: Balkány után a Nyíracsád jön, a rögzítés sorrendje ellenére", sor([bhs, a1p], "4555 Balkány, Fő u. 1"), ["364", "363"]);
+  eq("kezdőpont: a bejövő sorrend nem számít", sor([a1p, bhs], "Balkány"), ["364", "363"]);
+  eq("kezdőpont nélkül marad a rögzítés sorrendje", sor([bhs, a1p]), ["363", "364"]);
+  eq("ismeretlen helyű kezdőpontnál is", sor([bhs, a1p], "Sehonnanfalva"), ["363", "364"]);
+  eq("üres kezdőpontnál is", sor([bhs, a1p], null), ["363", "364"]);
+  eq("kiírt időpont erősebb a kezdőpontnál", sor([{ ...bhs, tervIdo: Date.parse("2026-11-06T06:00:00+01:00") }, a1p], "Balkány"), ["363", "364"]);
+  eq("elkezdett fuvar után nem a kezdőpont dönt", sor([{ ...bhs, tenyIdo: Date.parse("2026-11-06T06:00:00+01:00") }, a1p, f("365", "Füzesabony", "Balkány")], "Balkány").at(0), "363");
+}
+
 console.log(`napi sorrend: ${ok} ok, ${bad} hiba`);
 if (bad) process.exit(1);
