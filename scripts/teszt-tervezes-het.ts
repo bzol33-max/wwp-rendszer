@@ -208,5 +208,21 @@ if (P.nadudvar && P.szakoly) {
   eq("megtörtént felrakás előtt nincs rés", hetiReszek({ kod: "AOPU", sofor: "Gergő", elozoVeg: null, fuvarok: [kesz, marMegtortent] }, napok, tel, 300, nap).resek.filter((r) => r.elott === "pantya").length, 0);
 }
 
+// Rakott kocsi (2026-12-03): a kocsi épp viszi az előző fuvart (felrakva, folyamatban), a GPS
+// félúton jár — a következő felrakóhoz az üres út az ELŐZŐ LERAKÓTÓL számít, nem a GPS-től.
+{
+  const nap = napok[2];
+  const uton: HetiFuvar = { ...f("rbt", "nyirbator", "debrecen", nap), felIdo: `${nap} 06:00`, allapot: "folyamatban" };
+  const kov: HetiFuvar = { ...f("duv", "debrecen", "bp", nap), allapot: "tervezett" };
+  // A GPS Tompaládonynál (messze a következő felrakótól), a lerakó viszont maga a következő felrakó városa.
+  const r = hetiReszek({ kod: "NMZ", sofor: "Micó", elozoVeg: null, fuvarok: [uton, kov], most: { pont: P.tompa, varos: "a mostani helye (GPS)" } }, napok, tel, 300, nap).resek.filter((x) => x.elott === "duv");
+  eq("rakott kocsinál nincs hamis GPS-rés", r.length, 0);
+  // Ha az előző fuvar már lezárult (nem folyamatban), a GPS marad a kiindulás.
+  const lezart: HetiFuvar = { ...uton, allapot: "teljesitve" };
+  const r2 = hetiReszek({ kod: "NMZ", sofor: "Micó", elozoVeg: null, fuvarok: [lezart, kov], most: { pont: P.tompa, varos: "a mostani helye (GPS)" } }, napok, tel, 300, nap).resek.filter((x) => x.elott === "duv");
+  eq("lezárt előző fuvar után a GPS-től számol", r2.length, 1);
+  eq("…és a rés a GPS-helytől indul", r2[0]?.honnan, "a mostani helye (GPS)");
+}
+
 console.log(`teszt-tervezes-het: ${ok} ok, ${bad} hiba`);
 if (bad) process.exit(1);

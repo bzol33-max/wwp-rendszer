@@ -117,12 +117,18 @@ export function hetiReszek(k: HetiKocsi, napok: string[], telephely: { pont: Pon
   let hol: { pont: Pont; varos: string } | null = k.elozoVeg ?? telephely;
   let holNap = elso;
   let mostBeallitva = false;
+  // Van-e úton lévő (felrakott, még le nem rakott) fuvar a sorban ez előtt.
+  let rakottanUton = false;
   for (const f of heti) {
-    // Az első még el nem kezdett mai/jövőbeli fuvar előtt a kocsi ott van, ahol a GPS mutatja.
+    // Az első még el nem kezdett mai/jövőbeli fuvar előtt a kocsi ott van, ahol a GPS mutatja —
+    // KIVÉVE, ha épp rakottan visz egy fuvart: akkor a következő felrakóhoz annak a LERAKÓJÁTÓL
+    // megy üresen, nem a pillanatnyi helyétől (2026-12-03: Micó Téglás → Budapest XXII rakottan,
+    // a lap mégis „185 km rés a mostani helye (GPS) → Újhartyán”-t írt; a valós üres út 46 km).
     if (!mostBeallitva && k.most && !f.felIdo && (!ma || f.felNap >= ma)) {
-      hol = k.most;
+      if (!rakottanUton) hol = k.most;
       mostBeallitva = true;
     }
+    if (f.felIdo && f.allapot === "folyamatban") rakottanUton = true;
     // A már megtörtént felrakás előtti út elmúlt — oda nem lehet fuvart tenni, nem rés.
     if (f.fel && hol && !f.felIdo) {
       const km = utKm(hol.pont, f.fel);
