@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Settings } from "lucide-react";
 import { requireSession } from "@/lib/auth/dal";
 import { cn } from "@/lib/utils";
@@ -10,7 +11,11 @@ import { FOFULEK, aktivFofulKulcs, type Alful } from "@/lib/fuvarozas2/fulek-sze
 
 const RENDSZER = "/fuvarozas2/rendszer";
 
-export async function Fuvarozas2Fulek({ aktiv, cim, cimNagy = false }: { aktiv: string; cim?: string; cimNagy?: boolean }) {
+export async function Fuvarozas2Fulek({ aktiv, cim, cimNagy = false, tomor = false, kozep, jobb }: {
+  aktiv: string; cim?: string; cimNagy?: boolean;
+  /** Egysoros mód (Ma + hét lap, 2026-12-03): a főfülek, az alfülek, a `kozep` és a `jobb` tartalom egy sorban, alsó vonal nélkül. */
+  tomor?: boolean; kozep?: ReactNode; jobb?: ReactNode;
+}) {
   const session = await requireSession();
   const fuvarozas = session.can("fuvarozas").view;
   const rendszer = session.can("rendszer").view || fuvarozas;
@@ -20,6 +25,41 @@ export async function Fuvarozas2Fulek({ aktiv, cim, cimNagy = false }: { aktiv: 
   const aktivKulcs = aktivFofulKulcs(fulek, aktiv);
   const aktivFofül = fulek.find((f) => f.kulcs === aktivKulcs) ?? null;
   const alfulek = aktivFofül ? aktivFofül.alfulek : [];
+
+  if (tomor) {
+    const ful = "rounded-md px-2.5 py-1 text-sm font-semibold transition-colors";
+    return (
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5">
+        {cim ? <h1 className="mr-2 text-lg font-bold tracking-tight">{cim}</h1> : null}
+        <nav className="flex items-center gap-0.5" aria-label="Fuvarozás">
+          {fulek.map((f) => {
+            const elso = f.alfulek[0];
+            const aktivE = aktivFofül?.kulcs === f.kulcs;
+            const Elem = elso.href.endsWith(".html") ? "a" : Link;
+            return (
+              <Elem key={f.kulcs} href={elso.href} aria-current={aktivE ? "page" : undefined}
+                className={cn(ful, aktivE ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                {f.label}
+              </Elem>
+            );
+          })}
+          {alfulek.filter((a) => a.href !== aktiv).map((a) => (
+            <Link key={a.href} href={a.href} className={cn(ful, "text-muted-foreground hover:bg-muted hover:text-foreground")}>{a.label}</Link>
+          ))}
+        </nav>
+        {kozep ? <div className="ml-2 min-w-0">{kozep}</div> : null}
+        <div className="ml-auto flex items-center gap-1.5">
+          {jobb}
+          {rendszer ? (
+            <Link href={RENDSZER} aria-label="Rendszer és beállítások" title="Rendszer és beállítások"
+              className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+              <Settings className="size-4" aria-hidden />
+            </Link>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-1 border-b pb-2">

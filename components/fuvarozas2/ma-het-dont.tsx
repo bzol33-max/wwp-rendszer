@@ -10,6 +10,7 @@ import { varosNev } from "@/lib/fuvarozas/varos";
 import { napCimke as relNap } from "@/lib/fuvarozas2/kocsi-sav-alap";
 import { napNevHosszu } from "@/lib/fuvarozas2/ma-het-alap";
 import { NyugtaGomb, VisszavonGomb } from "@/components/fuvarozas2/elteres-nyugta";
+import { Lenyilo } from "@/components/fuvarozas2/lenyilo";
 import { BejovoGombok, KocsiraGomb } from "@/components/fuvarozas2/ma-het-gombok";
 import { FO_GOMB, MASODLAGOS_GOMB } from "@/components/fuvarozas2/ma-het-stilus";
 
@@ -79,10 +80,10 @@ export function RamVar({ adat, het, bejovo, jegyek, szerk, fuvarozas }: {
   const l = dontLista(adat, het, bejovo);
   const t: Varo[] = [];
   for (const e of [...adat.elteresek, ...adat.nyugtazott]) {
-    t.push({ kulcs: e.kulcs, szin: e.szin, cimke: "Élő", cim: e.cim, href: e.href, also: <>{e.badge}{e.sorok[0] ? ` · ${e.sorok[0]}` : ""}</> });
+    t.push({ kulcs: e.kulcs, szin: e.szin, cimke: "Élő eltérés", cim: e.cim, href: e.href, also: <>{e.badge}{e.sorok[0] ? ` · ${e.sorok[0]}` : ""}</> });
   }
   for (const x of l.kockazat) {
-    t.push({ kulcs: `kock:${x.kocsi}:${x.szoveg}`.slice(0, 200), szin: x.szin, cimke: "Kocsi", cim: x.szoveg, href: `/fuvarozas2/kocsi/${encodeURIComponent(x.kocsi)}`, also: x.sofor });
+    t.push({ kulcs: `kock:${x.kocsi}:${x.szoveg}`.slice(0, 200), szin: x.szin, cimke: "Kocsi / sofőr", cim: x.szoveg, href: `/fuvarozas2/kocsi/${encodeURIComponent(x.kocsi)}`, also: x.sofor });
   }
   if (fuvarozas) {
     for (const h of het?.kimaradt ?? []) {
@@ -150,45 +151,53 @@ export function RamVar({ adat, het, bejovo, jegyek, szerk, fuvarozas }: {
   const var_ = t.filter((x) => !lattam(x)).sort((a, b) => Number(b.szin === "red") - Number(a.szin === "red"));
   const latott = t.filter(lattam);
 
+  // Fajtánként egy lenyíló gomb, egy sorban (2026-12-03, E terv): csukva nem foglal helyet, a darabszám látszik.
+  const csoportok: { cimke: string; tetelek: Varo[] }[] = [];
+  for (const x of var_) {
+    const cs = csoportok.find((g) => g.cimke === x.cimke);
+    if (cs) cs.tetelek.push(x); else csoportok.push({ cimke: x.cimke, tetelek: [x] });
+  }
+  const gomb = "inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-2.5 text-[13px] font-semibold ring-2 hover:bg-muted";
   return (
-    <section className="flex flex-col gap-2 rounded-2xl bg-card p-3 shadow-[var(--shadow-card)]" aria-label="Rám vár">
-      <div className="flex items-baseline gap-2 px-1">
-        <h2 className="text-[15px] font-bold">Rám vár</h2>
-        <span className={cn("text-[13px] tabular-nums", MEDDO)}>{var_.length}</span>
-        {var_.length === 0 ? <span className={cn("text-[13px]", MEDDO)}>— most nincs teendő.</span> : null}
-      </div>
-      {var_.length ? (
-        <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(270px,1fr))]">
-          {var_.map((x) => (
-            <div key={x.kulcs} className={cn("flex flex-col gap-1 rounded-xl bg-white p-2.5 ring-1", x.szin === "red" ? "ring-2 ring-[var(--f2-red)]" : "ring-foreground/15")}>
-              <div className="flex items-center justify-between gap-2">
-                <span className={cn("rounded px-1.5 py-px text-[11px] font-bold tracking-wide text-white", x.szin === "red" ? "bg-[var(--f2-red)]" : "bg-[var(--f2-amb)]")}>{x.cimke.toUpperCase()}</span>
-                {adat.nyugtazhat ? <NyugtaGomb kulcs={x.kulcs} szin={x.szin} cimke="Láttam" /> : null}
-              </div>
-              {x.href ? <Link href={x.href} className="truncate text-sm font-semibold hover:underline" title={x.cim}>{x.cim}</Link> : <div className="truncate text-sm font-semibold">{x.cim}</div>}
-              {x.also ? <div className={cn("text-[13px]", MEDDO)}>{x.also}</div> : null}
-              {x.gombok ? <div className="flex flex-wrap items-center gap-2 pt-0.5">{x.gombok}</div> : null}
-            </div>
-          ))}
-        </div>
-      ) : null}
-      {latott.length ? (
-        <details className="px-1">
-          <summary className={cn("cursor-pointer text-[13px]", MEDDO)}>{latott.length} tételt ma már láttál</summary>
-          <div className="mt-1.5 flex flex-col gap-1">
-            {latott.map((x) => {
-              const n = nyugta.get(x.kulcs);
-              return (
-                <div key={x.kulcs} className={cn("flex items-baseline gap-2 text-xs", MEDDO)}>
-                  <span className="shrink-0 font-semibold">{x.cimke}</span>
-                  <span className="min-w-0 flex-1 truncate">{x.cim}</span>
-                  <span className="shrink-0">{n?.nyugtazta ?? "—"} · {n?.mikor}</span>
-                  {adat.nyugtazhat ? <VisszavonGomb kulcs={x.kulcs} /> : null}
+    <section className="flex flex-wrap items-center gap-1.5" aria-label="Rám vár">
+      <h2 className="text-sm font-bold">Rám vár</h2>
+      {csoportok.length === 0 ? <span className={cn("text-[13px]", MEDDO)}>nincs teendő</span> : null}
+      {csoportok.map((g) => {
+        const piros = g.tetelek.some((x) => x.szin === "red");
+        return (
+          <Lenyilo
+            key={g.cimke}
+            cimke={`${g.cimke}: ${g.tetelek.length}`}
+            className={cn(gomb, piros ? "ring-[var(--f2-red)]" : "ring-[var(--f2-amb)]")}
+            gomb={<><span className={piros ? "text-[var(--f2-red)]" : "text-[var(--f2-amb)]"} aria-hidden>●</span>{g.cimke} <b className="tabular-nums">{g.tetelek.length}</b></>}
+          >
+            {g.tetelek.map((x) => (
+              <div key={x.kulcs} className={cn("flex flex-col gap-1 rounded-lg bg-white p-2 ring-1", x.szin === "red" ? "ring-2 ring-[var(--f2-red)]" : "ring-foreground/15")}>
+                <div className="flex items-start justify-between gap-2">
+                  {x.href ? <Link href={x.href} className="min-w-0 truncate text-sm font-semibold hover:underline" title={x.cim}>{x.cim}</Link> : <div className="min-w-0 truncate text-sm font-semibold">{x.cim}</div>}
+                  {adat.nyugtazhat ? <NyugtaGomb kulcs={x.kulcs} szin={x.szin} cimke="Láttam" /> : null}
                 </div>
-              );
-            })}
-          </div>
-        </details>
+                {x.also ? <div className={cn("text-[13px]", MEDDO)}>{x.also}</div> : null}
+                {x.gombok ? <div className="flex flex-wrap items-center gap-2 pt-0.5">{x.gombok}</div> : null}
+              </div>
+            ))}
+          </Lenyilo>
+        );
+      })}
+      {latott.length ? (
+        <Lenyilo cimke={`Ma már láttam: ${latott.length}`} className={cn(gomb, "ring-1 ring-foreground/15 font-medium", MEDDO)} gomb={<>láttam <b className="tabular-nums">{latott.length}</b></>}>
+          {latott.map((x) => {
+            const n = nyugta.get(x.kulcs);
+            return (
+              <div key={x.kulcs} className={cn("flex items-baseline gap-2 px-1 text-xs", MEDDO)}>
+                <span className="shrink-0 font-semibold">{x.cimke}</span>
+                <span className="min-w-0 flex-1 truncate">{x.cim}</span>
+                <span className="shrink-0">{n?.nyugtazta ?? "—"} · {n?.mikor}</span>
+                {adat.nyugtazhat ? <VisszavonGomb kulcs={x.kulcs} /> : null}
+              </div>
+            );
+          })}
+        </Lenyilo>
       ) : null}
     </section>
   );

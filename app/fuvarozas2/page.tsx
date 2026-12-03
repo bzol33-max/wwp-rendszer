@@ -7,7 +7,7 @@ import { getTervezo, type BejovoSor } from "@/lib/fuvarozas2/tervezo";
 import { Fuvarozas2Fulek } from "@/components/fuvarozas2/fulek";
 import { MaVaszonNezet } from "@/components/fuvarozas2/ma-vaszon";
 import { DontesreVarSor, VisszfuvarRiasztasok } from "@/components/fuvarozas2/kocsi-savok";
-import { FejlecJobb, IrodaSor, MaHetKocsi, VaroKocsi } from "@/components/fuvarozas2/ma-het";
+import { FejlecJobb, MaHetKocsi } from "@/components/fuvarozas2/ma-het";
 import { RamVar } from "@/components/fuvarozas2/ma-het-dont";
 import { getKetOszlop } from "@/lib/fuvarozas2/megbizasok";
 import { getKocsiSinekAdat, type Jegy } from "@/lib/fuvarozas2/kocsi-sinek";
@@ -51,8 +51,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
   const { savok, dontesreVar, riasztasok } = await getKocsiSavok(adat, elotoltes);
   const savSzerint = new Map(savok.map((s) => [s.kod, s]));
 
-  const aktiv = adat.kocsik.filter((k) => !k.helykitolto && !k.varakozo);
-  const varok = adat.kocsik.filter((k) => k.helykitolto || k.varakozo);
   const hetSorok = new Map((het?.osszegzes?.kocsik ?? []).map((x) => [x.kod, x.het]));
 
   return (
@@ -70,26 +68,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
         <MaVaszonNezet adat={adat} savok={savok} />
       </div>
 
-      {/* Asztal (768 px-től): Ma + hét egy lapon */}
-      <div className="hidden flex-col gap-3 md:flex">
-        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-          <div className="min-w-0 flex-1">
-            <Fuvarozas2Fulek aktiv="/fuvarozas2" cim="Ma + hét" cimNagy />
-          </div>
-          <div className="pt-1.5"><FejlecJobb adat={adat} het={het} szerkeszthet={szerk} /></div>
-        </div>
-        <IrodaSor adat={adat} />
+      {/* Asztal (768 px-től): egy képernyő — felső sor (menü · Rám vár · gombok), alatta a 4 kocsi egyforma oszlopa (2026-12-03, E terv). */}
+      <div className="hidden flex-col gap-2.5 md:flex">
+        <Fuvarozas2Fulek
+          aktiv="/fuvarozas2"
+          cim="Fuvarozás"
+          tomor
+          kozep={<RamVar adat={adat} het={het} bejovo={bejovo} jegyek={jegyLista} szerk={szerk} fuvarozas={fuvarozas} />}
+          jobb={<FejlecJobb adat={adat} het={het} szerkeszthet={szerk} />}
+        />
         {fuvarozas && !het ? (
-          <p className="rounded-xl bg-[var(--f2-amb-l)] px-4 py-2 text-sm text-[var(--f2-amb)]">A hét adatai most nem töltődtek be — frissítsd az oldalt; addig csak a mai rész látszik.</p>
+          <p className="rounded-xl bg-[var(--f2-amb-l)] px-4 py-1.5 text-sm text-[var(--f2-amb)]">A hét adatai most nem töltődtek be — frissítsd az oldalt; addig csak a mai rész látszik.</p>
         ) : null}
-        <RamVar adat={adat} het={het} bejovo={bejovo} jegyek={jegyLista} szerk={szerk} fuvarozas={fuvarozas} />
-
-        {/* Kocsinként egy oszlop, teljes szélességben — 4 kocsira méretezve (2026-12-03, C terv). */}
-        <div
-          className="grid gap-4 overflow-x-auto xl:h-[calc(100dvh-150px)] xl:min-h-[620px]"
-          style={{ gridTemplateColumns: [...aktiv.map(() => "minmax(270px,1fr)"), ...varok.map(() => "minmax(130px,170px)")].join(" ") }}
-        >
-          {aktiv.map((k, i) => (
+        <div className="grid grid-cols-2 gap-4 xl:h-[calc(100dvh-104px)] xl:min-h-[560px] xl:grid-cols-4">
+          {adat.kocsik.slice(0, 4).map((k, i) => (
             <MaHetKocsi
               key={k.kod ?? `k-${i}`}
               k={k}
@@ -99,9 +91,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
               hetSor={hetSorok.get(k.kod ?? "")}
               szerk={szerk}
               jegyek={jegyek}
+              sorszam={i}
             />
           ))}
-          {varok.map((k, i) => <VaroKocsi key={k.kod ?? `v-${i}`} k={k} />)}
         </div>
       </div>
     </div>

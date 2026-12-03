@@ -1,5 +1,15 @@
 # PROGRESS
 
+## 2026-12-03 (6) — Ma + hét: egy képernyő, 4 egyforma oszlop, új kocsi-fejléc (E/I terv, Zoltán jóváhagyta; ág: `claude/egy-kepernyo`, NINCS élesítve)
+- **Felső rész egy sorban** (`fulek.tsx` új `tomor` módja + `app/fuvarozas2/page.tsx`): cím, főfülek, „Ajánlat”, a „Rám vár”, az idő, lapozó, „+ Bejegyzés”, **„+ Saját fuvar”** (a Megbízások lap meglévő űrlapjára visz: `?uj=1`). Az „Iroda” sor megszűnt (`IrodaSor` törölve).
+- **„Rám vár” fajtánként csoportosítva** (`RamVar`, új `components/fuvarozas2/lenyilo.tsx`): csoportonként egy lenyíló gomb a darabszámmal (Számlázandó, Bejövő megbízás, Kocsira vár, Élő eltérés, …), piros keret, ha sürgős tétel van benne; „láttam N” külön lenyíló a visszavonáshoz. Csukva nem foglal helyet.
+- **4 egyforma oszlop mindig** (`xl:grid-cols-4`): a még nem dolgozó kocsi is ugyanazt a fejlécet kapja „—” értékekkel (`VaroKocsi` törölve). Színek az oszlop sorszáma szerint: arany · petrol · indigó · bordó (`OSZLOP_SZIN`), erős bal él + nagyon halvány háttér, a nap-sávok a kocsi színében.
+- **Új kocsi-fejléc** (3 + 8 terv): színes tömb a rendszámmal és a sofőrrel, sötét rész az állapottal / hellyel / napi km-rel, a határon kör-óra a hátralévő napi vezetési idővel (90 perc alatt piros), alatta egy sor: kezdett · végez kb. · legk. Kikerült a fejlécből: sebességóra, l/100, „Vezetés ma … (GPS-becslés)” szöveg (ez utóbbi az óra súgójában van).
+- **Üres napok összevonva** („H–Sze · dec. 7.–9. · szabad”); a mai nap is sávot kapott, a kék keretes „Ma” doboz megszűnt.
+- A megálló sorában a becsült odaérés rövidebb: „péntek → ma ~17:03”.
+- Teszt: teljes sor 0 hiba, typecheck + eslint tiszta. Helyi előnézet 1440×900-on: görgetés nélkül kifér (900 px), a lenyíló működik. Éles adaton még nem láttam.
+- Nyitott: 1280 px alatt 2 oszlop van egymás alatt (ott görgetni kell); a kocsi törzsadat-színe (`fuvar_jarmuvek.szin`) ezen a lapon már nem számít.
+
 ## 2026-12-03 (5) — Megálló: a megbízás napja ÉS a becsült odaérés együtt (Zoltán kérése; ág: `claude/lerakas-becsles`, NINCS élesítve)
 - A mai blokk minden hátralévő megállójánál a terv (a megbízás napja/ablaka) mellett „→ odaér ma ~17:03” (kék) — akkor is, ha a megálló másnapra szól: így látszik, ha a kocsi már előző nap odaér, és oda lehet telefonálni. Ilyenkor a cég/telefon sor is megjelenik. Forrás: a heti becslő (`FuvarEredmeny.megallok`, a hátralévő megállók a végükről illesztve, típus-egyezéssel). `MegalloEredmeny.nap` új mező.
 - A lerakás napjának sora: „lerakás Debrecen (megbízás szerint) · a kocsi már csütörtök ~17:03 odaér”.
