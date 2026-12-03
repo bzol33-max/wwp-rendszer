@@ -61,7 +61,7 @@ export function HuzhatoJegy({ id, jelleg, nap, children }: { id: string; jelleg:
     <li
       draggable
       onDragStart={(e) => { e.dataTransfer.setData(HUZAS_TIPUS, JSON.stringify({ id, jelleg, nap })); e.dataTransfer.effectAllowed = "move"; }}
-      className="w-56 shrink-0 cursor-grab active:cursor-grabbing"
+      className="w-60 shrink-0 cursor-grab active:cursor-grabbing"
       title="Fogd meg és húzd a kocsi sínjére"
     >
       {children}
@@ -70,7 +70,7 @@ export function HuzhatoJegy({ id, jelleg, nap, children }: { id: string; jelleg:
 }
 
 /** Egy kocsi sínje mint ejtési cél: a ráejtett tálca-jegy erre a kocsira kerül (kocsihozAdom / setFuvarJarmu). */
-export function SinCel({ kod, engedett, children }: { kod: string; engedett: boolean; children: React.ReactNode }) {
+export function SinCel({ kod, engedett, children, className, style }: { kod: string; engedett: boolean; children: React.ReactNode; /** A sor saját kinézete (a kocsi színével); nélküle a régi fehér kártya. */ className?: string; style?: React.CSSProperties }) {
   const router = useRouter();
   const [felette, setFelette] = useState(false);
   const [fut, start] = useTransition();
@@ -97,9 +97,10 @@ export function SinCel({ kod, engedett, children }: { kod: string; engedett: boo
           }
         });
       }}
-      className={"rounded-2xl bg-card/60 p-3 shadow-[var(--shadow-card)] transition " + (felette ? "ring-2 ring-primary bg-primary/5" : "") + (fut ? " opacity-60" : "")}
+      style={style}
+      className={(className ?? "rounded-2xl bg-card/60 p-3 shadow-[var(--shadow-card)]") + " transition " + (felette ? "ring-2 ring-primary bg-primary/5" : "") + (fut ? " opacity-60" : "")}
     >
-      {felette ? <p className="mb-2 text-xs font-semibold text-primary">Engedd el: erre a kocsira kerül ({kod})</p> : null}
+      {felette ? <p className="mb-1 px-2 text-xs font-semibold text-primary">Engedd el: erre a kocsira kerül ({kod})</p> : null}
       {children}
     </section>
   );

@@ -4379,3 +4379,13 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - `lib/keszlet/actions.ts` `getKifizetesek30Nap()` (csak olvas): `paid_at` alapján, eladó + kifizetés szerint csoportosítva, tételekkel.
 - `components/keszlet/kifizetesek-csempe.tsx` (`KifizetesekGomb`): kis „Kifizetések” gomb a „Kifizetésre váró tételek” fejlécében → felugró 30 napos lista, soronként kis gomb → tételes ablak + Másolás. (Zoltán: ne legyen állandó lista a lapon.)
 - Csak asztali nézet; adatmodell nem változott. Ellenőrzés: tsc, eslint.
+
+### 2026-12-03 (12) — Kocsik lap: olvashatóbb kocsikártya; Megbízások lap a Kocsik lap mintájára (B · Sorok)
+- Kocsikártya (élesben, 55bf873): sofőr nagyban, rendszám kicsiben; állapot, hely és a kezdett / végez / legk. idők nagyobbak.
+- Megbízások asztali sín-nézet (ág: `claude/megbizasok-sorok`), Zoltán a „B · Sorok” tervet választotta, a havi számokat egy vékony sorba kérte:
+  - egysoros fejléc (főfülek + Lista/Levelek/Partnerek) — `Fuvarozas2Fulek tomor` most az alfüleket is kirajzolja, ha több van;
+  - az 5 havi csempe + hónap-sáv helyett egy vékony sor (részletek az egér alatt);
+  - kocsinként színes sor a Kocsik lap színeivel (`lib/fuvarozas2/kocsi-szinek.ts`, közös) és kocsikártyával (havi bevétel, km, Ft/km, nyitott);
+  - tömör jegy (bal él a kocsi színe, késésnél piros/sárga), 4 kocsira tervezve (hiányzó kocsi = üres sor).
+  - Adat, húzás, Számlázok / Jóváhagyás gomb, mobil nézet és a régi táblás nézet változatlan.
+- tsc + eslint tiszta; navigáció 28 ok, kocsi-sínek teszt zöld.
