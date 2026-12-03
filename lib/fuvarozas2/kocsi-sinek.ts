@@ -45,14 +45,14 @@ export type KocsiSinekAdat = {
   beallitas: { kiadasFt: number | null; celFt: number | null };
 };
 
-type MegalloIdo = { megbizas_id: string; tipus: string; sorszam: number; gps_erkezes: string | null; sofor_kesz_at: string | null };
+type MegalloIdo = { megbizas_id: string; tipus: string; sorszam: number; gps_tavozas: string | null; sofor_kesz_at: string | null };
 type SzamlaKelte = { szamla_szam: string; kelte: string };
 
 async function pecsetForrasok(ids: string[], szamlaSzamok: string[]) {
   const [megallok, szamlak] = await Promise.all([
     ids.length
       ? query<MegalloIdo>(
-          `select megbizas_id::text, tipus, sorszam, gps_erkezes::text, sofor_kesz_at::text
+          `select megbizas_id::text, tipus, sorszam, gps_tavozas::text, sofor_kesz_at::text
              from fuvar_megallok where megbizas_id = any($1::bigint[]) order by megbizas_id, sorszam`,
           [ids]
         )
@@ -67,11 +67,13 @@ async function pecsetForrasok(ids: string[], szamlaSzamok: string[]) {
   ]);
   const felvetel = new Map<string, string>();
   const lerakas = new Map<string, string>();
+  // Felvett / lerakott akkor a megálló, ha a kocsi EL IS JÖTT onnan (GPS-távozás) vagy a sofőr késznek
+  // jelölte — az odaérkezés nem elég: nem tudni, hányan állnak előtte, sorra kerül-e aznap (Zoltán, 2026-12-03).
+  // A lerakás pecsétje az UTOLSÓ lerakóé: amíg az nincs kész, a korábbi lerakó ideje nem számít.
   for (const m of megallok) {
-    const t = m.sofor_kesz_at ?? m.gps_erkezes;
-    if (!t) continue;
-    if (m.tipus === "felrako" && !felvetel.has(m.megbizas_id)) felvetel.set(m.megbizas_id, t);
-    if (m.tipus === "lerako") lerakas.set(m.megbizas_id, t); // sorszám szerint az utolsó marad
+    const t = m.sofor_kesz_at ?? m.gps_tavozas;
+    if (m.tipus === "felrako" && t && !felvetel.has(m.megbizas_id)) felvetel.set(m.megbizas_id, t);
+    if (m.tipus === "lerako") { if (t) lerakas.set(m.megbizas_id, t); else lerakas.delete(m.megbizas_id); }
   }
   const kelte = new Map(szamlak.map((s) => [s.szamla_szam, s.kelte]));
   return { felvetel, lerakas, kelte };

@@ -171,7 +171,7 @@ export async function getTervezesHet(resKulcs?: string, het?: string): Promise<T
      left join fuvar_partnerek p on p.id = m.partner_id
      left join fuvar_jarmuvek j on j.id = m.jarmu_id
      left join lateral (select g.cim_nyers, g.lat, g.lon, to_char(coalesce(g.gps_erkezes, g.sofor_megerkezett_at, g.sofor_kesz_at, g.gps_tavozas) at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI') as teny from fuvar_megallok g where g.megbizas_id = m.id and g.tipus = 'felrako' order by g.sorszam limit 1) fel on true
-     left join lateral (select g.cim_nyers, g.lat, g.lon, to_char(coalesce(g.gps_erkezes, g.sofor_megerkezett_at, g.sofor_kesz_at, g.gps_tavozas) at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI') as teny from fuvar_megallok g where g.megbizas_id = m.id and g.tipus = 'lerako' order by g.sorszam desc limit 1) le on true
+     left join lateral (select g.cim_nyers, g.lat, g.lon, to_char(coalesce(g.sofor_kesz_at, g.gps_tavozas) at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI') as teny from fuvar_megallok g where g.megbizas_id = m.id and g.tipus = 'lerako' order by g.sorszam desc limit 1) le on true
      where m.torolt_at is null and m.allapot is not null and m.datum is not null
        and coalesce(m.lerakas_datum, m.datum) >= $1::date - 180 and m.datum <= $2::date
      order by m.datum, m.id`,
@@ -181,6 +181,7 @@ export async function getTervezesHet(resKulcs?: string, het?: string): Promise<T
   // (2026-10-21: a keddre írt Tata → Tompaládony szerdán ment).
   for (const s of sorok) {
     if (s.fel_teny) s.fel_nap = s.fel_teny.slice(0, 10);
+    // Lerakottnak az számít, ahonnan a kocsi el is jött (távozás / sofőr „kész”) — az odaérkezés nem elég (Zoltán, 2026-12-03).
     if (s.le_teny) s.le_nap = s.le_teny.slice(0, 10);
     if (s.le_nap < s.fel_nap) s.le_nap = s.fel_nap;
   }

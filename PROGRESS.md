@@ -1,5 +1,11 @@
 # PROGRESS
 
+## 2026-12-03 (9) — Lerakott = a kocsi el is jött onnan (ág: `claude/lerakva-ha-eljott`)
+- Hiba élesben (Zoltán, 17:54): Micó 17:33-kor odaért a debreceni lerakóhoz (BMW), és a rendszer rögtön lerakottnak vette: „Lerakás 12.03” pecsét, a „Rám vár” számlázandónak mutatta, a pénteki sor eltűnt („P–Sze szabad”, „Szabad: holnap”). Pedig az odaérkezéskor nem tudni, sorra kerül-e aznap.
+- Ok: a pecsét (`lib/fuvarozas2/kocsi-sinek.ts` `pecsetForrasok`) és a heti nézet tényleges lerakási napja (`tervezes-het.ts`, `le.teny`) a GPS-ÉRKEZÉST nézte.
+- Javítás: mindkettő a távozást nézi (`sofor_kesz_at ?? gps_tavozas`). A felvétel pecsétje ugyanígy (a felrakóról elindult). Több lerakónál az UTOLSÓ lerakó távozása számít. A megbízás automatikus lezárása eddig is a távozáshoz volt kötve (`fuvarKeszGpsSzerint`) — az nem változott.
+- Teszt: teljes sor 0 hiba, typecheck + eslint tiszta. Az SQL-változásra nincs egységteszt; élesítés után Micó sorát kell megnézni.
+
 ## 2026-12-03 (8) — Becslés: az úton lévő, felrakott kocsi nem vár a megálló napjáig (ág: `claude/uton-becsles`)
 - Hiba élesben (Zoltán, 17:24): Micó felrakva Debrecennél járt (M35), a lerakó a megbízás szerint pénteki → a lap „péntek → holnap ~06:24”-et írt és a „végez” üres lett. Ok: `heti-utemterv-alap.ts` az első megállóhoz mindig a megálló napjának napkezdésétől indította az utat; amíg a felrakó volt az első megálló (mai nap), ez nem látszott, a felrakás után viszont a lerakó (másnap) lett az első.
 - Javítás: a lánc első fuvarjánál, rakott ráállással (`raallasRakott`) az indulás = most. Fel nem rakott fuvarnál marad a régi szabály. 3 új teszt (80 ok).
