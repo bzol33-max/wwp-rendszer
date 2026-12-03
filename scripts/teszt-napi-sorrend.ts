@@ -4,7 +4,7 @@
 // Valós minta: Gergő (AOPU-427) 2026-10-05 — a Lösung-fuvar (#293) korábban
 // lett rögzítve, mint a két saját fuvar, mégis az a nap utolsó fuvarja.
 
-import { berUtkozes, napiSorrend, osszehasonlitFuvarokat, parositasiSorrend, tervIdoMegbizasbol, type SorrendAdat } from "@/lib/fuvarozas2/napi-sorrend";
+import { napiSorrend, osszehasonlitFuvarokat, parositasiSorrend, tervIdoMegbizasbol, type SorrendAdat } from "@/lib/fuvarozas2/napi-sorrend";
 import { varosPontTarba } from "../lib/fuvarozas2/varos-pont-tar";
 
 let ok = 0, bad = 0;
@@ -89,8 +89,6 @@ eq("párosítás: a bejövő sorrend nem számít", parositasiSorrend([parSor("3
     parositasiSorrend([parSor("10"), parSor("12", { idopont: "08:00" })]).map((x) => x.id));
 }
 
-eq("ütközés: Gergő 10.05. (1 bér + 2 saját) nem az", berUtkozes([{ jelleg: "ber" }, { jelleg: "sajat" }, { jelleg: "sajat" }]), false);
-eq("ütközés: két bérfuvar egy napon az", berUtkozes([{ jelleg: "ber" }, { jelleg: "ber" }]), true);
 
 // 2026-10-19: közelség-alapú lánc (Gergő 10.20.: #324 Szakoly → Kisvárda,
 // #325 Tata → Tompaládony, #329 Záhony → Dunakeszi — id-sorrendben jött,

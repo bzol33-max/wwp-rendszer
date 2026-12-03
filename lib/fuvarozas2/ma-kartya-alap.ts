@@ -14,16 +14,7 @@ export type JelzesBemenet = {
   holnapFolytatodik: boolean;
   tavolletMa: TavolletTipus | null;
   tavolletHolnap: TavolletTipus | null;
-  /** Egész napos bejegyzés (szerviz, műszaki …) — aznap nem hiányzik a fuvar. */
-  egeszNaposMa: boolean;
-  egeszNaposHolnap: boolean;
-  /** Ma nem munkanap (szombat, vasárnap, ünnep) — nincs „ma nincs fuvar” jelzés. */
-  maPihenonap: boolean;
   holnapCimke: string;
-};
-
-const RAGOS: Record<string, string> = {
-  holnap: "Holnapra", "hétfő": "Hétfőre", kedd: "Keddre", szerda: "Szerdára", "csütörtök": "Csütörtökre", "péntek": "Péntekre", szombat: "Szombatra", "vasárnap": "Vasárnapra",
 };
 
 /** A szalag sorai súlyosság szerint (piros elöl), a sorrend egyébként a felsorolásé. */
@@ -31,21 +22,17 @@ export function kocsiJelzesek(b: JelzesBemenet): KartyaJelzes[] {
   const ki: KartyaJelzes[] = [];
   for (const e of b.elteresek) ki.push({ szin: e.szin, szoveg: e.hely ? `${e.badge} · ${e.hely}` : e.badge });
 
-  const holnap = b.holnapCimke.toLowerCase();
   if (b.tavolletMa) {
     ki.push(b.vanMaiFuvar
       ? { szin: "red", szoveg: `Ma ${TAVOLLET_NEV[b.tavolletMa].toLowerCase()} (Jelenlét) — de van mai fuvar` }
       : { szin: "amber", szoveg: `Ma ${TAVOLLET_NEV[b.tavolletMa].toLowerCase()} (Jelenlét)` });
-  } else if (!b.vanMaiFuvar && !b.egeszNaposMa && !b.maPihenonap) {
-    ki.push({ szin: "amber", szoveg: "Ma nincs fuvar — keress" });
   }
+  // Az üres nap nem figyelmeztetés (2026-12-03): a napban „szabad”-ként látszik, a szalagon nem.
 
   if (b.tavolletHolnap) {
     ki.push(b.vanHolnapiFuvar || b.holnapFolytatodik
       ? { szin: "red", szoveg: `${b.holnapCimke} ${TAVOLLET_NEV[b.tavolletHolnap].toLowerCase()} (Jelenlét) — de van fuvar` }
       : { szin: "amber", szoveg: `${b.holnapCimke} ${TAVOLLET_NEV[b.tavolletHolnap].toLowerCase()} (Jelenlét) — ne tervezz` });
-  } else if (!b.vanHolnapiFuvar && !b.holnapFolytatodik && !b.egeszNaposHolnap) {
-    ki.push({ szin: "amber", szoveg: `${RAGOS[holnap] ?? `${b.holnapCimke}ra`} még nincs fuvar` });
   }
 
   return ki.map((j, i) => ({ j, i })).sort((x, y) => (x.j.szin === y.j.szin ? x.i - y.i : x.j.szin === "red" ? -1 : 1)).map((x) => x.j);

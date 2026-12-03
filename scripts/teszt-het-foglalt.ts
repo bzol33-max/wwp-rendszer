@@ -104,9 +104,7 @@ eq("g) idős", bejegyzesFoglalas({ tol: "07:00", ig: "09:00", alkalom: "2026-10-
 {
   const f = [F("l", [M("2026-10-20", null, 30)], 60)];
   const nincs = utemterv(f, K("2026-10-20T08:00"), P(), napok);
-  eq("l) foglalt nélkül van délután szabad", nincs.napok[1].delutanSzabad != null, true);
   const van = utemterv(f, K("2026-10-20T08:00"), P([{ tol: "2026-10-20T11:00", ig: "2026-10-20T12:00" }]), napok);
-  eq("l) foglalt délután → nincs", van.napok[1].delutanSzabad, null);
 }
 
 console.log(`teszt-het-foglalt: ${ok} ok, ${bad} hiba`);

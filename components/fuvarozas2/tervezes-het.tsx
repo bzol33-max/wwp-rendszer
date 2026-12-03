@@ -174,8 +174,8 @@ function UtemKartya({ f, e, nap, szerep }: { f: HetiFuvar; e: FuvarEredmeny; nap
   );
 }
 
-/** R4 napi mérleg a cella alján (+ napi pihenő / kamionstop sor, délután szabad link). */
-function NapMerlegSav({ m, szabadHref, foglalt }: { m: NapMerleg; szabadHref: string; foglalt: boolean }) {
+/** R4 napi mérleg a cella alján (+ napi pihenő / kamionstop sor). */
+function NapMerlegSav({ m }: { m: NapMerleg }) {
   const vanTartalom = m.vegez || m.vezetesPerc > 0 || m.rakottKm > 0 || m.uresKm > 0 || m.napiPihenoTol || m.kamionstop;
   if (!vanTartalom) return null;
   const k: TilalmiAblak | null = m.kamionstop;
@@ -193,11 +193,6 @@ function NapMerlegSav({ m, szabadHref, foglalt }: { m: NapMerleg; szabadHref: st
             style={{ width: `${Math.min(100, (v / NAPI_MAX_PERC) * 100)}%` }} />
         </div>
       </div>
-      {m.delutanSzabad && !foglalt ? (
-        <Link href={szabadHref} scroll={false} className="font-medium text-[var(--f2-amb)] hover:underline">
-          délután szabad · {ido(m.delutanSzabad.maradekVezetesPerc)} vezetés →
-        </Link>
-      ) : null}
     </div>
   );
 }
@@ -324,9 +319,6 @@ export function TervezesHetNezet({ adat, szerkeszthet }: { adat: TervezesHet; sz
                     const bej = kocsi.bejegyzesek?.[c.nap] ?? [];
                     const tav = kocsi.tavollet?.[c.nap] ?? null;
                     const foglalt = napFoglalt(bej, tav);
-                    const szabadRes = c.resek.find((r) => r.haza) ?? c.resek[c.resek.length - 1];
-                    const szabadHref = szabadRes ? hetLink(het, szabadRes.kulcs)
-                      : `/fuvarozas2/timocom?honnan=${encodeURIComponent(m?.vegez?.varos ?? "")}`;
                     return (
                     <Fragment key={c.nap}>
                     {savElott.has(c.nap) ? <SzunetSav cimke={savElott.get(c.nap)!} /> : null}
@@ -352,7 +344,7 @@ export function TervezesHetNezet({ adat, szerkeszthet }: { adat: TervezesHet; sz
                         {bej.map((b) => <BejegyzesKartya key={`${b.id}-${b.alkalom}`} b={b} szerk={szerkeszthet} e={eredmeny.get(bejegyzesFuvarId(b))} />)}
                         {c.resek.filter((r) => r.haza).map((r) => <ResChip key={r.kulcs} r={r} aktiv={k?.kulcs === r.kulcs} het={het} />)}
                         {c.szabad && !foglalt ? <BejegyzesFelvitel kocsik={felvitelKocsik} kocsiKod={kocsi.kod} nap={c.nap} mod="cella" szerk={szerkeszthet} vegez={m?.vegez ? { ido: hhmm(m.vegez.ido), varos: m.vegez.varos } : null} /> : null}
-                        {m ? <NapMerlegSav m={m} szabadHref={szabadHref} foglalt={foglalt} /> : null}
+                        {m ? <NapMerlegSav m={m} /> : null}
                       </div>
                     </td>
                     </Fragment>

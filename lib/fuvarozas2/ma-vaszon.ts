@@ -41,7 +41,7 @@ import { getJarmuvek } from "@/lib/fuvarozas/jarmuvek-db";
 import type { MegalloReszlet } from "@/lib/fuvarozas/sofor-adatok";
 import type { Allapot } from "@/lib/fuvarozas/allapot";
 import { tukorSorok, type TukorSor } from "@/lib/fuvarozas2/ma-tukor";
-import { berUtkozes, napiSorrend, tervIdoMegbizasbol } from "@/lib/fuvarozas2/napi-sorrend";
+import { napiSorrend, tervIdoMegbizasbol } from "@/lib/fuvarozas2/napi-sorrend";
 import { menetSorrendek } from "@/lib/menet/repo";
 import { alkalmazMenetSorrendet } from "@/lib/menet/menet-alap";
 import { hetNapjai, jarmuNev, kocsiHelykitolto, type HetFuvar } from "@/lib/fuvarozas2/ma-het";
@@ -855,8 +855,7 @@ export async function getMaVaszon(): Promise<MaVaszon> {
       vanHolnapiFuvar: holnapiak.length > 0,
       holnapFolytatodik,
       tavolletMa: tavMa, tavolletHolnap: tavHolnap,
-      egeszNaposMa: bejMa.some((b) => b.tol == null || b.ig == null), egeszNaposHolnap: bejHolnap.some((b) => b.tol == null || b.ig == null),
-      maPihenonap, holnapCimke,
+      holnapCimke,
     });
     return {
       kod: j.kod,
@@ -931,11 +930,9 @@ export async function getMaVaszon(): Promise<MaVaszon> {
   const holnapiak = sorok.filter((s) => aznap(s, holnap));
   const holnapKocsiNelkul = holnapiak.filter((s) => !s.jarmu_kod);
   // Csak két bérfuvar ugyanarra a kocsira és napra ütközés; a köré tervezett saját fuvar nem.
-  const utkozes = osszesJarmu.filter((j) => berUtkozes(holnapiak.filter((s) => s.jarmu_kod === j.kod))).length;
   const holnapDoboz: { cimke: string; ertek: string; szin: CsempeSzin }[] = [
     { cimke: `${holnapCimke}i megbízás`, ertek: String(holnapiak.length), szin: "normal" },
     { cimke: `${holnapCimke} kocsi nélkül`, ertek: String(holnapKocsiNelkul.length), szin: holnapKocsiNelkul.length > 0 ? "red" : "normal" },
-    { cimke: "Ütközés", ertek: utkozes === 0 ? "nincs" : `${utkozes} kocsi`, szin: utkozes > 0 ? "amber" : "normal" },
   ];
 
   const elvinniSorok = await query<{ id: string; felrako: string | null; lerako: string | null; legkorabban: string | null; legkesobb: string | null }>(

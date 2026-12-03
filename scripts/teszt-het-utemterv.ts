@@ -13,7 +13,6 @@
 //   (a) A fuvar ELSŐ megállója előtti tétlen rés (előző távozás → napKezdes / indulás) ugyanúgy
 //       számít, mint egy megállóbeli várakozás: ≥ 45 p szünet, ≥ 660 p napi pihenő.
 //   (b) NapMerleg.vezetesPerc a kezdő napon tartalmazza a kezdes.napiPerc-et (a tachó szerint
-//       ma már levezetett időt), hogy a delutanSzabad maradéka valós legyen.
 //   (c) km/perc kettévágásnál (napi pihenő / kamionstop) a km arányos a vezetett percekkel; a
 //       teszt Math.round-dal hasonlít (a kerekítés módja szabad).
 //   (d) A szakasz-km „rakott”, a ráállás-km „üres” — saját fuvarnál is.
@@ -65,10 +64,10 @@ const nap = (r: R, n: string) => {
   if (!x) return null;
   return {
     nap: x.nap, rakottKm: Math.round(x.rakottKm), uresKm: Math.round(x.uresKm), berFt: Math.round(x.berFt),
-    vezetesPerc: Math.round(x.vezetesPerc), napiPihenoTol: x.napiPihenoTol, kamionstop: x.kamionstop, delutanSzabad: x.delutanSzabad,
+    vezetesPerc: Math.round(x.vezetesPerc), napiPihenoTol: x.napiPihenoTol, kamionstop: x.kamionstop ,
   };
 };
-const URES = (n: string) => ({ nap: n, rakottKm: 0, uresKm: 0, berFt: 0, vezetesPerc: 0, napiPihenoTol: null, kamionstop: null, delutanSzabad: null });
+const URES = (n: string) => ({ nap: n, rakottKm: 0, uresKm: 0, berFt: 0, vezetesPerc: 0, napiPihenoTol: null, kamionstop: null  });
 
 // ---------------------------------------------------------------------------
 // 1. Gergő hétfő 2026-10-19: Nyírbátor → Budapest BILK (bér), majd saját fuvar Budapest → Szakoly.
@@ -108,14 +107,11 @@ const gergoH = (): UtemFuvar[] => [
   ]);
   eq("1 B összesítő", fuvT(r, 1), { id: "B", rakottKm: 255, uresKmElotte: 0, dijFt: null, ftKm: null, legszukebbTartalek: null, becsles: false });
   // Hétfő: vezetés 35+300+205 = 540; rakott 265 + 255·205/285 (= 183,42) = 448,42 → 448; üres 35; bér 135000 (egy napos).
-  // napi pihenő 18:30-tól. delutanSzabad: nincs (maradék 0, és a nap nem ér véget 15:00 előtt).
   eq("1 hétfő mérleg", nap(r, "2026-10-19"), {
-    nap: "2026-10-19", rakottKm: 448, uresKm: 35, berFt: 135000, vezetesPerc: 540, napiPihenoTol: "2026-10-19T18:30", kamionstop: null, delutanSzabad: null,
+    nap: "2026-10-19", rakottKm: 448, uresKm: 35, berFt: 135000, vezetesPerc: 540, napiPihenoTol: "2026-10-19T18:30", kamionstop: null ,
   });
-  // Kedd: vezetés 80; rakott 255·80/285 = 71,58 → 72; végez 07:35 Szakoly; 540 − 80 = 460 ≥ 180 → délután szabad.
   eq("1 kedd mérleg", nap(r, "2026-10-20"), {
-    nap: "2026-10-20", rakottKm: 72, uresKm: 0, berFt: 0, vezetesPerc: 80, napiPihenoTol: null, kamionstop: null,
-    delutanSzabad: { tol: "2026-10-20T07:35", maradekVezetesPerc: 460 },
+    nap: "2026-10-20", rakottKm: 72, uresKm: 0, berFt: 0, vezetesPerc: 80, napiPihenoTol: null, kamionstop: null ,
   });
   eq("1 kedd végez", r.napok.find((n) => n.nap === "2026-10-20")?.vegez, { ido: "2026-10-20T07:35", varos: "Szakoly" });
   // Szabály 9: csak a kért napok, sorrendben; az üres szerda nullás, vegez null.
@@ -138,7 +134,6 @@ const gergoH = (): UtemFuvar[] => [
 }
 
 // ---------------------------------------------------------------------------
-// 2. Gergő kedd 2026-10-20: Kisvárda → Debrecen (bér), délután szabad; csütörtökön újra.
 //    (Szabályok 2, 8, és az (a) értelmezés: a kedd 11:00 → csüt 06:00 tétlen rés napi pihenő.)
 // ---------------------------------------------------------------------------
 const kisvarda = (id: string, n: string, rakLe = 45): UtemFuvar =>
@@ -163,16 +158,13 @@ const kisvarda = (id: string, n: string, rakLe = 45): UtemFuvar =>
   eq("2 K2 megállók (csütörtök)", megT(r, 1), vart("2026-10-22"));
   // Kedd: vezetés 75+120 = 195; végez 11:00 Debrecen < 15:00; 540 − 195 = 345 ≥ 180; kedden nincs több fuvar.
   eq("2 kedd mérleg", nap(r, "2026-10-20"), {
-    nap: "2026-10-20", rakottKm: 110, uresKm: 70, berFt: 60000, vezetesPerc: 195, napiPihenoTol: null, kamionstop: null,
-    delutanSzabad: { tol: "2026-10-20T11:00", maradekVezetesPerc: 345 },
+    nap: "2026-10-20", rakottKm: 110, uresKm: 70, berFt: 60000, vezetesPerc: 195, napiPihenoTol: null, kamionstop: null ,
   });
   eq("2 kedd végez", r.napok.find((n) => n.nap === "2026-10-20")?.vegez, { ido: "2026-10-20T11:00", varos: "Debrecen" });
   eq("2 szerda üres", nap(r, "2026-10-21"), URES("2026-10-21"));
   eq("2 csütörtök vezetés (nem halmozódik)", nap(r, "2026-10-22")?.vezetesPerc, 195);
 
-  // 15:00-s határ: Debrecen rakodás 285 → távozás 10:15 + 285 = 15:00, ami NEM < 15:00 → nincs délután szabad.
   const r3 = utemterv([kisvarda("K3", "2026-10-20", 285)], K("2026-10-20T06:00"), P, ["2026-10-20"]);
-  eq("8 15:00-kor végez: nincs délután szabad", r3.napok[0].delutanSzabad, null);
   eq("8 15:00-kor végez: végez", r3.napok[0].vegez, { ido: "2026-10-20T15:00", varos: "Debrecen" });
 }
 
@@ -191,12 +183,8 @@ const kisvarda = (id: string, n: string, rakLe = 45): UtemFuvar =>
     ["felrako", "Kisvárda", "2026-10-20T10:45", "2026-10-20T10:45", "2026-10-20T11:45", 0, 75],
     ["lerako", "Debrecen", "2026-10-20T13:45", "2026-10-20T13:45", "2026-10-20T14:30", 0, null],
   ]);
-  // vezetés 165 + 195 = 360; 540 − 360 = 180 ≥ 180 → van.
-  eq("8 pont 180 p maradék", r.napok[0].delutanSzabad, { tol: "2026-10-20T14:30", maradekVezetesPerc: 180 });
+  // vezetés 165 + 195 = 360 (a tachó szerint ma már levezetett idővel együtt).
   eq("3 vezetés a tachóval", r.napok[0].vezetesPerc, 360);
-  // 166 p korábbi vezetés → 179 p maradék → nincs.
-  const r2 = utemterv(f(), K("2026-10-20T09:30", 0, 166), P, ["2026-10-20"]);
-  eq("8 179 p maradék: nincs", r2.napok[0].delutanSzabad, null);
 }
 
 // ---------------------------------------------------------------------------
@@ -226,11 +214,10 @@ const kisvarda = (id: string, n: string, rakLe = 45): UtemFuvar =>
   // Hétfő: vezetés 210+25+270+35 = 540; a 360 p-es szakaszból 305 p hétfőn → 432·305/360 = 366 km; rakott 18+366 = 384;
   //   bér 450000·384/450 = 384000. Kedd: 55 p, 432·55/360 = 66 km, bér 66000.
   eq("4 hétfő mérleg", nap(r, "2026-10-19"), {
-    nap: "2026-10-19", rakottKm: 384, uresKm: 220, berFt: 384000, vezetesPerc: 540, napiPihenoTol: "2026-10-19T18:20", kamionstop: null, delutanSzabad: null,
+    nap: "2026-10-19", rakottKm: 384, uresKm: 220, berFt: 384000, vezetesPerc: 540, napiPihenoTol: "2026-10-19T18:20", kamionstop: null ,
   });
   eq("4 kedd mérleg", nap(r, "2026-10-20"), {
-    nap: "2026-10-20", rakottKm: 66, uresKm: 0, berFt: 66000, vezetesPerc: 55, napiPihenoTol: null, kamionstop: null,
-    delutanSzabad: { tol: "2026-10-20T11:00", maradekVezetesPerc: 485 },
+    nap: "2026-10-20", rakottKm: 66, uresKm: 0, berFt: 66000, vezetesPerc: 55, napiPihenoTol: null, kamionstop: null ,
   });
   eq("4 kedd végez", r.napok.find((n) => n.nap === "2026-10-20")?.vegez, { ido: "2026-10-20T11:00", varos: "Debrecen" });
   eq("7 bér összesen = díj", r.napok.reduce((s, n) => s + n.berFt, 0), 450000);
@@ -288,8 +275,7 @@ const kisvarda = (id: string, n: string, rakLe = 45): UtemFuvar =>
   ]);
   // Kedd: vezetés 15+240 = 255; a megállóbeli éjszakázás nem „útközbeni” napi pihenő; 540 − 255 = 285.
   eq("6 kedd mérleg", nap(r, "2026-10-20"), {
-    nap: "2026-10-20", rakottKm: 175, uresKm: 10, berFt: 120000, vezetesPerc: 255, napiPihenoTol: null, kamionstop: null,
-    delutanSzabad: { tol: "2026-10-20T13:45", maradekVezetesPerc: 285 },
+    nap: "2026-10-20", rakottKm: 175, uresKm: 10, berFt: 120000, vezetesPerc: 255, napiPihenoTol: null, kamionstop: null ,
   });
   eq("6 kedd végez", r.napok.find((n) => n.nap === "2026-10-20")?.vegez, { ido: "2026-10-20T13:45", varos: "Szeged" });
 }

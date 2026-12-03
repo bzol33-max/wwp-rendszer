@@ -8,7 +8,7 @@ import type { NapCella, Res } from "@/lib/fuvarozas2/tervezes-het-alap";
 import type { FuvarEredmeny, NapMerleg } from "@/lib/fuvarozas2/heti-utemterv-alap";
 import type { KihasznaltsagSor } from "@/lib/fuvarozas2/kihasznaltsag";
 import type { KocsiSav } from "@/lib/fuvarozas2/kocsi-sav-alap";
-import { bejegyzesFuvarId, bejegyzesIdo, napFoglalt, tipusNev, TAVOLLET_NEV, type Bejegyzes, type TavolletTipus } from "@/lib/fuvarozas2/bejegyzes-alap";
+import { bejegyzesFuvarId, bejegyzesIdo, tipusNev, TAVOLLET_NEV, type Bejegyzes, type TavolletTipus } from "@/lib/fuvarozas2/bejegyzes-alap";
 import { ledolgozosSzombat, munkaszunetiNap } from "@/lib/jelenlet/shared";
 import { kocsiSzin } from "@/lib/fuvarozas2/kocsi-szin";
 import { tachoCsik } from "@/lib/fuvarozas2/ma-kartya-alap";
@@ -73,10 +73,11 @@ type HetKocsi = TervezesHet["kocsik"][number];
 // ───────────────────────── Iroda-sor ─────────────────────────
 
 export function IrodaSor({ adat }: { adat: MaVaszon }) {
-  const csempek = adat.csempek.filter((c) => c.kulcs !== "uton" && c.kulcs !== "elteres" && nemNulla(c.ertek));
+  // 2026-12-03: a posta, a fotó/papír és a kintlévőség nem ennek a lapnak a dolga (a Megbízások / Számlák lapon van).
+  const NEM_IDE = new Set(["uton", "elteres", "papir", "foto", "kintlevoseg"]);
+  const csempek = adat.csempek.filter((c) => !NEM_IDE.has(c.kulcs) && nemNulla(c.ertek));
   const holnap = adat.holnapDoboz.filter((h) => nemNulla(h.ertek));
-  const fogyasztas = adat.flottaL100 != null && adat.flottaL100 > 0 ? adat.flottaL100 : null;
-  if (!csempek.length && !holnap.length && fogyasztas == null) return null;
+  if (!csempek.length && !holnap.length) return null;
   const oszt = "inline-flex h-8 items-center gap-1.5 rounded-full bg-card px-3 text-[13px] shadow-[var(--shadow-card)]";
   return (
     <div className="flex flex-wrap items-center gap-2" aria-label="Iroda">
@@ -99,12 +100,6 @@ export function IrodaSor({ adat }: { adat: MaVaszon }) {
           <b className={cn("tabular-nums", SZIN_ERTEK[h.szin])}>{h.ertek}</b>
         </span>
       ))}
-      {fogyasztas != null ? (
-        <span className={oszt} title="Ecofleet CAN, utolsó 7 nap, Σ liter / Σ km">
-          <span className={MEDDO}>Fogyasztás · 7 nap</span>
-          <b className="tabular-nums">{fogyasztas.toLocaleString("hu-HU")} l/100</b>
-        </span>
-      ) : null}
     </div>
   );
 }
@@ -343,7 +338,7 @@ function FuvarKartya({ f, e, szerep }: { f: NapCella["fuvarok"][number]; e?: Fuv
   );
 }
 
-function NapiMerleg({ m, foglalt, szabadHref }: { m: NapMerleg; foglalt: boolean; szabadHref: string }) {
+function NapiMerleg({ m }: { m: NapMerleg }) {
   const vanTartalom = m.vegez || m.vezetesPerc > 0 || m.rakottKm > 0 || m.uresKm > 0 || m.napiPihenoTol || m.kamionstop;
   if (!vanTartalom) return null;
   const k = m.kamionstop;
@@ -355,11 +350,6 @@ function NapiMerleg({ m, foglalt, szabadHref }: { m: NapMerleg; foglalt: boolean
       <div className="truncate">
         km {km(m.rakottKm)} / {km(m.uresKm)}{m.berFt > 0 ? ` · bér ${ezer(m.berFt)}` : ""} · vezetés {oraPerc(m.vezetesPerc)} / {oraPerc(540)}
       </div>
-      {m.delutanSzabad && !foglalt ? (
-        <Link href={szabadHref} scroll={false} className="font-semibold text-[var(--f2-amb)] hover:underline">
-          délután szabad · {oraPerc(m.delutanSzabad.maradekVezetesPerc)} vezetés →
-        </Link>
-      ) : null}
     </div>
   );
 }
@@ -381,15 +371,12 @@ function NapTartalom({ kocsi, c, het, szerk }: { kocsi: HetKocsi; c: NapCella; h
   const m = ut?.napok.find((x) => x.nap === c.nap);
   const bej = kocsi.bejegyzesek?.[c.nap] ?? [];
   const tav = kocsi.tavollet?.[c.nap] ?? null;
-  const foglalt = napFoglalt(bej, tav);
   const hetParam = het.ezAHet ? null : het.hetKezdet;
   // A fuvar szerepe a sorban: az első cella, ahol megjelenik = felrakó nap, az utolsó = lerakó nap.
   const elso = new Map<string, string>(), utolso = new Map<string, string>();
   for (const x of kocsi.cellak) for (const f of x.fuvarok) { if (!elso.has(f.id)) elso.set(f.id, x.nap); utolso.set(f.id, x.nap); }
   const szerep = (id: string): "teljes" | "utolso" | "kozep" => (elso.get(id) === c.nap ? "teljes" : utolso.get(id) === c.nap ? "utolso" : "kozep");
   const aktivRes = het.kijelolt?.kulcs;
-  const szabadRes = c.resek.find((r) => r.haza) ?? c.resek[c.resek.length - 1];
-  const szabadHref = szabadRes ? hetLink(hetParam, szabadRes.kulcs, ALAP) : `/fuvarozas2/timocom?honnan=${encodeURIComponent(m?.vegez?.varos ?? "")}`;
   const ures = !c.fuvarok.length && !bej.length && !tav && !c.resek.length;
   return (
     <div className="flex flex-col gap-1.5">
@@ -405,7 +392,7 @@ function NapTartalom({ kocsi, c, het, szerk }: { kocsi: HetKocsi; c: NapCella; h
       {bej.map((b) => <BejegyzesSor key={`${b.id}-${b.alkalom}`} b={b} szerk={szerk} e={eredmeny.get(bejegyzesFuvarId(b))} />)}
       {c.resek.filter((r) => r.haza).map((r) => <ResKartya key={r.kulcs} r={r} aktiv={aktivRes === r.kulcs} het={hetParam} />)}
       {ures ? <div className={cn("px-1 text-[13px]", MEDDO)}>{nemMunkanap(c.nap) ? "pihenőnap" : "szabad"}</div> : null}
-      {m ? <NapiMerleg m={m} foglalt={foglalt} szabadHref={szabadHref} /> : null}
+      {m ? <NapiMerleg m={m} /> : null}
     </div>
   );
 }
@@ -489,7 +476,6 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk }: {
   const piheno = adat.maPihenonap ?? pihenoNapE(adat.ma);
   const jelzesek = k.jelzesek ?? [];
   // „Üresen indul”: a ma és a következő munkanap üres útjai — csak a mai ablakban értelmes.
-  const sajatRiasztasok = het?.ezAHet ? het.riasztasok.filter((r) => r.res.kocsi === kod) : [];
   const heti = adat.kihasznaltsag?.kocsik.find((x) => x.kod === kod)?.het ?? hetSor;
   const l100 = k.fogyasztas?.l100 ?? null;
   const hetiTacho = k.hetiSor?.split(" · ").find((x) => x.startsWith("hét"));
@@ -552,22 +538,12 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk }: {
         </div>
       </header>
 
-      {jelzesek.length || sajatRiasztasok.length ? (
+      {jelzesek.length ? (
         <div className="flex shrink-0 flex-col" role="status" aria-label="Figyelmeztetések">
           {jelzesek.map((j, i) => (
             <div key={i} className={cn("px-3 py-1 text-[13px] font-semibold", j.szin === "red" ? "bg-[var(--f2-red-l)] text-[var(--f2-red)]" : "bg-[var(--f2-amb-l)] text-[var(--f2-amb)]")}>
               <span aria-hidden>⚠ </span>{j.szoveg}
             </div>
-          ))}
-          {sajatRiasztasok.map((r) => (
-            <Link
-              key={r.res.kulcs}
-              href={hetLink(null, r.res.kulcs, ALAP)}
-              scroll={false}
-              className="bg-[var(--f2-amb-l)] px-3 py-1 text-[13px] font-semibold text-[var(--f2-amb)] hover:underline"
-            >
-              <span aria-hidden>⚠ </span>{r.res.nap === adat.ma ? "Ma" : napNevHosszu(r.res.nap)}: üresen indul — {km(r.res.km)} km rés ({r.res.honnan} → {r.res.hova})
-            </Link>
           ))}
         </div>
       ) : null}
@@ -626,14 +602,6 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk }: {
             >
               ajánlat
             </Link>
-          </div>
-        ) : null}
-        {k.papir.length || (k.fogyasztas?.szervizHatraKm != null && k.fogyasztas.szervizHatraKm < 10000) ? (
-          <div className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs", MEDDO)}>
-            {k.fogyasztas?.szervizHatraKm != null && k.fogyasztas.szervizHatraKm < 10000 ? (
-              <span className={k.fogyasztas.szervizHatraKm < 3000 ? "font-semibold text-[var(--f2-amb)]" : ""}>szervizig {Math.round(k.fogyasztas.szervizHatraKm).toLocaleString("hu-HU")} km</span>
-            ) : null}
-            {k.papir.map((p) => <Link key={p.szoveg} href={p.href} className="font-semibold text-[var(--f2-amb)] hover:underline">{p.szoveg}</Link>)}
           </div>
         ) : null}
       </footer>

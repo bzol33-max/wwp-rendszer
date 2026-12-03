@@ -112,9 +112,7 @@ export function MostDonts({ adat, het, bejovo, szerk, fuvarozas }: {
       {l.kockazat.length ? (
         <Csoport cim="Ma–holnap kockázat" db={l.kockazat.length}>
           {l.kockazat.map((x, i) => (
-            <Tetel key={`${x.kocsi}-${i}`} cim={x.szoveg} href={`/fuvarozas2/kocsi/${encodeURIComponent(x.kocsi)}`} piros={x.szin === "red"} also={x.sofor}>
-              {fuvarozas && /nincs fuvar/i.test(x.szoveg) ? <Link href="/fuvarozas2/timocom" className={MASODLAGOS_GOMB}>Ajánlat</Link> : null}
-            </Tetel>
+            <Tetel key={`${x.kocsi}-${i}`} cim={x.szoveg} href={`/fuvarozas2/kocsi/${encodeURIComponent(x.kocsi)}`} piros={x.szin === "red"} also={x.sofor} />
           ))}
         </Csoport>
       ) : null}

@@ -78,7 +78,6 @@ export type NapMerleg = {
   vezetesPerc: number;
   napiPihenoTol: string | null; // ha aznap a lánc napi pihenőre áll meg útközben
   kamionstop: TilalmiAblak | null;
-  delutanSzabad: { tol: string; maradekVezetesPerc: number } | null; // vegez < 15:00 és maradék ≥ 180
 };
 export type KocsiUtemterv = { fuvarok: FuvarEredmeny[]; napok: NapMerleg[] };
 
@@ -287,13 +286,6 @@ export function utemterv(fuvarok: UtemFuvar[], kezdes: UtemKezdes, p: UtemParam,
 
   const napMerlegek: NapMerleg[] = napok.map((nap) => {
     const x = gyujto.get(nap) ?? ures();
-    const maradek = p.napiMaxPerc - x.vezetes;
-    // Foglalt időszak a végzés és 18:00 között → nincs „délután szabad” (QA2 #5).
-    const foglaltDelutan = x.vegez
-      ? (() => { const v = valos(x.vegez.ido), e = valos(`${nap}T18:00`); return foglaltak.some((a) => a.tol < e && a.ig > v); })()
-      : false;
-    const delutanSzabad =
-      x.vegez && !foglaltDelutan && x.vegez.ido < `${nap}T15:00` && maradek >= 180 ? { tol: x.vegez.ido, maradekVezetesPerc: maradek } : null;
     return {
       nap,
       vegez: x.vegez,
@@ -303,7 +295,6 @@ export function utemterv(fuvarok: UtemFuvar[], kezdes: UtemKezdes, p: UtemParam,
       vezetesPerc: x.vezetes,
       napiPihenoTol: x.napiPihenoTol,
       kamionstop: x.kamionstop,
-      delutanSzabad,
     };
   });
 
