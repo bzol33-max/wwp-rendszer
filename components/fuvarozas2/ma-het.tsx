@@ -515,19 +515,19 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
       {/* Fejléc (3 + 8 terv): színes tömb a rendszámmal, sötét üveg az állapottal, a határon a vezetési idő órája. Mind a 4 kocsinál ugyanaz. */}
       <header className={cn("relative z-[1] shrink-0 border-b-4 border-[var(--kl)] text-white", st.fejlec, uton && st.uton)}>
         <div className="relative flex">
-          <div className="flex min-h-[84px] w-[47%] flex-col justify-center gap-0.5 whitespace-nowrap bg-[linear-gradient(180deg,var(--kc),color-mix(in_srgb,var(--kc)_62%,black))] py-2 pl-2.5 pr-[42px] shadow-[inset_-8px_0_12px_rgba(0,0,0,.25)]">
+          <div className="flex min-h-[84px] w-[38%] flex-col justify-center gap-0.5 whitespace-nowrap bg-[linear-gradient(180deg,var(--kc),color-mix(in_srgb,var(--kc)_62%,black))] py-2 pl-2.5 pr-[42px] shadow-[inset_-8px_0_12px_rgba(0,0,0,.25)]">
+            <span className={cn("truncate font-extrabold leading-tight tracking-tight [text-shadow:0_1px_3px_rgba(0,0,0,.55)]", k.sofor ? "text-[17px]" : "text-sm")}>{k.sofor ?? (nemDolgozik ? k.cimke : "sofőr: —")}</span>
             {k.kod && !nemDolgozik ? (
-              <Link href={kocsiLapHref(k.kod)} className="truncate text-[17px] font-extrabold tracking-tight [text-shadow:0_1px_3px_rgba(0,0,0,.55)] hover:underline" title={k.cimke}>{k.kod}</Link>
-            ) : <span className="truncate text-[17px] font-extrabold tracking-tight [text-shadow:0_1px_3px_rgba(0,0,0,.55)]">{k.cimke}</span>}
-            <span className="truncate text-sm font-semibold [text-shadow:0_1px_2px_rgba(0,0,0,.45)]">{k.sofor ?? "sofőr: —"}</span>
+              <Link href={kocsiLapHref(k.kod)} className="truncate text-xs font-semibold opacity-90 [text-shadow:0_1px_2px_rgba(0,0,0,.45)] hover:underline" title={k.cimke}>{k.kod}</Link>
+            ) : k.sofor ? <span className="truncate text-xs font-semibold opacity-90">{k.cimke}</span> : null}
           </div>
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 bg-[linear-gradient(160deg,#1c2c3c,#0d1b24)] py-2 pl-[42px] pr-2 shadow-[inset_0_1px_0_rgba(255,255,255,.14)]">
-            <b className="line-clamp-2 text-[13px] leading-tight text-[var(--kl)]">{uton ? <span className={st.elo} aria-hidden /> : null}{allapotSzoveg}</b>
-            <span className="line-clamp-2 text-xs font-medium leading-tight text-white">{nemDolgozik ? "" : helySzoveg || "—"}</span>
-            {gps && !nemDolgozik ? <span className="truncate text-[11px] text-[#ffd27a]">{gps}</span> : null}
+            <b className="line-clamp-2 text-[15px] leading-tight text-[var(--kl)]">{uton ? <span className={st.elo} aria-hidden /> : null}{allapotSzoveg}</b>
+            <span className="line-clamp-2 text-[13px] font-medium leading-tight text-white">{nemDolgozik ? "" : helySzoveg || "—"}</span>
+            {gps && !nemDolgozik ? <span className="truncate text-xs text-[#ffd27a]">{gps}</span> : null}
           </div>
           <div
-            className={cn("absolute left-[47%] top-1/2 z-[2] -ml-[38px] -mt-[38px] flex size-[76px] items-center justify-center rounded-full", csik != null ? st.ora : st.oraUres, csik != null && uton && st.oraMegy)}
+            className={cn("absolute left-[38%] top-1/2 z-[2] -ml-[38px] -mt-[38px] flex size-[76px] items-center justify-center rounded-full", csik != null ? st.ora : st.oraUres, csik != null && uton && st.oraMegy)}
             style={{ "--f2-cel": csik ?? 0, "--f2-szin": keves ? "#ff6b5e" : szin.l, ...(csik == null ? { background: "#4a5566" } : {}) } as CSSProperties}
             role="meter" aria-label="Napi vezetési idő hátra" aria-valuemin={0} aria-valuemax={100} aria-valuenow={csik ?? 0}
             title={[k.vezetesForras === "tacho" ? "Tachográf-adat (Ecofleet)" : k.vezetesSor ? `GPS-becslés: ${k.vezetesSor}` : null, k.hetiSor, k.tacho?.reszletek].filter(Boolean).join("\n") || undefined}
@@ -535,14 +535,14 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
             {uton ? <span className={st.gyuru} aria-hidden /> : null}
             <div className={cn("flex size-[60px] flex-col items-center justify-center rounded-full", st.oraKozep)}>
               <b className={cn("text-[19px] font-extrabold leading-none tabular-nums", keves ? "text-[var(--f2-red)]" : "text-foreground")}>{k.tachoNapiHatraPerc != null ? oraPerc(k.tachoNapiHatraPerc) : "—"}</b>
-              <span className="mt-0.5 text-[10px] font-medium text-[#3a4352]">vezethet</span>
+              <span className="mt-0.5 text-[11px] font-semibold text-[#3a4352]">vezethet</span>
             </div>
           </div>
         </div>
-        <div className="flex items-baseline justify-between gap-2 whitespace-nowrap border-t border-white/15 bg-[#0d1b24] px-2.5 pb-1.5 pt-1 text-xs tabular-nums">
-          <span title="GPS: a mai első indulás"><span className="opacity-80">kezdett</span> <b className="text-sm">{k.maKezdett ?? "—"}</b></span>
-          <span className="min-w-0 truncate" title={vegezCim}><span className="opacity-80">végez</span> <b className="text-sm text-[var(--kl)]">{vegezSzoveg}</b></span>
-          <span title="A tachográf szerint eddig tart a mai műszak"><span className="opacity-80">legk.</span> <b className="text-sm">{k.tachoMuszakVege ?? "—"}</b></span>
+        <div className="flex items-baseline justify-between gap-2 whitespace-nowrap border-t border-white/15 bg-[#0d1b24] px-2.5 pb-1.5 pt-1 text-[13px] tabular-nums">
+          <span title="GPS: a mai első indulás"><span className="opacity-85">kezdett</span> <b className="text-base">{k.maKezdett ?? "—"}</b></span>
+          <span className="min-w-0 truncate" title={vegezCim}><span className="opacity-85">végez</span> <b className="text-base text-[var(--kl)]">{vegezSzoveg}</b></span>
+          <span title="A tachográf szerint eddig tart a mai műszak"><span className="opacity-85">legk.</span> <b className="text-base">{k.tachoMuszakVege ?? "—"}</b></span>
         </div>
       </header>
 
