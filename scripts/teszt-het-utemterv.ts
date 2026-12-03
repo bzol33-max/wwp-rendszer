@@ -407,5 +407,40 @@ const kisvarda = (id: string, n: string, rakLe = 45): UtemFuvar =>
   eq("12 ismeretlen település (?) nem azonos", raallasSzakasz(h(null, "?", null), h(null, "?", null), sz, 120), { perc: 120, km: 0, becsles: true });
 }
 
+// 13. Napzárás (Zoltán, 2026-12-03): a kocsi nem az utolsó lerakásnál végez. Csak `hazaVaros` mellett él.
+{
+  const PH: UtemParam = { ...P, hazaVaros: "Szakoly" };
+  const NAPOK = ["2026-10-13", "2026-10-14", "2026-10-15"];
+  const veg = (r: R, nap: string) => r.napok.find((n) => n.nap === nap)?.vegez ?? null;
+  const f1 = F("f1", "ber", 100000, [M("felrako", "A", "2026-10-13", null, null, 30), M("lerako", "B", "2026-10-13", null, null, 30)], [[120, 100]], [60, 50]);
+
+  // (a) Másnap is dolgozik → a lerakás (10:00) után rögtön megközelíti a felrakót: 90 p → 11:30, ott végez.
+  //     A rakodás a tervezett napon 06:00-kor indul; a lánc végén hazamegy (120 p): 08:00 → 10:00.
+  const f2 = { ...F("f2", "ber", 80000, [M("felrako", "C", "2026-10-14", null, null, 30), M("lerako", "D", "2026-10-14", null, null, 30)], [[60, 50]], [90, 80]), haza: { perc: 120, km: 110, becsles: false } };
+  const ra = utemterv([f1, f2], K("2026-10-13T06:00"), PH, NAPOK);
+  eq("13a előreáll: a lerakás napján a másnapi felrakónál végez", veg(ra, "2026-10-13"), { ido: "2026-10-13T11:30", varos: "C", mod: "eloreall" });
+  eq("13a a rakodás a tervezett napon, napkezdéskor indul", megT(ra, 1)[0], ["felrako", "C", "2026-10-13T11:30", "2026-10-14T06:00", "2026-10-14T06:30", 1110, null]);
+  eq("13a a lánc végén hazamegy: akkor végez, amikor Szakolyba ért", veg(ra, "2026-10-14"), { ido: "2026-10-14T10:00", varos: "Szakoly", mod: "haza" });
+  eq("13a üres km naponként (ráállás + előreállás | hazaút)", ra.napok.slice(0, 2).map((n) => Math.round(n.uresKm)), [130, 110]);
+
+  // (a2) Késő esti előreállás: 13-án 20:00-kor indul a lerakótól, 90 p → 21:30. A rakodás nem 06:00-kor,
+  //      hanem 9 óra (csökkentett napi pihenő) után, 06:30-kor indul; a számlálók nullázódnak.
+  const f1k = F("f1k", "ber", 100000, [M("felrako", "A", "2026-10-13", "17:00", null, 30), M("lerako", "B", "2026-10-13", null, null, 30)], [[120, 100]], [60, 50]);
+  const rk = utemterv([f1k, f2], K("2026-10-13T06:00"), PH, NAPOK);
+  eq("13a2 késő esti előreállás: 9 óra pihenő a rakodás előtt", megT(rk, 1)[0], ["felrako", "C", "2026-10-13T21:30", "2026-10-14T06:30", "2026-10-14T07:00", 540, null]);
+
+  // (b) Másnapra nincs megbízás → hazamegy (100 p; 270 p folyamatos után 45 p szünet): 10:00 → 12:25.
+  //     A következő fuvarra a telephelyről áll rá (70 p, 60 km), nem az előző lerakótól.
+  const f1h = { ...f1, haza: { perc: 100, km: 90, becsles: false } };
+  const f3 = { ...F("f3", "ber", 80000, [M("felrako", "C", "2026-10-15", null, null, 30), M("lerako", "D", "2026-10-15", null, null, 30)], [[60, 50]], [90, 80]), raallasOtthonrol: { perc: 70, km: 60, becsles: false } };
+  const rb = utemterv([f1h, f3], K("2026-10-13T06:00"), PH, NAPOK);
+  eq("13b hazamegy: Szakolyban végez", veg(rb, "2026-10-13"), { ido: "2026-10-13T12:25", varos: "Szakoly", mod: "haza" });
+  eq("13b a következő ráállás otthonról megy", [megT(rb, 1)[0][2], rb.fuvarok[1].uresKmElotte], ["2026-10-15T07:10", 60]);
+
+  // (c) `hazaVaros` nélkül a régi viselkedés: az utolsó távozásnál „végez”, másnap reggel indul.
+  const rc = utemterv([f1h, f2], K("2026-10-13T06:00"), P, NAPOK);
+  eq("13c hazaVaros nélkül változatlan", [veg(rc, "2026-10-13"), megT(rc, 1)[0][2]], [{ ido: "2026-10-13T10:00", varos: "B" }, "2026-10-14T07:30"]);
+}
+
 console.log(`teszt-het-utemterv: ${ok} ok, ${bad} hiba`);
 if (bad) process.exit(1);

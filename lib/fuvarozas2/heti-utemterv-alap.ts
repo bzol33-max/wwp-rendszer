@@ -14,6 +14,12 @@
 // vezetett percekkel arányosan oszlik — napi pihenő, kamionstop és éjfél is vágja). A kezdő napon a
 // vezetés tartalmazza a kezdes.napiPerc-et. `vegez` = az aznapi utolsó megálló-távozás, ha utána
 // aznap nincs több menet / érkezés / napi pihenő / kamionstop; különben null.
+//
+// Napzárás (Zoltán, 2026-12-03) — csak ha a paraméterben van `hazaVaros`: a kocsi NEM az utolsó
+// lerakásnál végez. Ha másnapra van megbízása, a lerakás után rögtön elindul a következő felrakóhoz
+// („előreáll”; a rakodás a tervezett napon kezdődik), és akkor végez, amikor odaért. Ha másnapra
+// nincs (vagy hétvége jön, vagy ez volt a lánc utolsó fuvarja), hazamegy a telephelyre (`haza`
+// szakasz), és akkor végez, amikor megérkezett; a következő fuvarra onnan áll rá (`raallasOtthonrol`).
 
 import { helyi, napEltol, valos, type TilalmiAblak } from "@/lib/fuvarozas2/kamionstop";
 import type { Pont } from "@/lib/fuvarozas2/tervezo-alap";
@@ -41,6 +47,10 @@ export type UtemFuvar = {
    * indul, és az első hátralévő megálló lerakó. Ekkor a km rakott (rakottKm, ftKm, bér-szétosztás).
    */
   raallasRakott?: boolean;
+  /** Üres hazaút az utolsó megállótól a telephelyig — ha utána a kocsi hazamegy (lásd „Napzárás”). */
+  haza?: { perc: number; km: number; becsles: boolean };
+  /** Ráállás a telephelyről az első megállóig — ha a kocsi előtte hazament. */
+  raallasOtthonrol?: { perc: number; km: number; becsles: boolean };
 };
 export type UtemKezdes = {
   ido: string;                 // a lánc legkorábbi kezdése (pl. holnap 06:00, vagy most)
@@ -56,6 +66,8 @@ export type UtemParam = {
    * sofőr-távollét), helyi "YYYY-MM-DDTHH:MM". Közben nem vezet és nem rakodik; a kivárás állásnak számít.
    */
   foglalt?: { tol: string; ig: string }[];
+  /** A telephely neve („Szakoly”). Ha meg van adva, él a „Napzárás” szabály (előreállás / hazamenet). */
+  hazaVaros?: string;
 };
 
 export type MegalloEredmeny = {
@@ -72,7 +84,8 @@ export type FuvarEredmeny = {
 };
 export type NapMerleg = {
   nap: string;
-  vegez: { ido: string; varos: string } | null;   // az aznapi utolsó távozás (ha aznap ér véget)
+  /** Mikor és hol végez aznap. `mod`: „haza” = megérkezett a telephelyre; „eloreall” = odaért a másnapi felrakóhoz; nincs = az utolsó megálló-távozás. */
+  vegez: { ido: string; varos: string; mod?: "haza" | "eloreall" } | null;
   rakottKm: number; uresKm: number;
   berFt: number;              // több napos fuvar: km-arányosan szétosztva a napokra
   vezetesPerc: number;
@@ -83,10 +96,13 @@ export type KocsiUtemterv = { fuvarok: FuvarEredmeny[]; napok: NapMerleg[] };
 
 type NapGyujto = {
   vezetes: number; rakott: number; ures: number; ber: number;
-  vegez: { ido: string; varos: string } | null;
+  vegez: { ido: string; varos: string; mod?: "haza" | "eloreall" } | null;
   napiPihenoTol: string | null;
   kamionstop: TilalmiAblak | null;
 };
+
+/** Csökkentett napi pihenő (9 óra) — az előreállás éjszakájára. */
+const CSOKKENTETT_NAPI_PIHENO_PERC = 540;
 
 const ures = (): NapGyujto => ({ vezetes: 0, rakott: 0, ures: 0, ber: 0, vegez: null, napiPihenoTol: null, kamionstop: null });
 const napja = (t: number) => helyi(t).slice(0, 10);
@@ -224,29 +240,53 @@ export function utemterv(fuvarok: UtemFuvar[], kezdes: UtemKezdes, p: UtemParam,
   const fuvarEredmenyek: FuvarEredmeny[] = [];
   const berTetelek: { dij: number; napKm: Map<string, number>; tartalekNap: string }[] = [];
 
-  for (const f of fuvarok) {
+  /** Hazamenet a telephelyre: üres menet, és az érkezés napján ott végez. */
+  const hazamegy = (h: { perc: number; km: number }) => {
+    vezet(h.perc, h.km, false, new Map());
+    g(napja(t)).vegez = { ido: helyi(t), varos: p.hazaVaros ?? "", mod: "haza" };
+  };
+  let otthon = false;
+
+  for (let fi = 0; fi < fuvarok.length; fi++) {
+    const f = fuvarok[fi];
+    const elozo = fi > 0 ? fuvarok[fi - 1] : null;
     const napKm = new Map<string, number>();
+    let raallas = f.raallas;
     const megallok: MegalloEredmeny[] = [];
     let elsoTavozasNap: string | null = null;
 
     for (let i = 0; i < f.megallok.length; i++) {
       const m = f.megallok[i];
+      let eloreAll = false;
       if (i === 0) {
-        // Indulás: max(előző távozás, a megálló napjának napKezdes-e); a tétlen rés várakozás.
-        const indulas = foglaltUtan(Math.max(t, valos(`${m.nap}T${p.napKezdes}`)));
+        if (p.hazaVaros && elozo) {
+          const tNap = napja(t);
+          if (m.nap === napEltol(tNap, 1)) eloreAll = true; // másnap dolgozik: rögtön megközelíti a felrakót
+          else if (m.nap > tNap && elozo.haza) { hazamegy(elozo.haza); otthon = true; }
+        }
+        if (otthon && f.raallasOtthonrol && !f.raallasRakott) raallas = f.raallasOtthonrol;
+        otthon = false;
+        // Indulás: max(előző távozás, a megálló napjának napKezdes-e); a tétlen rés várakozás. Előreállásnál azonnal.
+        const indulas = foglaltUtan(eloreAll ? t : Math.max(t, valos(`${m.nap}T${p.napKezdes}`)));
         allas(indulas - t);
         t = indulas;
-        vezet(f.raallas.perc, f.raallas.km, !!f.raallasRakott, napKm);
+        vezet(raallas.perc, raallas.km, !!f.raallasRakott, napKm);
       } else {
         const sz = f.szakaszok[i - 1] ?? { perc: 0, km: 0, becsles: false };
         vezet(sz.perc, sz.km, true, napKm);
       }
       const erkezes = t;
       g(napja(erkezes)).vegez = null;
-      const tol = m.ablakTol ? valos(m.ablakTol) : null;
+      // Előreállás: a kocsi előző nap odaért — aznap ott végez, a rakodás a tervezett napon indul.
+      const korabban = eloreAll && napja(erkezes) < m.nap;
+      if (korabban) g(napja(erkezes)).vegez = { ido: helyi(erkezes), varos: m.varos, mod: "eloreall" };
+      const ablak = m.ablakTol ? valos(m.ablakTol) : null;
+      // Az előreállás éjszakája napi pihenő: legalább a csökkentett 9 óra (561/2006/EK), és nullázza a számlálókat.
+      const tol = korabban ? Math.max(ablak ?? 0, valos(`${m.nap}T${p.napKezdes}`), erkezes + CSOKKENTETT_NAPI_PIHENO_PERC) : ablak;
       const kezd = rakodasKezd(tol != null && tol > erkezes ? tol : erkezes, egesz(m.rakodasPerc));
       const varakozas = kezd - erkezes;
       allas(varakozas);
+      if (korabban) { folyamatos = 0; napi = 0; }
       const tavozas = kezd + egesz(m.rakodasPerc);
       if (m.allasnakSzamit) allas(tavozas - erkezes);
       t = tavozas;
@@ -260,22 +300,26 @@ export function utemterv(fuvarok: UtemFuvar[], kezdes: UtemKezdes, p: UtemParam,
       });
     }
 
-    const rakottKm = f.szakaszok.reduce((s, x) => s + x.km, 0) + (f.raallasRakott ? f.raallas.km : 0);
+    const rakottKm = f.szakaszok.reduce((s, x) => s + x.km, 0) + (f.raallasRakott ? raallas.km : 0);
     const tartalekok = megallok.map((m) => m.tartalekPerc).filter((x): x is number => x != null);
     fuvarEredmenyek.push({
       id: f.id,
       megallok,
       rakottKm,
-      uresKmElotte: f.raallasRakott ? 0 : f.raallas.km,
+      uresKmElotte: f.raallasRakott ? 0 : raallas.km,
       dijFt: f.dijFt,
       ftKm: f.dijFt != null && rakottKm > 0 ? Math.round(f.dijFt / rakottKm) : null,
       legszukebbTartalek: tartalekok.length ? Math.min(...tartalekok) : null,
-      becsles: f.raallas.becsles || f.szakaszok.some((x) => x.becsles),
+      becsles: raallas.becsles || f.szakaszok.some((x) => x.becsles),
     });
     if (f.jelleg === "ber" && f.dijFt != null) {
       berTetelek.push({ dij: f.dijFt, napKm, tartalekNap: elsoTavozasNap ?? napja(t) });
     }
   }
+
+  // A lánc végén (nincs több megbízás az ablakban) a kocsi hazamegy.
+  const utolsoFuvar = fuvarok[fuvarok.length - 1];
+  if (p.hazaVaros && utolsoFuvar?.haza) hazamegy(utolsoFuvar.haza);
 
   // Bér napokra: a rakott km arányában (rakott km nélkül: az első távozás napjára).
   for (const b of berTetelek) {

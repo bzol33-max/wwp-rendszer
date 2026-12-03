@@ -18,6 +18,7 @@ import { getTaroltKalkulaciok } from "@/lib/fuvarozas2/kalkulacio-tar";
 import { getTimocomAjanlatok } from "@/lib/fuvarozas2/timocom";
 import { getEurArfolyamok } from "@/lib/fuvarozas/arfolyam";
 import type { Pont } from "@/lib/fuvarozas2/tervezo-alap";
+import { calculateToll, FIXED_VEHICLE } from "@/lib/fuvarozas/utdijkalkulacio";
 import {
   ajanlatFrissesseg, hetiReszek, illeszt, kiketHivj, kiosztatlanCellak, legjobbRes, utKm,
   riasztandoResek, riasztasOsszerak, szunetSavok, ablakKezdet, munkanapLepes, tervAblak, ABLAK_MUNKANAP, type RiasztasAjanlat, type VisszfuvarRiasztas,
@@ -302,12 +303,31 @@ export async function getTervezesHet(resKulcs?: string, het?: string): Promise<T
     );
     resek.push(...r.resek);
     utemBemenet.push({
-      kod: j.kod, elozoVeg,
+      kod: j.kod, elozoVeg, most: mostHelyek.get(j.kod) ?? null,
       fuvarok: sajat.map((s) => ({ ...hetiFuvar(s), jelleg: s.jelleg, fuvardij: s.fuvardij, penznem: s.penznem, felrako: s.felrako, lerako: s.lerako })),
     });
     const tk = tachoKijelzes(tachok.get(j.kod)?.tacho, tachoMost);
     return { kod: j.kod, sofor: j.sofor, cellak: r.cellak, tacho: tk ? { chip: tk.chip, reszletek: tk.reszletek } : null };
   });
+
+  // A rés km-e a HU-GO útvonaltervezőből (ugyanaz a jármű, mint a Kalkulátorban), nem a légvonal × 1,3
+  // becslésből (2026-12-03). Hiba vagy 3 mp-es időtúllépés → marad a becslés (`hugo` nélkül, a felület „≈”-t ír).
+  const resUtak = Promise.all(resek.map(async (r) => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const ut = await Promise.race([
+        calculateToll({ points: [{ lon: r.a.lon, lat: r.a.lat }, { lon: r.b.lon, lat: r.b.lat }], ...FIXED_VEHICLE }).catch(() => null),
+        new Promise<null>((ki) => { t = setTimeout(() => ki(null), 3000); }),
+      ]);
+      if (ut && Number.isFinite(ut.distanceKm) && ut.distanceKm > 0) {
+        r.km = Math.round(ut.distanceKm);
+        r.ft = Math.round(r.km * kmKoltseg);
+        r.hugo = true;
+      }
+    } finally {
+      clearTimeout(t);
+    }
+  }));
 
   // Rács 2.0 ütemterv (docs/het-racs-2-terv.md): a többi betöltéssel párhuzamosan fut; bármilyen hiba
   // vagy időtúllépés → null, a rács a régi módon jelenik meg (a lap sosem törhet el miatta).
@@ -342,6 +362,7 @@ export async function getTervezesHet(resKulcs?: string, het?: string): Promise<T
     return median(x);
   };
 
+  await resUtak;
   const kijelolt = resek.find((r) => r.kulcs === resKulcs) ?? resek[0] ?? null;
 
   // EUR-árfolyam (MNB, mai vagy legutóbbi közzétett) az árlétra EUR-oszlopához.

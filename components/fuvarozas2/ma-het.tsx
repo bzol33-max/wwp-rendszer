@@ -289,7 +289,7 @@ function ResKartya({ r, aktiv, het }: { r: Res; aktiv: boolean; het: string | nu
       scroll={false}
       className={cn("block rounded-xl bg-white px-3 py-2 ring-2", aktiv ? "ring-[var(--f2-red)]" : "ring-[var(--f2-red)]/50 hover:ring-[var(--f2-red)]")}
     >
-      <div className="text-sm font-semibold text-[var(--f2-red)]">Rés · {km(r.km)} km üres</div>
+      <div className="text-sm font-semibold text-[var(--f2-red)]">Rés · {r.hugo ? "" : "≈ "}{km(r.km)} km üres</div>
       <div className={cn("truncate text-[13px]", MEDDO)}>{r.honnan} → {r.haza ? "haza" : r.hova}</div>
     </Link>
   );
@@ -341,6 +341,11 @@ function FuvarKartya({ f, e, szerep, j }: { f: NapCella["fuvarok"][number]; e?: 
   );
 }
 
+/** Hol végez aznap: a telephelyen (hazaért), a másnapi felrakónál (előreállt), vagy az utolsó megállónál. */
+function vegezHol(v: NonNullable<NapMerleg["vegez"]>): string {
+  return v.mod === "haza" ? `${v.varos} (hazaér)` : v.mod === "eloreall" ? `${v.varos} (a holnapi felrakónál)` : v.varos;
+}
+
 function NapiMerleg({ m }: { m: NapMerleg }) {
   const vanTartalom = m.vegez || m.vezetesPerc > 0 || m.rakottKm > 0 || m.uresKm > 0 || m.napiPihenoTol || m.kamionstop;
   if (!vanTartalom) return null;
@@ -349,7 +354,7 @@ function NapiMerleg({ m }: { m: NapMerleg }) {
     <div className={cn("flex flex-col gap-0.5 px-1 text-xs tabular-nums", MEDDO)}>
       {m.napiPihenoTol ? <div>■ napi pihenő ~{hhmm(m.napiPihenoTol)}-tól</div> : null}
       {k ? <div title={k.ok}>■ kamionstop {k.tol.slice(11, 16)} – {k.ig.slice(11, 16)}</div> : null}
-      {m.vegez ? <div className="truncate">végez ~{hhmm(m.vegez.ido)} · {m.vegez.varos}</div> : null}
+      {m.vegez ? <div className="truncate">végez ~{hhmm(m.vegez.ido)} · {vegezHol(m.vegez)}</div> : null}
       <div className="truncate">
         km {km(m.rakottKm)} / {km(m.uresKm)}{m.berFt > 0 ? ` · bér ${ezer(m.berFt)}` : ""} · vezetés {oraPerc(m.vezetesPerc)} / {oraPerc(540)}
       </div>
@@ -485,6 +490,8 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek }: {
 
   const napok = het && kocsi ? megjelenitettNapok(het.napok, adat.ma, het.ezAHet) : null;
   const cellak = new Map((kocsi?.cellak ?? []).map((c) => [c.nap, c]));
+  // „Végez várhatóan”: a mai nap zárása a becslő motorból (előreállás / hazaérkezés / napi pihenő).
+  const maMerleg = kocsi?.utemterv?.napok.find((x) => x.nap === adat.ma) ?? null;
 
   return (
     <article
@@ -538,6 +545,14 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek }: {
             ) : <span className="flex-1" />}
             <span className="max-w-[45%] shrink-0 truncate">{k.sofor ?? "nincs sofőr"}</span>
           </div>
+          {maMerleg?.vegez || maMerleg?.napiPihenoTol ? (
+            <div className={cn("truncate text-xs tabular-nums", MEDDO)} title="Becslés: a hátralévő megállók, a vezetési szabályok és a napzárás szabálya szerint (másnapi felrakó megközelítése, különben haza)">
+              Végez várhatóan:{" "}
+              {maMerleg.vegez
+                ? <><b className="text-foreground">~{hhmm(maMerleg.vegez.ido)}</b> · {vegezHol(maMerleg.vegez)}</>
+                : <>napi pihenő <b className="text-foreground">~{hhmm(maMerleg.napiPihenoTol!)}</b>-tól</>}
+            </div>
+          ) : null}
           {k.maKezdett || k.tachoMuszakVege ? (
             <div className={cn("flex flex-wrap gap-x-3 text-xs tabular-nums", MEDDO)}>
               {k.maKezdett ? <span title="GPS: a mai első indulás">Kezdett: <b className="text-foreground">{k.maKezdett}</b></span> : null}

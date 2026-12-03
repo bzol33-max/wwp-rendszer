@@ -212,7 +212,7 @@ function ResChip({ r, aktiv, het }: { r: Res; aktiv: boolean; het: string | null
     <Link href={hetLink(het, r.kulcs)} scroll={false}
       className={cn("block rounded-lg border border-dashed px-2 py-1 text-xs", aktiv ? "border-[var(--f2-amb)] bg-[var(--f2-amb-l)] ring-2 ring-[var(--f2-amb)]/40" : "border-[var(--f2-amb)]/60 bg-[var(--f2-amb-l)]/60 hover:bg-[var(--f2-amb-l)]")}>
       <div className="truncate text-[#5a3806]">{r.honnan} → {r.haza ? "haza" : r.hova}</div>
-      <div className="font-semibold text-[var(--f2-amb)]">{r.km} km üres</div>
+      <div className="font-semibold text-[var(--f2-amb)]">{r.hugo ? "" : "≈ "}{r.km} km üres</div>
     </Link>
   );
 }

@@ -260,7 +260,7 @@ export function ResTab({ het, szerk }: { het: TervezesHet; szerk: boolean }) {
                 className={cn("block rounded-xl bg-white px-3 py-2 ring-2", het.kijelolt?.kulcs === r.kulcs ? "ring-[var(--f2-red)]" : "ring-[var(--f2-red)]/40 hover:ring-[var(--f2-red)]")}
               >
                 <div className="text-sm font-semibold">{r.sofor} · {relNap(r.nap, het.ma)}: {r.honnan} → {r.haza ? "haza" : r.hova}</div>
-                <div className={cn("text-[13px]", MEDDO)}>{km(r.km)} km üres ≈ {ftSzoveg(r.ft)}</div>
+                <div className={cn("text-[13px]", MEDDO)}>{r.hugo ? "" : "≈ "}{km(r.km)} km üres ≈ {ftSzoveg(r.ft)}</div>
               </Link>
             </li>
           ))}

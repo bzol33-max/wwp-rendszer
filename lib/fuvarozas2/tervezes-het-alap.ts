@@ -43,6 +43,8 @@ export type Res = {
   b: Pont;
   km: number;
   ft: number;
+  /** A km a HU-GO útvonaltervezőből jön (különben légvonal × 1,3 becslés). */
+  hugo?: boolean;
   haza: boolean;
   /** A fuvar azonosítója, amelynek a felrakójához ez az üres út vezet (a cellában elé kerül). */
   elott?: string;

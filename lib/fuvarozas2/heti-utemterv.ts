@@ -52,6 +52,8 @@ export type UtemKocsiBemenet = {
   fuvarok: UtemSor[];
   /** A kocsi utolsó ismert lerakója az ablak előtt — ugyanaz, mint a rés-számításé. */
   elozoVeg: { pont: Pont; varos: string } | null;
+  /** A kocsi friss GPS-helye (ha van): ma-módban az első hátralévő megállóig a menetidő innen számol, nem az utolsó kész megállótól (2026-12-03). */
+  most?: { pont: Pont; varos: string } | null;
   /** B1: a kocsi bejegyzés-alkalmai az ablakban (megálló vagy foglalt időszak lesz belőlük). */
   bejegyzesek?: Bejegyzes[];
   /** B1: a sofőr távolléti napjai (foglalt időszak). */
@@ -141,7 +143,7 @@ export async function szamoljUtemtervet(b: UtemBemenet, opciok: UtemOpciok = {})
         .sort((x, y) => x.felNap.localeCompare(y.felNap) || x.leNap.localeCompare(y.leNap)),
       (k.elozoVeg ?? b.telephely).pont
     ).map((f) => szerint.get(f.id)!);
-    return { kod: k.kod, elozoVeg: k.elozoVeg, heti, bejegyzesek: k.bejegyzesek ?? [], tavolletNapok: k.tavolletNapok ?? [] };
+    return { kod: k.kod, elozoVeg: k.elozoVeg, most: k.most ?? null, heti, bejegyzesek: k.bejegyzesek ?? [], tavolletNapok: k.tavolletNapok ?? [] };
   });
   const osszes = lancok.flatMap((l) => l.heti);
   const ids = [...new Set(osszes.map((f) => f.id))];
@@ -272,7 +274,7 @@ export async function szamoljUtemtervet(b: UtemBemenet, opciok: UtemOpciok = {})
   }
 
   // 5. Láncok: kész fuvarok/megállók kiszűrése (ma-módban), szakasz-igények.
-  type Lanc = { kod: string; fuvarok: { f: UtemSor; megallok: MunkaMegallo[]; honnan: LancHely; raallasRakott: boolean }[] };
+  type Lanc = { kod: string; most: Pont | null; fuvarok: { f: UtemSor; megallok: MunkaMegallo[]; honnan: LancHely; raallasRakott: boolean }[] };
   // B1: a megtalált helyű bejegyzés megálló (idő szerint a fuvarok közé); a többi + távollét foglalt időszak.
   const foglaltKocsi = new Map<string, { tol: string; ig: string }[]>();
   const lancLista: Lanc[] = lancok.map((l) => {
@@ -297,6 +299,7 @@ export async function szamoljUtemtervet(b: UtemBemenet, opciok: UtemOpciok = {})
     const sor = idoSzerintBeszur(l.heti, kezdoKulcs, ujak);
     return {
       kod: l.kod,
+      most: maMod ? l.most?.pont ?? null : null,
       fuvarok: lancKiindulasok(
         sor.map((f) => {
           const mind = megallokFuvar.get(f.id) ?? [];
@@ -314,10 +317,24 @@ export async function szamoljUtemtervet(b: UtemBemenet, opciok: UtemOpciok = {})
     if (!a || !c) return;
     igenyek.set(`${pontKulcs(a)}>${pontKulcs(c)}`, { a, b: c });
   };
+  // Napzárás (2026-12-03): ha a következő fuvar nem másnap van (vagy nincs több), a kocsi hazamegy —
+  // ehhez kell az utolsó megálló → telephely és a telephely → következő első megálló szakasz.
+  const hazaKell = new Set<string>();
+  const otthonrolKell = new Set<string>();
   for (const l of lancLista) {
-    for (const { megallok, honnan } of l.fuvarok) {
+    const elok = l.fuvarok.filter((x) => x.megallok.length > 0);
+    if (l.most) igeny(l.most, elok[0]?.megallok[0]?.pont ?? null);
+    for (let i = 0; i < elok.length; i++) {
+      const { f, megallok, honnan } = elok[i];
       igeny(honnan.pont, megallok[0]?.pont ?? null);
-      for (let i = 1; i < megallok.length; i++) igeny(megallok[i - 1].pont, megallok[i].pont);
+      for (let j = 1; j < megallok.length; j++) igeny(megallok[j - 1].pont, megallok[j].pont);
+      const kov = elok[i + 1];
+      const vegNap = megallok[megallok.length - 1].nap;
+      if (!kov || kov.megallok[0].nap > napEltol(vegNap, 1)) {
+        hazaKell.add(f.id);
+        igeny(megallok[megallok.length - 1].pont, b.telephely.pont);
+        if (kov) { otthonrolKell.add(kov.f.id); igeny(b.telephely.pont, kov.megallok[0].pont); }
+      }
     }
   }
 
@@ -349,20 +366,30 @@ export async function szamoljUtemtervet(b: UtemBemenet, opciok: UtemOpciok = {})
     napiMaxPerc: ervenyes(beallitas.sofor_napi_vezetes_max_perc, 540),
     napiPihenoPerc: 660,
     tilalmak: tilalmiAblakok(napEltol(elso, -1), napEltol(utolso, 1)),
+    hazaVaros: b.telephely.varos,
   };
   const mostDate = new Date();
 
   for (const l of lancLista) {
     try {
-      const fuvarok: UtemFuvar[] = l.fuvarok.filter((x) => x.megallok.length > 0).map(({ f, megallok, honnan, raallasRakott }) => ({
+      // Az első hátralévő megállóig a menetidő a kocsi mostani GPS-helyétől megy (a km marad a teljes szakaszé,
+      // hogy a rakott/üres km és a Ft/km ne zsugorodjon menet közben).
+      const gpsRaallas = (alap: { perc: number; km: number; becsles: boolean }, elso: Pont | null, idx: number) => {
+        if (idx !== 0 || !l.most || !elso) return alap;
+        const g = ismertSzakasz(l.most, elso);
+        return { perc: g.perc, km: alap.km, becsles: g.becsles };
+      };
+      const fuvarok: UtemFuvar[] = l.fuvarok.filter((x) => x.megallok.length > 0).map(({ f, megallok, honnan, raallasRakott }, idx) => ({
         id: f.id,
         cim: f.cim,
         jelleg: f.jelleg,
         dijFt: f.jelleg === "ber" ? dijFtban(f.fuvardij, f.penznem, arfolyamok.get(f.felNap) ?? null) : null,
         megallok: megallok.map(({ tipus, varos, nap, ablakTol, ablakIg, rakodasPerc, allasnakSzamit }) => ({ tipus, varos, nap, ablakTol, ablakIg, rakodasPerc, ...(allasnakSzamit ? { allasnakSzamit } : {}) })),
         szakaszok: megallok.slice(1).map((m, i) => szakaszKi(megallok[i].pont, m.pont, ISMERETLEN_SZAKASZ_PERC)),
-        raallas: raallasSzakasz(honnan, megallok[0], ismertSzakasz, ISMERETLEN_SZAKASZ_PERC),
+        raallas: gpsRaallas(raallasSzakasz(honnan, megallok[0], ismertSzakasz, ISMERETLEN_SZAKASZ_PERC), megallok[0].pont, idx),
         ...(raallasRakott ? { raallasRakott: true } : {}),
+        ...(hazaKell.has(f.id) && megallok[megallok.length - 1].pont ? { haza: ismertSzakasz(megallok[megallok.length - 1].pont!, b.telephely.pont) } : {}),
+        ...(otthonrolKell.has(f.id) && megallok[0].pont ? { raallasOtthonrol: ismertSzakasz(b.telephely.pont, megallok[0].pont!) } : {}),
       }));
       let kezdes: UtemKezdes = { ido: `${elso}T${NAP_KEZDES}`, folyamatosPerc: 0, napiPerc: 0 };
       if (maMod) {
