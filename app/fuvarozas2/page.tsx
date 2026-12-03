@@ -8,8 +8,7 @@ import { Fuvarozas2Fulek } from "@/components/fuvarozas2/fulek";
 import { MaVaszonNezet } from "@/components/fuvarozas2/ma-vaszon";
 import { DontesreVarSor, VisszfuvarRiasztasok } from "@/components/fuvarozas2/kocsi-savok";
 import { FejlecJobb, IrodaSor, MaHetKocsi, VaroKocsi } from "@/components/fuvarozas2/ma-het";
-import { MaHetPanel } from "@/components/fuvarozas2/ma-het-panel";
-import { AjanlatokTab, RamVar, ResTab } from "@/components/fuvarozas2/ma-het-dont";
+import { RamVar } from "@/components/fuvarozas2/ma-het-dont";
 import { getKetOszlop } from "@/lib/fuvarozas2/megbizasok";
 import { getKocsiSinekAdat, type Jegy } from "@/lib/fuvarozas2/kocsi-sinek";
 
@@ -19,14 +18,14 @@ export const dynamic = "force-dynamic";
 // C terv — claude/fuvarozas-egy-lap-dontesek-2026-12-03.md). Felül a „Rám vár”
 // sáv (az egyetlen teendő-lista, minden tételen „Láttam”), alatta kocsinként egy
 // oszlop (4 kocsira méretezve; a még nem dolgozó kocsi keskeny, szaggatott), a
-// napokban a megbízás doboza díjjal és a 4 pecséttel; legalul Ajánlatok · Rés.
+// napokban a megbízás doboza díjjal és a 4 pecséttel. Az ajánlatok az „Ajánlat” allapon vannak.
 // 768 px alatt a korábbi mobil Ma nézet marad.
 // Fuvarozás-jog nélkül (elszámolás hatókör) csak a mai részek látszanak: a heti
 // napok, rések, ajánlatok és döntés-gombok nem.
 // Korábbi története: 2026-10-12 „csak a Részletek kell”; 2026-10-17 (B változat,
 // docs/fuvarozas-2-kor-terv.md) kocsi-sávok, majd „csak az új maradjon”
 // (docs/ma-n1-terv.md); 2026-10-21 metróvonal (V11).
-export default async function Page({ searchParams }: { searchParams: Promise<{ het?: string; res?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ het?: string }> }) {
   const sp = await searchParams;
   const session = await requireSession();
   const fuvarozas = session.can("fuvarozas").view;
@@ -34,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
   const hetParam = sp.het && /^\d{4}-\d{2}-\d{2}$/.test(sp.het) ? sp.het : undefined;
 
   // A hét (napok, rések, ajánlatok) és a bejövő megbízások csak a Fuvarozás-jogúnak; hiba → a lap a mai részekkel megy tovább.
-  const hetP = fuvarozas ? getTervezesHet(sp.res, hetParam).catch(() => null) : Promise.resolve(null);
+  const hetP = fuvarozas ? getTervezesHet(undefined, hetParam).catch(() => null) : Promise.resolve(null);
   const tervezoP = fuvarozas ? getTervezo({}).catch(() => null) : Promise.resolve(null);
   // A megbízások jegyei (díj + 4 pecsét) — ugyanaz az adat, mint a Megbízások lapon; hiba → a lap nélkülük megy tovább.
   const jegyP: Promise<Jegy[]> = fuvarozas
@@ -54,7 +53,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
 
   const aktiv = adat.kocsik.filter((k) => !k.helykitolto && !k.varakozo);
   const varok = adat.kocsik.filter((k) => k.helykitolto || k.varakozo);
-  const ajanlatDb = het?.ajanlatok.filter((a) => a.allapot !== "ajanlva" && !a.regi).length ?? 0;
   const hetSorok = new Map((het?.osszegzes?.kocsik ?? []).map((x) => [x.kod, x.het]));
 
   return (
@@ -105,16 +103,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
           ))}
           {varok.map((k, i) => <VaroKocsi key={k.kod ?? `v-${i}`} k={k} />)}
         </div>
-        {het ? (
-          <MaHetPanel
-            key={sp.res ?? ""}
-            kezdo={sp.res ? "res" : "ajanlat"}
-            ajanlatDb={ajanlatDb}
-            resDb={het.resek.length}
-            ajanlat={<AjanlatokTab het={het} />}
-            res={<ResTab het={het} szerk={szerk} />}
-          />
-        ) : null}
       </div>
     </div>
   );

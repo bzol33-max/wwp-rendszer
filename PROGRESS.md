@@ -1,5 +1,11 @@
 # PROGRESS
 
+## 2026-12-03 (4) — Ma + hét: az alsó „Ajánlatok · Rés” panel lekerült (Zoltán kérése; ág: `claude/fuvarozas-egy-lap`, NINCS élesítve)
+- Törölve: `components/fuvarozas2/ma-het-panel.tsx`, `AjanlatokTab`, `ResTab`, a lap `?res=` paramétere. Az ajánlatok az „Ajánlat” allapon (`/fuvarozas2/timocom`) vannak.
+- A rés-kártya és az oszlop alján a „Szabad … · ajánlat” link az Ajánlat lapra visz a kocsival (`?kocsi=<kód>` → a kocsi keresési irányai).
+- Teszt: teljes sor 0 hiba, typecheck + eslint tiszta; helyi előnézetben a panel nincs, az Ajánlat lap megnyílik.
+- Megjegyzés: a rés részletező nézete („Mit tegyek vele?”, illő ajánlatok egy réshez) asztali nézetben megszűnt; telefonon a régi Hét nézetben (`/fuvarozas2/tervezes`) megvan.
+
 ## 2026-12-03 (3) — Becslések: napzárás szabálya, GPS-helytől számolt menetidő, HU-GO rés (ág: `claude/fuvarozas-egy-lap`, NINCS élesítve)
 - **Napzárás** (`lib/fuvarozas2/heti-utemterv-alap.ts`, Zoltán szabálya): a kocsi nem az utolsó lerakásnál végez. Ha másnapra van megbízása, a lerakás után rögtön megközelíti a felrakót („előreáll”; a rakodás a tervezett napon, legalább 9 óra pihenő után indul, a számlálók nullázódnak). Ha másnapra nincs, hétvége jön, vagy ez a lánc utolsó fuvarja: hazamegy a telephelyre, és akkor végez, amikor odaért; a következő fuvarra onnan áll rá. Új mezők: `UtemFuvar.haza`, `raallasOtthonrol`, `UtemParam.hazaVaros` (nélküle a régi viselkedés), `NapMerleg.vegez.mod` („haza” / „eloreall”). A szükséges szakaszokat a `heti-utemterv.ts` kéri a HU-GO-tól (a meglévő keretből).
 - **Fejléc: „Végez várhatóan: ~ÓÓ:PP · hely”** a mai napra (vagy „napi pihenő ~ÓÓ:PP-tól”), a napoknál „végez ~… · Szakoly (hazaér)” / „(a holnapi felrakónál)”.

@@ -282,12 +282,14 @@ function TavolletBlokk({ t, utkozik }: { t: TavolletTipus; utkozik: boolean }) {
 
 // ───────────────────────── Napok-lista (nem mai napok) ─────────────────────────
 
-function ResKartya({ r, aktiv, het }: { r: Res; aktiv: boolean; het: string | null }) {
+/** Az Ajánlat lap a kocsi keresési irányaival — a réshez ott lehet fuvart keresni (2026-12-03: az alsó Ajánlatok · Rés panel megszűnt). */
+const ajanlatLap = (kocsi: string) => `/fuvarozas2/timocom?kocsi=${encodeURIComponent(kocsi)}`;
+
+function ResKartya({ r }: { r: Res }) {
   return (
     <Link
-      href={hetLink(het, r.kulcs, ALAP)}
-      scroll={false}
-      className={cn("block rounded-xl bg-white px-3 py-2 ring-2", aktiv ? "ring-[var(--f2-red)]" : "ring-[var(--f2-red)]/50 hover:ring-[var(--f2-red)]")}
+      href={ajanlatLap(r.kocsi)}
+      className="block rounded-xl bg-white px-3 py-2 ring-2 ring-[var(--f2-red)]/50 hover:ring-[var(--f2-red)]"
     >
       <div className="text-sm font-semibold text-[var(--f2-red)]">Rés · {r.hugo ? "" : "≈ "}{km(r.km)} km üres</div>
       <div className={cn("truncate text-[13px]", MEDDO)}>{r.honnan} → {r.haza ? "haza" : r.hova}</div>
@@ -372,32 +374,30 @@ function NapSzakasz({ nap, ma }: { nap: string; ma: string }) {
 }
 
 /** Egy nem mai nap: tömör kártyák, rés, szabad / távollét — a getTervezesHet cellájából. */
-function NapTartalom({ kocsi, c, het, szerk, jegyek }: { kocsi: HetKocsi; c: NapCella; het: TervezesHet; szerk: boolean; jegyek?: JegyTerkep }) {
+function NapTartalom({ kocsi, c, szerk, jegyek }: { kocsi: HetKocsi; c: NapCella; szerk: boolean; jegyek?: JegyTerkep }) {
   const ut = kocsi.utemterv ?? null;
   const eredmeny = new Map((ut?.fuvarok ?? []).map((e) => [e.id, e]));
   const m = ut?.napok.find((x) => x.nap === c.nap);
   const bej = kocsi.bejegyzesek?.[c.nap] ?? [];
   const tav = kocsi.tavollet?.[c.nap] ?? null;
-  const hetParam = het.ezAHet ? null : het.hetKezdet;
   // A fuvar szerepe a sorban: az első cella, ahol megjelenik = felrakó nap, az utolsó = lerakó nap.
   const elso = new Map<string, string>(), utolso = new Map<string, string>();
   for (const x of kocsi.cellak) for (const f of x.fuvarok) { if (!elso.has(f.id)) elso.set(f.id, x.nap); utolso.set(f.id, x.nap); }
   const szerep = (id: string): "teljes" | "utolso" | "kozep" => (elso.get(id) === c.nap ? "teljes" : utolso.get(id) === c.nap ? "utolso" : "kozep");
-  const aktivRes = het.kijelolt?.kulcs;
   const ures = !c.fuvarok.length && !bej.length && !tav && !c.resek.length;
   return (
     <div className="flex flex-col gap-1.5">
       {tav ? <TavolletBlokk t={tav} utkozik={c.fuvarok.length > 0} /> : null}
       {/* Útvonal-sorrendben: minden üres út közvetlenül az elé a fuvar elé, amelyhez vezet. */}
-      {c.resek.filter((r) => !r.haza && !c.fuvarok.some((f) => f.id === r.elott)).map((r) => <ResKartya key={r.kulcs} r={r} aktiv={aktivRes === r.kulcs} het={hetParam} />)}
+      {c.resek.filter((r) => !r.haza && !c.fuvarok.some((f) => f.id === r.elott)).map((r) => <ResKartya key={r.kulcs} r={r} />)}
       {c.fuvarok.map((f) => (
         <div key={f.id} className="flex flex-col gap-1.5">
-          {c.resek.filter((r) => !r.haza && r.elott === f.id).map((r) => <ResKartya key={r.kulcs} r={r} aktiv={aktivRes === r.kulcs} het={hetParam} />)}
+          {c.resek.filter((r) => !r.haza && r.elott === f.id).map((r) => <ResKartya key={r.kulcs} r={r} />)}
           <FuvarKartya f={f} e={eredmeny.get(f.id)} szerep={szerep(f.id)} j={jegyek?.get(f.id)} />
         </div>
       ))}
       {bej.map((b) => <BejegyzesSor key={`${b.id}-${b.alkalom}`} b={b} szerk={szerk} e={eredmeny.get(bejegyzesFuvarId(b))} />)}
-      {c.resek.filter((r) => r.haza).map((r) => <ResKartya key={r.kulcs} r={r} aktiv={aktivRes === r.kulcs} het={hetParam} />)}
+      {c.resek.filter((r) => r.haza).map((r) => <ResKartya key={r.kulcs} r={r} />)}
       {ures ? <div className={cn("px-1 text-[13px]", MEDDO)}>{nemMunkanap(c.nap) ? "pihenőnap" : "szabad"}</div> : null}
       {m ? <NapiMerleg m={m} /> : null}
     </div>
@@ -446,7 +446,7 @@ function MaBlokk({ k, kocsi, adat, piheno, szerk, jegyek }: { k: MaKocsi; kocsi:
       ) : tav || egeszNapos ? null : (
         <div className={cn("text-[13px]", MEDDO)}>Ma nincs fuvar</div>
       )}
-      {kocsi && cella ? cella.resek.map((r) => <ResKartya key={r.kulcs} r={r} aktiv={false} het={null} />) : null}
+      {kocsi && cella ? cella.resek.map((r) => <ResKartya key={r.kulcs} r={r} />) : null}
     </section>
   );
 }
@@ -581,7 +581,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek }: {
                 {nap !== adat.ma ? <NapSzakasz nap={nap} ma={adat.ma} /> : null}
                 {nap === adat.ma
                   ? <MaBlokk k={k} kocsi={kocsi} adat={adat} piheno={piheno} szerk={szerk} jegyek={jegyek} />
-                  : c && het && kocsi ? <NapTartalom kocsi={kocsi} c={c} het={het} szerk={szerk} jegyek={jegyek} /> : null}
+                  : c && het && kocsi ? <NapTartalom kocsi={kocsi} c={c} szerk={szerk} jegyek={jegyek} /> : null}
               </div>
             );
           })
@@ -620,8 +620,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek }: {
             {sav.szabad.honnan ? ` (${sav.szabad.honnan}${sav.szabad.km != null ? ` → ${km(sav.szabad.km)} km üres` : ""})` : ""}
             {" · "}
             <Link
-              href={sav.szabad.resKulcs ? hetLink(het && !het.ezAHet ? het.hetKezdet : null, sav.szabad.resKulcs, ALAP) : "/fuvarozas2/timocom"}
-              scroll={false}
+              href={k.kod ? ajanlatLap(k.kod) : "/fuvarozas2/timocom"}
               className="font-semibold text-foreground underline"
             >
               ajánlat
