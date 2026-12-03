@@ -120,7 +120,7 @@ const napSorok: TukorSor[] = [
   allasSor,
   fuvarSor("310", "Kühne + Nagel", "ber"),
   megallo("310", "kesz", "Debrecen", { felLe: "felrako", teny: "10:05–10:47" }),
-  megallo("310", "kovetkezo", "Tata", { felLe: "lerako", terv: "13:00–15:00", teny: "ETA 13:20", elteres: "ablakban" }),
+  megallo("310", "kovetkezo", "Tata", { felLe: "lerako", terv: "13:00–15:00", teny: "várható 13:20", elteres: "ablakban" }),
   megallo("310", "hatra", "Tompaládony"),
   fuvarSor("311", "Saját — raklap", "sajat"),
   megallo("311", "hatra", "Budapest", { felLe: "felrako" }),
@@ -133,7 +133,7 @@ const napSorok: TukorSor[] = [
   eq("futo: keszDb", s.futo?.keszDb, 1);
   eq("futo: osszDb (az állás-sor nem megálló)", s.futo?.osszDb, 3);
   eq("futo: kovetkezo teljes", s.futo?.kovetkezo, {
-    felLe: "lerako", varos: "Tata", terv: "13:00–15:00", teny: "ETA 13:20", elteres: "ablakban", kesik: false,
+    felLe: "lerako", varos: "Tata", terv: "13:00–15:00", teny: "várható 13:20", elteres: "ablakban", kesik: false,
   });
   eq("futo esetén kovetkezoFuvar null", s.kovetkezoFuvar, null);
 }

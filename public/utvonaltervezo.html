@@ -518,7 +518,7 @@
     const ora=d=>new Date(d).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'});
     const tachos=typeof k.vezetes==='string'&&k.vezetes.indexOf('Tachó: ')===0;
     // a rendszer „ETA”-ja a megálló láncolt terv-ideje: a nap is kell mellé, ha nem ma van
-    let erk=null; if(k.eta){const cel=(/^ETA (.*): \d/.exec(k.eta)||[])[1]; if(k.etaIdopont){const d=new Date(k.etaIdopont), ma=new Date().toDateString()===d.toDateString(); erk=(cel?cel+' · ':'')+(ma?'ma ':d.toLocaleDateString('hu-HU',{weekday:'long'})+' ')+ora(d);} else erk=k.eta.replace(/^ETA /,'');}
+    let erk=null; if(k.eta){const cel=(/^(?:ETA|várható) (.*): \d/.exec(k.eta)||[])[1]; if(k.etaIdopont){const d=new Date(k.etaIdopont), ma=new Date().toDateString()===d.toDateString(); erk=(cel?cel+' · ':'')+(ma?'ma ':d.toLocaleDateString('hu-HU',{weekday:'long'})+' ')+ora(d);} else erk=k.eta.replace(/^(?:ETA|várható) /,'');}
     const rows=[['Sebesség',g.seb>3?Math.round(g.seb)+' km/h':'áll'],['GPS-adat',g.ido?ora(g.ido):null],
       [tachos?'Tachó':'Vezetés (GPS-becslés)',tachos?k.vezetes.slice(7):k.vezetes],
       ['Szünetig',tc?(tc.szun===0?'szünet esedékes most':(tc.szun!=null?fmtH(tc.szun*60)+' vezetés':'álló kocsinál a tachó nem adja'))+' · tachóadat '+ora(tc.adat):(k.tacho?'nincs friss tachóadat':null)],

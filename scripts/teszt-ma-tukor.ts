@@ -88,7 +88,7 @@ eq("Micó: Polgár állása a megállónál, nem külön sor", rovid(mi), [
 const hn = mi.find((r) => r.tipus === "megallo" && r.varos === "Hajdúnánás");
 eq("Micó: késés az ablakhoz", hn && hn.tipus === "megallo" ? hn.elteres : null, "+18 p");
 const jb = mi.find((r) => r.tipus === "megallo" && r.varos === "Jászberény");
-eq("Micó: következő — ETA, várható késés, kontakt", jb && jb.tipus === "megallo" ? [jb.teny, jb.elteres, jb.ceg, jb.telefon] : null, ["ETA 17:35", "+35 p várható", "Jászberényi Raktár", "06301234567"]);
+eq("Micó: következő — ETA, várható késés, kontakt", jb && jb.tipus === "megallo" ? [jb.teny, jb.elteres, jb.ceg, jb.telefon] : null, ["várható 17:35", "+35 p várható", "Jászberényi Raktár", "06301234567"]);
 
 // --- Állás két kész megálló között (nincs városegyezés): külön sor, a helyén
 const koztes = tukorSorok({
@@ -144,7 +144,7 @@ const e29 = tukorSorok({
   allasok: [], eta: new Date("2026-09-29T10:40:00Z"), etaCel: "ETE", most: new Date("2026-09-29T10:35:00Z"), ma: "2026-09-29",
 });
 const eSorok = e29.filter((r) => r.tipus === "megallo");
-eq("Micó Ete: most ott áll, az első Ete a következő", eSorok.map((r) => r.tipus === "megallo" ? `${r.allapot} ${r.teny ?? "-"}` : ""), ["kovetkezo ETA 12:40", "most ott 11:54 óta", "hatra -"]);
+eq("Micó Ete: most ott áll, az első Ete a következő", eSorok.map((r) => r.tipus === "megallo" ? `${r.allapot} ${r.teny ?? "-"}` : ""), ["kovetkezo várható 12:40", "most ott 11:54 óta", "hatra -"]);
 const csaszarEta = tukorSorok({
   fuvarok: [{ id: "281", partner: "X", hivatkozas: null, jelleg: "ber", megallo_reszletek: null, megallok: [m(1, "lerako", "2858 Császár, Petőfi Sándor utca 28.", n29({}))] }],
   allasok: [], eta: new Date("2026-09-29T10:40:00Z"), etaCel: "Mezőlak", most: new Date("2026-09-29T10:35:00Z"), ma: "2026-09-29",
@@ -287,7 +287,7 @@ eq("más célú ETA nem kerül rossz megállóra", csaszarEta.find((r) => r.tipu
   eq("#373: csak-dátum ablak — nincs 00:00, nincs várható késés, más napi ETA nem jelenik meg", le && le.tipus === "megallo" ? [le.terv, le.teny, le.elteres] : null, ["hétfő", null, null]);
   const s2 = tukorSorok({ fuvarok: [duv], allasok: [], eta: d13("14:20"), etaCel: "Debrecen", most: d13("12:56"), ma: "2026-11-13" });
   const le2 = s2.find((r) => r.tipus === "megallo" && r.varos === "Debrecen");
-  eq("#373: mai élő ETA megmarad", le2 && le2.tipus === "megallo" ? le2.teny : null, "ETA 14:20");
+  eq("#373: mai élő ETA megmarad", le2 && le2.tipus === "megallo" ? le2.teny : null, "várható 14:20");
 }
 
 console.log(`\nMa-tükör teszt: ${ok} rendben, ${bad} hiba`);

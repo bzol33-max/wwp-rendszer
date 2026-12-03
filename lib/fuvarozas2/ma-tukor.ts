@@ -244,7 +244,7 @@ export function tukorSorok(be: {
       if (kesz) teny = erk && tav ? `${ORA(erk)}–${ORA(tav)}` : tav || erk ? ORA(tav ?? erk) : allas ? `állt ${allas.tol}–${allas.ig}` : null;
       else if (erk) teny = varakozik ? `várakozik ${perc(most, idobelyeg(g.varakozas_kezdete)!)} p` : `ott ${ORA(erk)} óta`;
       else if (allas) teny = allas.folyamatban ? `áll ${allas.tol} óta` : `állt ${allas.tol}–${allas.ig}`;
-      else if (etaIde) teny = `ETA ${ORA(etaIde)}`;
+      else if (etaIde) teny = `várható ${ORA(etaIde)}`;
 
       let elteres: string | null = null;
       const tenyKezdet = erk ?? (kesz ? tav : null);

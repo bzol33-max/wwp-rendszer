@@ -14,7 +14,7 @@ const f = (fuvarId: string, hivatkozas: string | null): TukorSor => ({ tipus: "f
 // Gergő 10.21.: Tata→Tompaládony kész, Osli felrakva, Debrecen felé úton.
 const gergo: TukorSor[] = [
   f("a", "329"), m("a", "felrako", "Tata", "kesz", "06:10"), m("a", "lerako", "Tompaládony", "kesz", "08:05"),
-  f("b", "330"), m("b", "felrako", "Osli", "kesz", "11:05"), m("b", "lerako", "Debrecen", "kovetkezo", "ETA 04:51"),
+  f("b", "330"), m("b", "felrako", "Osli", "kesz", "11:05"), m("b", "lerako", "Debrecen", "kovetkezo", "várható 04:51"),
 ];
 const el = metroElemek(gergo);
 eq("elemek: 4 megálló + 3 szakasz", el.map((e) => e.tipus), ["megallo", "szakasz", "megallo", "szakasz", "megallo", "szakasz", "megallo"]);
@@ -25,7 +25,7 @@ eq("jel a fuvar első megállóján", el.filter((e) => e.tipus === "megallo").ma
 const ak = aktualisEsKovetkezo(gergo, ["c"]);
 eq("aktuális = #330", ak.aktualis?.fuvarId, "b");
 eq("aktuális állapot", ak.aktualis?.allapot, "rakottan úton");
-eq("aktuális fel/le", [ak.aktualis?.fel, ak.aktualis?.le], [{ varos: "Osli", ido: "11:05", kesz: true }, { varos: "Debrecen", ido: "ETA 04:51", kesz: false }]);
+eq("aktuális fel/le", [ak.aktualis?.fel, ak.aktualis?.le], [{ varos: "Osli", ido: "11:05", kesz: true }, { varos: "Debrecen", ido: "várható 04:51", kesz: false }]);
 eq("következő = holnapi első", [ak.kovetkezo?.fuvarId, ak.kovetkezo?.holnap], ["c", true]);
 eq("nincs holnapi → null", aktualisEsKovetkezo(gergo, []).kovetkezo, null);
 

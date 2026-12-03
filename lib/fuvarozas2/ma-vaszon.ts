@@ -838,7 +838,7 @@ export async function getMaVaszon(): Promise<MaVaszon> {
     const tm = maTachoSor(tachok.get(j.kod)?.tacho, most);
     const vezetesForras: "tacho" | "gps" | null = tm ? "tacho" : vezetesSor ? "gps" : null;
     if (tm) vezetesSor = `Tachó: ${tm.sor}`;
-    const etaSor = elo?.eloEta && !elo.eloEta.bizonytalan ? `ETA ${elo.eloEta.cel}: ${ORA(elo.eloEta.erkezes)}` : null;
+    const etaSor = elo?.eloEta && !elo.eloEta.bizonytalan ? `várható ${elo.eloEta.cel}: ${ORA(elo.eloEta.erkezes)}` : null;
     const pk = papirKocsinkent.find((x) => x.jarmu_id === j.id);
     const papirSorok: { szoveg: string; href: string }[] = [];
     if (pk?.fotora) papirSorok.push({ szoveg: `${pk.fotora} fuvarnál nincs még fotó/papír`, href: "/fuvarozas2/megbizasok?szakasz=szamlazasra" });
