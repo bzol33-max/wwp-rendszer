@@ -9,6 +9,7 @@ import type { FuvarEredmeny, NapMerleg } from "@/lib/fuvarozas2/heti-utemterv-al
 import type { KihasznaltsagSor } from "@/lib/fuvarozas2/kihasznaltsag";
 import type { KocsiSav } from "@/lib/fuvarozas2/kocsi-sav-alap";
 import { bejegyzesFuvarId, bejegyzesIdo, tipusNev, TAVOLLET_NEV, type Bejegyzes, type TavolletTipus } from "@/lib/fuvarozas2/bejegyzes-alap";
+import st from "@/components/fuvarozas2/ma-het.module.css";
 import { Dij, PecsetSor } from "@/components/fuvarozas2/kocsi-sinek";
 import type { Jegy } from "@/lib/fuvarozas2/kocsi-sinek";
 import { ledolgozosSzombat, munkaszunetiNap } from "@/lib/jelenlet/shared";
@@ -156,7 +157,26 @@ function MegalloSor({ r, becsult, ma }: { r: Extract<TukorSor, { tipus: "megallo
   );
 }
 
-function CsoportSorok({ sorok, e, ma }: { sorok: TukorSor[]; e?: FuvarEredmeny; ma?: string }) {
+/** Hol tart a kocsi két megálló között, százalékban: az előző megállóról való távozás és a becsült odaérés közti idő arányában. */
+function palyaSzazalek(sorok: TukorSor[], becsult: Map<number, string>, ma?: string, most?: string): number | null {
+  if (!ma || !most) return null;
+  const perc = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+  const kov = sorok.findIndex((r) => r.tipus === "megallo" && r.allapot !== "kesz");
+  if (kov <= 0) return null;
+  const elozo = [...sorok.slice(0, kov)].reverse().find((r) => r.tipus === "megallo" && r.allapot === "kesz");
+  const kovSor = sorok[kov];
+  if (!elozo || elozo.tipus !== "megallo" || kovSor.tipus !== "megallo") return null;
+  if (kovSor.allapot === "most") return 100; // már ott áll
+  const tav = /(\d{2}:\d{2})\s*✓?\s*$/.exec(elozo.teny ?? "")?.[1];
+  const erk = becsult.get(kov);
+  if (!tav || !erk) return null;
+  const napok = Math.round((Date.parse(`${erk.slice(0, 10)}T12:00:00Z`) - Date.parse(`${ma}T12:00:00Z`)) / 86_400_000);
+  const tol = perc(tav), ig = perc(erk.slice(11, 16)) + napok * 1440, most_ = perc(most);
+  if (!(ig > tol)) return null;
+  return Math.min(97, Math.max(3, Math.round(((most_ - tol) / (ig - tol)) * 100)));
+}
+
+function CsoportSorok({ sorok, e, ma, most }: { sorok: TukorSor[]; e?: FuvarEredmeny; ma?: string; most?: string }) {
   // A becslő motor a HÁTRALÉVŐ megállókat adja sorrendben: a végükről illesztjük a még nem kész sorokhoz
   // (csak ha a típus is egyezik — különben inkább nem írunk becslést).
   const hatra = sorok.map((r, i) => ({ r, i })).filter((x) => x.r.tipus === "megallo" && x.r.allapot !== "kesz");
@@ -172,6 +192,15 @@ function CsoportSorok({ sorok, e, ma }: { sorok: TukorSor[]; e?: FuvarEredmeny; 
       {sorok.map((r, i) => r.tipus === "allas"
         ? <AllasSor key={`a${i}`} a={r.allas} varos={null} />
         : r.tipus === "megallo" ? <MegalloSor key={`m${i}`} r={r} becsult={becsult.get(i)} ma={ma} /> : null)}
+      {(() => {
+        const hol = palyaSzazalek(sorok, becsult, ma, most);
+        return hol == null ? null : (
+          <div className={st.palya} style={{ "--f2-hol": `${hol}%` } as CSSProperties} title={hol >= 100 ? "A kocsi a megállónál áll" : `Az út kb. ${hol}%-ánál jár (idő szerint)`} aria-hidden>
+            <i className={st.palyaTelt} />
+            <span className={st.palyaKocsi}>🚚</span>
+          </div>
+        );
+      })()}
     </>
   );
 }
@@ -184,7 +213,7 @@ function FajtaCimke({ sajat }: { sajat: boolean }) {
   return <span className={cn("shrink-0 rounded px-1.5 py-px text-xs font-bold tracking-wide text-white", sajat ? "bg-[#1d7a2a]" : "bg-foreground")}>{sajat ? "SAJÁT" : "BÉR"}</span>;
 }
 
-function MaMegallok({ sorok, jegyek, eredmeny, ma }: { sorok: TukorSor[]; jegyek?: JegyTerkep; eredmeny?: Map<string, FuvarEredmeny>; ma?: string }) {
+function MaMegallok({ sorok, jegyek, eredmeny, ma, most }: { sorok: TukorSor[]; jegyek?: JegyTerkep; eredmeny?: Map<string, FuvarEredmeny>; ma?: string; most?: string }) {
   return (
     <div className="flex flex-col gap-2">
       {fuvarCsoportok(sorok).map((cs, i) => {
@@ -208,7 +237,7 @@ function MaMegallok({ sorok, jegyek, eredmeny, ma }: { sorok: TukorSor[]; jegyek
         }
         const j = jegyek?.get(String(f.fuvarId));
         return (
-          <div key={`f${f.fuvarId}`} className={cn("flex flex-col gap-2 rounded-xl p-2.5 ring-1 ring-foreground/20", f.jelleg === "sajat" ? "bg-[#e3f1e4] ring-[#1d7a2a]/50" : "bg-white")}>
+          <div key={`f${f.fuvarId}`} className={cn("flex flex-col gap-2 rounded-xl p-2.5", st.kartya, f.jelleg === "sajat" && st.sajat)}>
             <div className="flex items-start justify-between gap-2">
               <Link href={reszlet(f.fuvarId)} className="flex min-w-0 items-baseline gap-1.5 text-sm font-semibold hover:underline">
                 <FajtaCimke sajat={f.jelleg === "sajat"} />
@@ -216,7 +245,7 @@ function MaMegallok({ sorok, jegyek, eredmeny, ma }: { sorok: TukorSor[]; jegyek
               </Link>
               {j && f.jelleg !== "sajat" ? <span className="shrink-0"><Dij j={j} /></span> : null}
             </div>
-            <CsoportSorok sorok={cs.sorok} e={eredmeny?.get(String(f.fuvarId))} ma={ma} />
+            <CsoportSorok sorok={cs.sorok} e={eredmeny?.get(String(f.fuvarId))} ma={ma} most={most} />
             {j ? <div className="flex items-center justify-between gap-2"><span className={cn("truncate text-xs", MEDDO)}>#{f.fuvarId}{f.hivatkozas ? ` · ${f.hivatkozas}` : ""}</span><PecsetSor pecsetek={j.pecsetek} /></div> : null}
           </div>
         );
@@ -301,7 +330,7 @@ function FuvarKartya({ f, e, szerep, j }: { f: NapCella["fuvarok"][number]; e?: 
     e ? `${km(e.rakottKm)} km${e.uresKmElotte > 0 ? ` · ${km(e.uresKmElotte)} üres` : ""}` : null,
   ].filter(Boolean).join(" · ");
   return (
-    <Link href={reszlet(f.id)} className={cn("block rounded-xl px-3 py-2 shadow-[var(--shadow-card)] ring-1 hover:brightness-[0.98]", f.sajat ? "bg-[#e3f1e4] ring-[#1d7a2a]/50" : "bg-white ring-foreground/20", jel === "kesz" && "opacity-60")}>
+    <Link href={reszlet(f.id)} className={cn("block rounded-xl px-3 py-2", st.kartya, f.sajat && st.sajat, jel === "kesz" && "opacity-60")}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-baseline gap-1.5">
           <FajtaCimke sajat={f.sajat} />
@@ -355,7 +384,7 @@ const napRovid = (iso: string) => NAP_ROVID[new Date(`${iso}T12:00:00Z`).getUTCD
 function NapSzakasz({ nap, ig, jobb }: { nap: string; ig?: string; jobb?: string }) {
   const cim = ig && ig !== nap ? `${napRovid(nap)}–${napRovid(ig)} · ${napSzakaszCim(nap).split(" · ")[1]}–${Number(ig.slice(8, 10))}.` : napSzakaszCim(nap);
   return (
-    <div className="-mx-2.5 flex items-baseline justify-between gap-2 bg-[color-mix(in_srgb,var(--kc)_17%,white)] px-2.5 py-1 text-[13px] font-bold text-foreground">
+    <div className="flex items-baseline justify-between gap-2 rounded-lg bg-[color-mix(in_srgb,var(--kc)_17%,white)] px-2.5 py-1 text-[13px] font-bold text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,.7)]">
       <span>{cim}</span>
       {jobb ? <span className={cn("font-medium", MEDDO)}>{jobb}</span> : null}
     </div>
@@ -419,7 +448,7 @@ function MaBlokk({ k, kocsi, adat, piheno, szerk, jegyek }: { k: MaKocsi; kocsi:
             </div>
           ))}
       {k.sorok.length > 0 ? (
-        <MaMegallok sorok={k.sorok} jegyek={jegyek} eredmeny={eredmeny} ma={adat.ma} />
+        <MaMegallok sorok={k.sorok} jegyek={jegyek} eredmeny={eredmeny} ma={adat.ma} most={adat.frissitve} />
       ) : cellaFuvar ? (
         <div className="flex flex-col gap-1.5">
           {cella.fuvarok.map((f) => <FuvarKartya key={f.id} f={f} e={eredmeny.get(f.id)} szerep="teljes" j={jegyek?.get(f.id)} />)}
@@ -482,6 +511,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
 
   const szin = OSZLOP_SZIN[sorszam % OSZLOP_SZIN.length];
   const nemDolgozik = !!k.helykitolto || !!k.varakozo;
+  const uton = !nemDolgozik && (k.sebesseg ?? 0) > 0;
   const keves = (k.tachoNapiHatraPerc ?? 999) < KEVES_TACHO_PERC;
   const allapotSzoveg = nemDolgozik ? (k.helykitolto ?? "még nem dolgozik")
     : pirula ? `${pirula.szoveg}${pirula.felkialto ? " !" : ""}${k.sebesseg && k.sebesseg > 0 ? ` · ${Math.round(k.sebesseg)} km/h` : ""}` : "—";
@@ -506,12 +536,12 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
 
   return (
     <article
-      className={cn("flex min-h-0 flex-col overflow-hidden rounded-2xl border-l-[7px] border-[var(--kc)] bg-[color-mix(in_srgb,var(--kc)_7%,white)] shadow-[var(--shadow-card)] xl:h-full", bajban && "ring-2 ring-[var(--f2-red)]")}
+      className={cn("flex min-h-0 flex-col rounded-2xl border-l-[7px] border-[var(--kc)] xl:h-full", st.oszlop, nemDolgozik && st.nemDolgozik, bajban && "ring-2 ring-[var(--f2-red)]")}
       style={{ "--kc": szin.c, "--kl": szin.l } as CSSProperties}
       aria-label={k.sofor ?? k.cimke}
     >
       {/* Fejléc (3 + 8 terv): színes tömb a rendszámmal, sötét üveg az állapottal, a határon a vezetési idő órája. Mind a 4 kocsinál ugyanaz. */}
-      <header className="relative z-[1] shrink-0 border-b-4 border-[var(--kl)] text-white shadow-[0_10px_20px_rgba(10,20,35,.35)]">
+      <header className={cn("relative z-[1] shrink-0 border-b-4 border-[var(--kl)] text-white", st.fejlec, uton && st.uton)}>
         <div className="relative flex">
           <div className="flex min-h-[84px] w-[47%] flex-col justify-center gap-0.5 whitespace-nowrap bg-[linear-gradient(180deg,var(--kc),color-mix(in_srgb,var(--kc)_62%,black))] py-2 pl-2.5 pr-[42px] shadow-[inset_-8px_0_12px_rgba(0,0,0,.25)]">
             {k.kod && !nemDolgozik ? (
@@ -520,17 +550,18 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
             <span className="truncate text-sm font-semibold [text-shadow:0_1px_2px_rgba(0,0,0,.45)]">{k.sofor ?? "sofőr: —"}</span>
           </div>
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 bg-[linear-gradient(160deg,#1c2c3c,#0d1b24)] py-2 pl-[42px] pr-2 shadow-[inset_0_1px_0_rgba(255,255,255,.14)]">
-            <b className="line-clamp-2 text-[13px] leading-tight text-[var(--kl)]">{allapotSzoveg}</b>
+            <b className="line-clamp-2 text-[13px] leading-tight text-[var(--kl)]">{uton ? <span className={st.elo} aria-hidden /> : null}{allapotSzoveg}</b>
             <span className="line-clamp-2 text-xs font-medium leading-tight text-white">{nemDolgozik ? "" : helySzoveg || "—"}</span>
             {gps && !nemDolgozik ? <span className="truncate text-[11px] text-[#ffd27a]">{gps}</span> : null}
           </div>
           <div
-            className="absolute left-[47%] top-1/2 z-[2] flex size-[76px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-[0_0_0_3px_#0d1b24,0_6px_14px_rgba(0,0,0,.45)]"
-            style={{ background: `conic-gradient(${keves ? "#ff6b5e" : "var(--kl)"} 0 ${csik ?? 0}%, #4a5566 ${csik ?? 0}% 100%)`, boxShadow: csik != null ? `0 0 0 3px #0d1b24, 0 0 16px ${keves ? "#ff6b5e" : szin.l}, 0 6px 14px rgba(0,0,0,.45)` : undefined }}
+            className={cn("absolute left-[47%] top-1/2 z-[2] -ml-[38px] -mt-[38px] flex size-[76px] items-center justify-center rounded-full", csik != null ? st.ora : st.oraUres, csik != null && uton && st.oraMegy)}
+            style={{ "--f2-cel": csik ?? 0, "--f2-szin": keves ? "#ff6b5e" : szin.l, ...(csik == null ? { background: "#4a5566" } : {}) } as CSSProperties}
             role="meter" aria-label="Napi vezetési idő hátra" aria-valuemin={0} aria-valuemax={100} aria-valuenow={csik ?? 0}
             title={[k.vezetesForras === "tacho" ? "Tachográf-adat (Ecofleet)" : k.vezetesSor ? `GPS-becslés: ${k.vezetesSor}` : null, k.hetiSor, k.tacho?.reszletek].filter(Boolean).join("\n") || undefined}
           >
-            <div className="flex size-[60px] flex-col items-center justify-center rounded-full bg-white shadow-[inset_0_2px_6px_rgba(20,30,50,.3)]">
+            {uton ? <span className={st.gyuru} aria-hidden /> : null}
+            <div className={cn("flex size-[60px] flex-col items-center justify-center rounded-full", st.oraKozep)}>
               <b className={cn("text-[19px] font-extrabold leading-none tabular-nums", keves ? "text-[var(--f2-red)]" : "text-foreground")}>{k.tachoNapiHatraPerc != null ? oraPerc(k.tachoNapiHatraPerc) : "—"}</b>
               <span className="mt-0.5 text-[10px] font-medium text-[#3a4352]">vezethet</span>
             </div>
@@ -553,9 +584,9 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-2.5 pb-2 pt-0">
+      <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-2 pb-2 pt-2.5">
         {nemDolgozik ? (
-          <div className={cn("px-1 pt-3 text-[13px]", MEDDO)}>Nincs megbízás — a kocsi {k.helykitolto ?? "még nem dolgozik"}.</div>
+          <div className={cn("mx-1 mt-3 rounded-xl border border-dashed border-[color-mix(in_srgb,var(--kc)_55%,white)] bg-white/60 px-3 py-3.5 text-center text-[13px]", MEDDO, st.varo)}><b className="block text-[15px] text-foreground">{k.helykitolto ?? "még nem dolgozik"}</b>Nincs megbízása.</div>
         ) : (
           <>
             <NapSzakasz nap={adat.ma} jobb="ma" />
@@ -595,7 +626,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
         )}
       </div>
 
-      <footer className="flex shrink-0 flex-col gap-0.5 border-t border-foreground/10 bg-white/70 px-2.5 py-1.5">
+      <footer className="flex shrink-0 flex-col gap-0.5 rounded-b-2xl border-t border-foreground/10 bg-white/70 px-2.5 py-1.5">
         <HetSor s={heti} />
         {sav?.szabad && !nemDolgozik ? (
           <div className={cn("truncate text-xs", MEDDO)}>

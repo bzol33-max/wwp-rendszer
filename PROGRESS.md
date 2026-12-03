@@ -1,5 +1,15 @@
 # PROGRESS
 
+## 2026-12-03 (10) — Ma + hét: „világos műszerfal” — mélység és finom mozgás (Zoltán választása; ág: `claude/muszerfal-mozgas`)
+- Új `components/fuvarozas2/ma-het.module.css` (CSS Modules — csak ezen a lapon él, a globális téma érintetlen):
+  halvány rácsos háttér két álló színfolttal; üveges oszlop a kocsi színében világító árnyékkal, belépő animációval, egérre kiemelkedik;
+  az oszlopból kiemelkedő fejléc; a vezetési óra feltöltődik és a kocsi színében világít, menet közben lebeg, szaggatott gyűrű forog rajta és fénycsík fut a fejlécen;
+  „élő” pötty az állapot előtt; megbízás-doboz színátmenetes kerettel, színes árnyékkal, egérre kiemelkedik.
+- **A fuvar pályája** (`palyaSzazalek`, `ma-het.tsx`): a folyamatban lévő megbízásban csík mutatja, hol tart a kocsi az előző megálló és a következő között — az idő arányában (távozás → becsült odaérés), nem km-ből. Ha már a megállónál áll: 100%.
+- Szándékosan NINCS: egérkövető dőlés, mozgó háttér („sok lett”). `prefers-reduced-motion` mellett minden animáció kikapcsol.
+- A még nem dolgozó kocsinál szaggatott, lélegző doboz.
+- Teszt: teljes sor 0 hiba, typecheck + eslint tiszta, build rendben; helyi előnézet 1440×900 görgetés nélkül.
+
 ## 2026-12-03 (9) — Lerakott = a kocsi el is jött onnan (ág: `claude/lerakva-ha-eljott`)
 - Hiba élesben (Zoltán, 17:54): Micó 17:33-kor odaért a debreceni lerakóhoz (BMW), és a rendszer rögtön lerakottnak vette: „Lerakás 12.03” pecsét, a „Rám vár” számlázandónak mutatta, a pénteki sor eltűnt („P–Sze szabad”, „Szabad: holnap”). Pedig az odaérkezéskor nem tudni, sorra kerül-e aznap.
 - Ok: a pecsét (`lib/fuvarozas2/kocsi-sinek.ts` `pecsetForrasok`) és a heti nézet tényleges lerakási napja (`tervezes-het.ts`, `le.teny`) a GPS-ÉRKEZÉST nézte.

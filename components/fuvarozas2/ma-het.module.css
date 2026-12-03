@@ -1,0 +1,106 @@
+/* Ma + hét lap — „világos műszerfal” (2026-12-03, Zoltán jóváhagyta): mélység és finom mozgás.
+   Csak ezen a lapon él; a színek a kocsi --kc / --kl változóiból jönnek. Egérkövető dőlés és
+   mozgó háttér SZÁNDÉKOSAN nincs („sok lett”). */
+
+@property --f2-toltes { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+@keyframes belep { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes kartyaBe { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes tolt { from { --f2-toltes: 0; } to { --f2-toltes: var(--f2-cel); } }
+@keyframes lebeg { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+@keyframes forog { to { rotate: 360deg; } }
+@keyframes csillan { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(340%) skewX(-20deg); } }
+@keyframes radar { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--kl) 80%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes lelegzik { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+@keyframes nyul { from { width: 0; } to { width: var(--f2-hol); } }
+@keyframes megy { from { left: 0; } to { left: var(--f2-hol); } }
+
+/* A lap háttere: halvány rács + két álló színfolt. */
+.lap {
+  margin: -12px;
+  padding: 12px;
+  border-radius: 20px;
+  background:
+    linear-gradient(rgba(20, 40, 80, .045) 1px, transparent 1px) 0 0 / 100% 34px,
+    linear-gradient(90deg, rgba(20, 40, 80, .045) 1px, transparent 1px) 0 0 / 34px 100%,
+    radial-gradient(700px 420px at 12% 0%, rgba(63, 179, 189, .22), transparent 65%),
+    radial-gradient(700px 420px at 92% 100%, rgba(138, 142, 234, .2), transparent 65%);
+}
+
+/* Kocsi-oszlop: üveges fehér, a kocsi színében világító árnyék, egérre kiemelkedik. */
+.oszlop {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--kc) 6%, white), color-mix(in srgb, var(--kc) 3%, white));
+  box-shadow: 0 30px 40px -24px color-mix(in srgb, var(--kc) 70%, transparent), 0 14px 28px rgba(30, 50, 90, .12), inset 0 1px 0 #fff;
+  animation: belep .6s cubic-bezier(.2, .8, .2, 1) both;
+  transition: transform .25s, box-shadow .25s;
+}
+.oszlop:nth-child(2) { animation-delay: .08s; }
+.oszlop:nth-child(3) { animation-delay: .16s; }
+.oszlop:nth-child(4) { animation-delay: .24s; }
+.oszlop:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 42px 48px -24px color-mix(in srgb, var(--kc) 85%, transparent), 0 0 0 1px var(--kl), inset 0 1px 0 #fff;
+}
+.nemDolgozik { opacity: .82; }
+
+/* Fejléc: kiemelkedik az oszlopból. */
+.fejlec {
+  margin: -9px -6px 0 -10px;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 20px 30px -10px rgba(8, 18, 34, .55), inset 0 0 0 1px rgba(255, 255, 255, .16);
+}
+.uton::after {
+  content: "";
+  position: absolute; top: 0; bottom: 0; left: 0; width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .22), transparent);
+  animation: csillan 3.8s ease-in-out infinite;
+  pointer-events: none; z-index: 3;
+}
+
+/* Vezetési óra: feltöltődik, a kocsi színében világít; menet közben lebeg és gyűrű forog rajta. */
+.ora {
+  --f2-toltes: 0;
+  background: conic-gradient(var(--f2-szin) 0 calc(var(--f2-toltes) * 1%), #4a5566 calc(var(--f2-toltes) * 1%) 100%);
+  box-shadow: 0 0 0 3px #0d1b24, 0 0 20px var(--f2-szin), 0 10px 18px rgba(0, 0, 0, .5);
+  animation: tolt 1.4s cubic-bezier(.2, .8, .2, 1) .35s forwards;
+}
+.oraUres { box-shadow: 0 0 0 3px #0d1b24, 0 8px 14px rgba(0, 0, 0, .45); }
+.oraMegy { animation: tolt 1.4s cubic-bezier(.2, .8, .2, 1) .35s forwards, lebeg 3s ease-in-out 1.8s infinite; }
+.oraKozep {
+  background: radial-gradient(circle at 32% 24%, #fff, #eef2f7 55%, #cfd7e2);
+  box-shadow: inset 0 -4px 8px rgba(20, 30, 50, .22), 0 3px 6px rgba(0, 0, 0, .35);
+}
+.gyuru { position: absolute; inset: -8px; border-radius: 50%; border: 2px dashed var(--kl); opacity: .8; animation: forog 9s linear infinite; pointer-events: none; }
+.elo { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--kl); vertical-align: middle; animation: radar 1.4s ease-out infinite; }
+
+/* Megbízás-doboz: a kocsi színéből induló keret, színes árnyék, egérre kiemelkedik. */
+.kartya {
+  border: 1px solid transparent;
+  border-left: 4px solid var(--kc);
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, color-mix(in srgb, var(--kl) 80%, white), rgba(20, 40, 80, .16) 45%) border-box;
+  box-shadow: 0 14px 22px -12px color-mix(in srgb, var(--kc) 55%, transparent), 0 4px 10px rgba(30, 50, 90, .1);
+  animation: kartyaBe .5s cubic-bezier(.2, .8, .2, 1) .45s both;
+  transition: transform .2s, box-shadow .2s;
+}
+.kartya:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 24px 28px -14px color-mix(in srgb, var(--kc) 75%, transparent), 0 0 0 1px var(--kl);
+}
+.sajat {
+  border-left-color: #1d7a2a;
+  background: linear-gradient(#eaf6ec, #eaf6ec) padding-box, linear-gradient(135deg, #7fd39a, rgba(20, 40, 80, .16) 45%) border-box;
+}
+
+/* A fuvar pályája: felrakó → lerakó, a kamion ott áll, ahol az idő szerint tart. */
+.palya { position: relative; height: 20px; margin: 2px 6px 0; }
+.palya::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: rgba(127, 140, 160, .35); }
+.palyaTelt { position: absolute; left: 0; top: 9px; height: 4px; border-radius: 2px; width: var(--f2-hol); background: linear-gradient(90deg, var(--kc), var(--kl)); box-shadow: 0 0 10px var(--kl); animation: nyul 1.6s cubic-bezier(.2, .8, .2, 1) .5s both; }
+.palyaKocsi { position: absolute; top: -5px; left: var(--f2-hol); margin-left: -11px; font-size: 18px; line-height: 1; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .3)); animation: megy 1.6s cubic-bezier(.2, .8, .2, 1) .5s both; }
+
+.varo { animation: lelegzik 3.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .oszlop, .kartya, .ora, .oraMegy, .gyuru, .elo, .uton::after, .palyaTelt, .palyaKocsi, .varo { animation: none !important; transition: none !important; }
+  .ora, .oraMegy { --f2-toltes: var(--f2-cel); }
+}

@@ -8,6 +8,8 @@ import { Fuvarozas2Fulek } from "@/components/fuvarozas2/fulek";
 import { MaVaszonNezet } from "@/components/fuvarozas2/ma-vaszon";
 import { DontesreVarSor, VisszfuvarRiasztasok } from "@/components/fuvarozas2/kocsi-savok";
 import { FejlecJobb, MaHetKocsi } from "@/components/fuvarozas2/ma-het";
+import { cn } from "@/lib/utils";
+import st from "@/components/fuvarozas2/ma-het.module.css";
 import { RamVar } from "@/components/fuvarozas2/ma-het-dont";
 import { getKetOszlop } from "@/lib/fuvarozas2/megbizasok";
 import { getKocsiSinekAdat, type Jegy } from "@/lib/fuvarozas2/kocsi-sinek";
@@ -69,7 +71,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
       </div>
 
       {/* Asztal (768 px-től): egy képernyő — felső sor (menü · Rám vár · gombok), alatta a 4 kocsi egyforma oszlopa (2026-12-03, E terv). */}
-      <div className="hidden flex-col gap-2.5 md:flex">
+      <div className={cn("hidden flex-col gap-3.5 md:flex", st.lap)}>
         <Fuvarozas2Fulek
           aktiv="/fuvarozas2"
           cim="Fuvarozás"
@@ -80,7 +82,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
         {fuvarozas && !het ? (
           <p className="rounded-xl bg-[var(--f2-amb-l)] px-4 py-1.5 text-sm text-[var(--f2-amb)]">A hét adatai most nem töltődtek be — frissítsd az oldalt; addig csak a mai rész látszik.</p>
         ) : null}
-        <div className="grid grid-cols-2 gap-4 xl:h-[calc(100dvh-104px)] xl:min-h-[560px] xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 xl:h-[calc(100dvh-112px)] xl:min-h-[560px] xl:grid-cols-4">
           {adat.kocsik.slice(0, 4).map((k, i) => (
             <MaHetKocsi
               key={k.kod ?? `k-${i}`}
