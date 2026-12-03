@@ -442,5 +442,18 @@ const kisvarda = (id: string, n: string, rakLe = 45): UtemFuvar =>
   eq("13c hazaVaros nélkül változatlan", [veg(rc, "2026-10-13"), megT(rc, 1)[0][2]], [{ ido: "2026-10-13T10:00", varos: "B" }, "2026-10-14T07:30"]);
 }
 
+// 14. Úton lévő, már felrakott kocsi: a lerakó a megbízás szerint másnapi, de a kocsi nem vár reggelig —
+//     17:24-kor 20 percre van a lerakótól → 17:44-re odaér (nem „holnap 06:20”).
+{
+  const fu = { ...F("u1", "ber", 100000, [M("lerako", "Debrecen", "2026-10-14", null, null, 30)], [], [20, 25]), raallasRakott: true };
+  const ru = utemterv([fu], K("2026-10-13T17:24"), P, ["2026-10-13", "2026-10-14"]);
+  eq("14 rakott kocsi nem vár a megálló napjáig", megT(ru, 0)[0].slice(0, 3), ["lerako", "Debrecen", "2026-10-13T17:44"]);
+  eq("14 a megbízás napja megmarad a megállón", ru.fuvarok[0].megallok[0].nap, "2026-10-14");
+  // Még fel nem rakott fuvarnál marad a régi szabály: a megálló napján, napkezdéskor indul.
+  const fn = F("u2", "ber", 100000, [M("felrako", "A", "2026-10-14", null, null, 30), M("lerako", "B", "2026-10-14", null, null, 30)], [[60, 50]], [20, 25]);
+  const rn = utemterv([fn], K("2026-10-13T17:24"), P, ["2026-10-13", "2026-10-14"]);
+  eq("14 fel nem rakott fuvar reggel indul", megT(rn, 0)[0][2], "2026-10-14T06:20");
+}
+
 console.log(`teszt-het-utemterv: ${ok} ok, ${bad} hiba`);
 if (bad) process.exit(1);

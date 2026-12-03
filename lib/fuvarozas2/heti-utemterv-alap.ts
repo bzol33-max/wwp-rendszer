@@ -269,7 +269,11 @@ export function utemterv(fuvarok: UtemFuvar[], kezdes: UtemKezdes, p: UtemParam,
         if (otthon && f.raallasOtthonrol && !f.raallasRakott) raallas = f.raallasOtthonrol;
         otthon = false;
         // Indulás: max(előző távozás, a megálló napjának napKezdes-e); a tétlen rés várakozás. Előreállásnál azonnal.
-        const indulas = foglaltUtan(eloreAll ? t : Math.max(t, valos(`${m.nap}T${p.napKezdes}`)));
+        // A már felrakott, úton lévő kocsi (a lánc első fuvarja, rakott ráállással) NEM vár a megálló napjáig:
+        // ha a lerakó csak másnapra szól, akkor is azt kell látni, mikor ér oda (2026-12-03: Micó 17:24-kor
+        // Debrecennél járt, a becslés mégis „holnap 06:24”-et írt, mert reggel 6-tól számolta az utat).
+        const uton = fi === 0 && !!f.raallasRakott;
+        const indulas = foglaltUtan(eloreAll || uton ? t : Math.max(t, valos(`${m.nap}T${p.napKezdes}`)));
         allas(indulas - t);
         t = indulas;
         vezet(raallas.perc, raallas.km, !!f.raallasRakott, napKm);

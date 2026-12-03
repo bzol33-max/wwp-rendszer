@@ -1,5 +1,10 @@
 # PROGRESS
 
+## 2026-12-03 (8) — Becslés: az úton lévő, felrakott kocsi nem vár a megálló napjáig (ág: `claude/uton-becsles`)
+- Hiba élesben (Zoltán, 17:24): Micó felrakva Debrecennél járt (M35), a lerakó a megbízás szerint pénteki → a lap „péntek → holnap ~06:24”-et írt és a „végez” üres lett. Ok: `heti-utemterv-alap.ts` az első megállóhoz mindig a megálló napjának napkezdésétől indította az utat; amíg a felrakó volt az első megálló (mai nap), ez nem látszott, a felrakás után viszont a lerakó (másnap) lett az első.
+- Javítás: a lánc első fuvarjánál, rakott ráállással (`raallasRakott`) az indulás = most. Fel nem rakott fuvarnál marad a régi szabály. 3 új teszt (80 ok).
+- Teszt: teljes sor 0 hiba, typecheck + eslint tiszta.
+
 ## 2026-12-03 (7) — Fuvarozás menü sorrendje + olvashatóbb kocsi-fejléc (ág: `claude/menu-es-fejlec`)
 - **Menü** (`lib/fuvarozas2/fulek-szerkezet.ts`): öt főfül — Kocsik · Megbízások · Térkép · Ajánlat · Pénz. Az Ajánlat a Kocsik alfüléből saját főfül lett (href változatlan: `/fuvarozas2/timocom`). `teszt-2kor-navigacio` frissítve (28 ok).
 - **Kocsi-fejléc**: nagyobb és kontrasztosabb — a rendszám 17 px extra vastag, sötétebb színes tömbön (a világos arany háttéren a fehér szöveg beolvadt); sofőr 14 px; az óra 76 px, a szám 19 px; az állapot és a hely két sorba törhet; alsó sor értékei 14 px. Indigó és bordó világos árnyalata világosabb.
