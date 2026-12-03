@@ -4367,3 +4367,9 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - Élesben a #443 lerakója („Mátészalka, Régi Bászna Gabona telep, Jármi út”) „Régi” városként jelent meg, a kocsi mátészalkai állása „nem tervezett állás” lett.
 - `lib/fuvarozas/varos.ts` (`talalVaros`): 3+ darabos címnél, ha a többi darab között nincs város, és az első darab egyetlen szó (szám, utcatípus-szó, cégforma nélkül), az a város — az egybeírt „Város Utca” ág előtt.
 - Teszt: `teszt-erintes` +3 (92 → `npm run teszt` OK, eslint OK). Adatmodell, UI nem változott.
+
+### 2026-12-03 (11) — Ma + hét: oszlopok mozgás nélkül, tömör megbízás-kártya
+- Zoltán: „aránytalan, nem fognak elférni a megbízások… az oszlopok nem kell motion, elég a kocsikártya”.
+- Mozgás csak a kocsi fejlécén maradt (óra, csillanás, radar-pötty). Oszlop/kártya belépő animáció, egérre emelkedés, megbízás-pálya (kamion) és a „lélegző” üres doboz megszűnt.
+- Megbízás-kártya tömörítve: díj egy sorban (EUR mellett „≈ 166 e Ft”, árfolyam a title-ben), 22 px-es pecsétek (`PecsetSor kicsi`), kisebb térköz. A mai kártya ~190 → ~105 px.
+- Ág: `claude/oszlop-tomor`. tsc + eslint tiszta, ütemterv- és navigáció-teszt zöld.

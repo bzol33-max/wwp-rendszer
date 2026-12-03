@@ -19,12 +19,12 @@ const SZIN: Record<Jegy["szin"], string> = {
   lerakas: "var(--f2-blue)", szamla: "#6a3bc4", kesz: "var(--f2-mint)",
 };
 
-export function PecsetSor({ pecsetek }: { pecsetek: Pecset[] }) {
+export function PecsetSor({ pecsetek, kicsi = false }: { pecsetek: Pecset[]; /** Tömör kártyán: 22 px-es pecsét. */ kicsi?: boolean }) {
   return (
     <span className="flex gap-1">
       {pecsetek.map((p, i) => {
         const cim = `${PECSET_NEVEK[i]}${p.nap ? ` · ${p.nap}` : p.keso !== "nem" ? " · késik" : ""}`;
-        const alap = "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[9px] font-semibold tabular-nums";
+        const alap = cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold tabular-nums", kicsi ? "size-[22px] text-[8px] tracking-tighter" : "size-7 text-[9px]");
         if (p.nap) return <span key={p.kulcs} title={cim} className={cn(alap, "-rotate-6 bg-[var(--f2-mint)] text-white")}>{p.nap.slice(5).replace("-", ".")}</span>;
         if (p.keso === "piros") return <span key={p.kulcs} title={cim} className={cn(alap, "text-[var(--f2-red)] ring-2 ring-inset ring-[var(--f2-red)]")}>!</span>;
         if (p.keso === "sarga") return <span key={p.kulcs} title={cim} className={cn(alap, "text-[var(--f2-amb)] ring-2 ring-inset ring-[var(--f2-amb)]")}>…</span>;
@@ -34,15 +34,19 @@ export function PecsetSor({ pecsetek }: { pecsetek: Pecset[] }) {
   );
 }
 
-export function Dij({ j }: { j: Jegy }) {
+export function Dij({ j, tomor = false }: { j: Jegy; /** Egy sorban: az összeg, mellette kicsiben a forint-érték. */ tomor?: boolean }) {
   const s = j.sor;
   if (s.jelleg === "sajat") return <span className="rounded-full bg-[#1d7a2a] px-2 py-0.5 text-[10px] font-semibold text-white">saját</span>;
   if (s.fuvardij == null) return <span className="text-xs text-muted-foreground">nincs díj</span>;
   const eur = (s.fuvardij_penznem || "").toUpperCase() === "EUR";
   return (
-    <span className="block text-right">
+    <span className={tomor ? "flex items-baseline gap-1.5 whitespace-nowrap" : "block text-right"}>
       <b className="whitespace-nowrap text-sm font-semibold tabular-nums">{formatFt(Number(s.fuvardij), s.fuvardij_penznem || "Ft")}</b>
-      {eur ? (
+      {eur && tomor ? (
+        <span className="text-[11px] text-muted-foreground" title={`${j.arfolyam ? `MNB ${j.arfolyam.toFixed(1).replace(".", ",")}` : "árfolyam nincs"}${j.arfolyamElozetes ? " · előzetes: a számla napján érvényes árfolyamra vált" : ""}`}>
+          {j.dijFt != null ? `≈ ${Math.round(j.dijFt / 1000).toLocaleString("hu-HU")} e Ft` : "árf. nincs"}
+        </span>
+      ) : eur ? (
         <span className="block whitespace-nowrap text-[11px] text-muted-foreground" title={j.arfolyamElozetes ? "Előzetes: a mai MNB-árfolyamon; a számla napján érvényes árfolyamra vált." : `MNB ${j.arfolyamNap}`}>
           {j.dijFt != null ? `≈ ${formatFt(Math.round(j.dijFt))}` : "árfolyam nincs"}{j.arfolyam ? ` · ${j.arfolyam.toFixed(1).replace(".", ",")}` : ""}{j.arfolyamElozetes ? " · előzetes" : ""}
         </span>

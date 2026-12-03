@@ -4,16 +4,11 @@
 
 @property --f2-toltes { syntax: "<number>"; inherits: true; initial-value: 0; }
 
-@keyframes belep { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
-@keyframes kartyaBe { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes tolt { from { --f2-toltes: 0; } to { --f2-toltes: var(--f2-cel); } }
 @keyframes lebeg { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
 @keyframes forog { to { rotate: 360deg; } }
 @keyframes csillan { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(340%) skewX(-20deg); } }
 @keyframes radar { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--kl) 80%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
-@keyframes lelegzik { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
-@keyframes nyul { from { width: 0; } to { width: var(--f2-hol); } }
-@keyframes megy { from { left: 0; } to { left: var(--f2-hol); } }
 
 /* A lap háttere: halvány rács + két álló színfolt. */
 .lap {
@@ -27,19 +22,10 @@
     radial-gradient(700px 420px at 92% 100%, rgba(138, 142, 234, .2), transparent 65%);
 }
 
-/* Kocsi-oszlop: üveges fehér, a kocsi színében világító árnyék, egérre kiemelkedik. */
+/* Kocsi-oszlop: üveges fehér, a kocsi színében világító árnyék. Mozgás NINCS rajta (Zoltán, 2026-12-03: „az oszlopok nem kell motion, elég a kocsikártya”). */
 .oszlop {
   background: linear-gradient(180deg, color-mix(in srgb, var(--kc) 6%, white), color-mix(in srgb, var(--kc) 3%, white));
   box-shadow: 0 30px 40px -24px color-mix(in srgb, var(--kc) 70%, transparent), 0 14px 28px rgba(30, 50, 90, .12), inset 0 1px 0 #fff;
-  animation: belep .6s cubic-bezier(.2, .8, .2, 1) both;
-  transition: transform .25s, box-shadow .25s;
-}
-.oszlop:nth-child(2) { animation-delay: .08s; }
-.oszlop:nth-child(3) { animation-delay: .16s; }
-.oszlop:nth-child(4) { animation-delay: .24s; }
-.oszlop:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 42px 48px -24px color-mix(in srgb, var(--kc) 85%, transparent), 0 0 0 1px var(--kl), inset 0 1px 0 #fff;
 }
 .nemDolgozik { opacity: .82; }
 
@@ -74,33 +60,16 @@
 .gyuru { position: absolute; inset: -8px; border-radius: 50%; border: 2px dashed var(--kl); opacity: .8; animation: forog 9s linear infinite; pointer-events: none; }
 .elo { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--kl); vertical-align: middle; animation: radar 1.4s ease-out infinite; }
 
-/* Megbízás-doboz: a kocsi színéből induló keret, színes árnyék, egérre kiemelkedik. */
+/* Megbízás-doboz: tömör, álló — a kocsi színű bal él és halvány árnyék. */
 .kartya {
-  border: 1px solid transparent;
+  border: 1px solid color-mix(in srgb, var(--kc) 22%, white);
   border-left: 4px solid var(--kc);
-  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, color-mix(in srgb, var(--kl) 80%, white), rgba(20, 40, 80, .16) 45%) border-box;
-  box-shadow: 0 14px 22px -12px color-mix(in srgb, var(--kc) 55%, transparent), 0 4px 10px rgba(30, 50, 90, .1);
-  animation: kartyaBe .5s cubic-bezier(.2, .8, .2, 1) .45s both;
-  transition: transform .2s, box-shadow .2s;
+  background: #fff;
+  box-shadow: 0 3px 8px -4px color-mix(in srgb, var(--kc) 55%, transparent);
 }
-.kartya:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 24px 28px -14px color-mix(in srgb, var(--kc) 75%, transparent), 0 0 0 1px var(--kl);
-}
-.sajat {
-  border-left-color: #1d7a2a;
-  background: linear-gradient(#eaf6ec, #eaf6ec) padding-box, linear-gradient(135deg, #7fd39a, rgba(20, 40, 80, .16) 45%) border-box;
-}
-
-/* A fuvar pályája: felrakó → lerakó, a kamion ott áll, ahol az idő szerint tart. */
-.palya { position: relative; height: 20px; margin: 2px 6px 0; }
-.palya::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: rgba(127, 140, 160, .35); }
-.palyaTelt { position: absolute; left: 0; top: 9px; height: 4px; border-radius: 2px; width: var(--f2-hol); background: linear-gradient(90deg, var(--kc), var(--kl)); box-shadow: 0 0 10px var(--kl); animation: nyul 1.6s cubic-bezier(.2, .8, .2, 1) .5s both; }
-.palyaKocsi { position: absolute; top: -5px; left: var(--f2-hol); margin-left: -11px; font-size: 18px; line-height: 1; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .3)); animation: megy 1.6s cubic-bezier(.2, .8, .2, 1) .5s both; }
-
-.varo { animation: lelegzik 3.4s ease-in-out infinite; }
+.sajat { border-left-color: #1d7a2a; background: #eaf6ec; }
 
 @media (prefers-reduced-motion: reduce) {
-  .oszlop, .kartya, .ora, .oraMegy, .gyuru, .elo, .uton::after, .palyaTelt, .palyaKocsi, .varo { animation: none !important; transition: none !important; }
+  .ora, .oraMegy, .gyuru, .elo, .uton::after { animation: none !important; transition: none !important; }
   .ora, .oraMegy { --f2-toltes: var(--f2-cel); }
 }
