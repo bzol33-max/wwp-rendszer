@@ -136,6 +136,8 @@ export type MaKocsi = {
   /** N1 (docs/ma-n1-terv.md): törzsadat-szín, tachó-csík, figyelmeztető szalag, bejegyzések és távollét. */
   szin?: JarmuSzin | null;
   tachoNapiHatraPerc?: number | null;
+  /** Meddig dolgozhat ma legkésőbb („21:00”): a tachó-adat időpontja + a műszakból hátralévő idő. Null: nincs friss tachó. */
+  tachoMuszakVege?: string | null;
   jelzesek?: KartyaJelzes[];
   bejegyzesekMa?: Bejegyzes[];
   bejegyzesekHolnap?: Bejegyzes[];
@@ -864,6 +866,11 @@ export async function getMaVaszon(): Promise<MaVaszon> {
       helykitolto,
       szin: torzs?.szin ?? null,
       tachoNapiHatraPerc: tk ? tachok.get(j.kod)?.tacho?.napiVezetesHatraPerc ?? null : null,
+      tachoMuszakVege: (() => {
+        const t = tk ? tachok.get(j.kod)?.tacho : null;
+        if (!t?.adatIdopont || t.muszakHatraPerc == null) return null;
+        return ORA(new Date(t.adatIdopont.getTime() + t.muszakHatraPerc * 60_000));
+      })(),
       jelzesek, bejegyzesekMa: bejMa, bejegyzesekHolnap: bejHolnap, tavolletMa: tavMa, tavolletHolnap: tavHolnap,
       allapot: j.ecofleet_object_id ? kocsiAllapot(elo) : helykitolto ? null : { szoveg: "nincs GPS", szin: "amber", hely: null },
       vezetesSor,

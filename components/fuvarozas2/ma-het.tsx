@@ -520,7 +520,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk }: {
             {csik != null ? (
               <>
                 <span className="flex shrink-0 items-center gap-1 tabular-nums" title={[hetiTacho, k.tacho?.reszletek].filter(Boolean).join("\n") || undefined}>
-                  Tachó {oraPerc(k.tachoNapiHatraPerc ?? 0)}
+                  Vezethet még <b className={cn("text-[15px] leading-none", (k.tachoNapiHatraPerc ?? 999) < KEVES_TACHO_PERC ? "text-[var(--f2-red)]" : "text-foreground")}>{oraPerc(k.tachoNapiHatraPerc ?? 0)}</b>
                   {k.vezetesForras === "tacho" ? <ForrasJel forras="teny" cimke="tachó" title={`Ecofleet tachográf-adat${k.tacho?.reszletek ? `\n${k.tacho.reszletek}` : ""}`} /> : null}
                 </span>
                 <span className="h-1 min-w-0 flex-1 rounded-full bg-foreground/10" role="meter" aria-label="Napi vezetési idő hátra" aria-valuemin={0} aria-valuemax={100} aria-valuenow={csik}>
@@ -535,6 +535,11 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk }: {
             ) : <span className="flex-1" />}
             <span className="max-w-[45%] shrink-0 truncate">{k.sofor ?? "nincs sofőr"}</span>
           </div>
+          {k.tachoMuszakVege ? (
+            <div className={cn("text-xs tabular-nums", MEDDO)} title="A tachográf szerint eddig tart a mai műszak (adat időpontja + műszakból hátralévő idő)">
+              Végez legkésőbb: <b className="text-foreground">{k.tachoMuszakVege}</b>
+            </div>
+          ) : null}
         </div>
       </header>
 

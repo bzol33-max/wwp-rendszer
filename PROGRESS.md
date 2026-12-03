@@ -1,5 +1,13 @@
 # PROGRESS
 
+## 2026-12-03 — Ma + hét: hamis rés javítva, hibás/felesleges jelzések kivéve (ág: `claude/fuvarozas-egy-lap`, NINCS élesítve)
+- **Hamis rés** (`lib/fuvarozas2/tervezes-het-alap.ts` `hetiReszek`): a következő felrakó előtti üres utat a pillanatnyi GPS-helytől számolta akkor is, ha a kocsi épp rakottan vitt egy másik fuvart (12-03: Micó Téglás → Budapest XXII rakottan, a lap „185 km rés a mostani helye (GPS) → Újhartyán”-t írt 4 helyen). Mostantól úton lévő (felrakott, `folyamatban`) fuvar után az ELŐZŐ LERAKÓTÓL számol; lezárt előző fuvar után marad a GPS. 3 új állítás a `teszt-tervezes-het.ts`-ben.
+- **„ETA” → „várható”** (`ma-vaszon.ts`, `ma-tukor.ts`; a `public/utvonaltervezo.html` mindkét előtagot érti).
+- **Kivett jelzések** (Zoltán: „semmi ne maradjon, ami nem működik vagy felesleges”): Ütközés címke (`berUtkozes` törölve — időt nem vizsgált, két bérfuvar egy napon normális); „Ma nincs fuvar — keress” / „…még nincs fuvar” szalag (`kocsiJelzesek`); „délután szabad” link és a számítása (`heti-utemterv-alap.ts`); a rés külön szalagja a kocsi fejlécében (a napban és a Most dönts › Rések alatt marad); az Iroda-sorból: Postára vár, Fotó még nincs, Kintlévőség, Fogyasztás; az oszlop aljáról: fotó/papír hiány, szervizig km.
+- **Kocsi-fejléc:** „Vezethet még” nagyobb számmal (90 perc alatt piros) + „Végez legkésőbb: ÓÓ:PP” (tachó adat időpontja + műszakból hátralévő idő; `MaKocsi.tachoMuszakVege`).
+- Teszt: `npm run teszt` teljes sor 0 hibával; `npm run typecheck` tiszta; eslint tiszta az érintett mappákon. Böngészőben NEM néztem meg (nincs helyi adatbázis) — élesítés előtt látni kell.
+- Nyitott (terv: a WWP-app projekt `claude/fuvarozas-egy-lap-dontesek-2026-12-03.md`, `claude/fuvarozas-jelzesek-atvilagitasa-2026-12-03.md`): a rés km-e még légvonal (`utKm`), nem HU-GO; két külön számítás a várható időre (heti ütemterv ↔ `kocsi-utak`); napi kezdés ideje; „várható végzés” Zoltán szabálya szerint; „Láttam” gomb minden teendőre; az egy lapos C2 nézet; Ecofleet azonosító rendszám alapján; a 3. kocsi (AUIJ-468) bekötése.
+
 ## 2026-11-26 — Trans-Sped megbízás: a hivatkozási szám üresen maradt (Környe–Debrecen)
 - Tünet: a `74912_1795537498_order.pdf` (Trans-Sped, Környe Sonoco → Debrecen Globus) pozíciószám nélkül került be.
 - Ok: a fejlécben „Referencia szám: N/A” áll, a valódi szám „Fuvarfeladat száma: 59913” néven csak az oldalak élőfejében; a Trans-Spednek nem volt szabályalapú olvasója, a számot a nyelvi modell adta (üresen). A fájlnév első száma nem a megbízás száma.
