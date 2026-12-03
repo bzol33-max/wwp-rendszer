@@ -4373,3 +4373,13 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - Mozgás csak a kocsi fejlécén maradt (óra, csillanás, radar-pötty). Oszlop/kártya belépő animáció, egérre emelkedés, megbízás-pálya (kamion) és a „lélegző” üres doboz megszűnt.
 - Megbízás-kártya tömörítve: díj egy sorban (EUR mellett „≈ 166 e Ft”, árfolyam a title-ben), 22 px-es pecsétek (`PecsetSor kicsi`), kisebb térköz. A mai kártya ~190 → ~105 px.
 - Ág: `claude/oszlop-tomor`. tsc + eslint tiszta, ütemterv- és navigáció-teszt zöld.
+
+### 2026-12-03 (12) — Kocsik lap: olvashatóbb kocsikártya; Megbízások lap a Kocsik lap mintájára (B · Sorok)
+- Kocsikártya (élesben, 55bf873): sofőr nagyban, rendszám kicsiben; állapot, hely és a kezdett / végez / legk. idők nagyobbak.
+- Megbízások asztali sín-nézet (ág: `claude/megbizasok-sorok`), Zoltán a „B · Sorok” tervet választotta, a havi számokat egy vékony sorba kérte:
+  - egysoros fejléc (főfülek + Lista/Levelek/Partnerek) — `Fuvarozas2Fulek tomor` most az alfüleket is kirajzolja, ha több van;
+  - az 5 havi csempe + hónap-sáv helyett egy vékony sor (részletek az egér alatt);
+  - kocsinként színes sor a Kocsik lap színeivel (`lib/fuvarozas2/kocsi-szinek.ts`, közös) és kocsikártyával (havi bevétel, km, Ft/km, nyitott);
+  - tömör jegy (bal él a kocsi színe, késésnél piros/sárga), 4 kocsira tervezve (hiányzó kocsi = üres sor).
+  - Adat, húzás, Számlázok / Jóváhagyás gomb, mobil nézet és a régi táblás nézet változatlan.
+- tsc + eslint tiszta; navigáció 28 ok, kocsi-sínek teszt zöld.

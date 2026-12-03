@@ -23,6 +23,8 @@ import { PENZ_SZUROK, type PenzSzuro } from "@/lib/fuvarozas2/penz-lista-alap";
 import { PenzCsempek, PenzSzuroSav, PenzTabla } from "@/components/fuvarozas2/penz-nezet";
 import { KocsiSinek } from "@/components/fuvarozas2/kocsi-sinek";
 import { getKocsiSinekAdat } from "@/lib/fuvarozas2/kocsi-sinek";
+import { cn } from "@/lib/utils";
+import st from "@/components/fuvarozas2/ma-het.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -127,9 +129,11 @@ export default async function Page({ searchParams }: {
 
   return (
     <div className="flex flex-col gap-4">
-      <Fuvarozas2Fulek aktiv="/fuvarozas2/megbizasok" cim="Megbízások" />
+      {/* Asztalon (sín-nézet) egysoros fejléc és a Kocsik lap háttere; mobilon és a régi táblás nézetben a megszokott fejléc. */}
+      <div className={sinAdat ? "lg:hidden" : undefined}><Fuvarozas2Fulek aktiv="/fuvarozas2/megbizasok" cim="Megbízások" /></div>
 
-      <div className="hidden flex-col gap-4 lg:flex">
+      <div className={cn("hidden flex-col lg:flex", sinAdat ? cn("gap-3", st.lap) : "gap-4")}>
+        {sinAdat ? <Fuvarozas2Fulek aktiv="/fuvarozas2/megbizasok" cim="Fuvarozás" tomor /> : null}
         {sinAdat ? (
           <>
             {parositatlan.length > 0 ? (

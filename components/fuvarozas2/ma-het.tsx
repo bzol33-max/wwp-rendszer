@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Lock } from "lucide-react";
+import { OSZLOP_SZIN } from "@/lib/fuvarozas2/kocsi-szinek";
 import { cn } from "@/lib/utils";
 import type { Elteres, MaKocsi, MaVaszon, TukorAllas, TukorSor } from "@/lib/fuvarozas2/ma-vaszon";
 import type { TervezesHet } from "@/lib/fuvarozas2/tervezes-het";
@@ -449,8 +450,6 @@ function HetSor({ s }: { s: KihasznaltsagSor | null | undefined }) {
   return <div className="truncate text-xs font-semibold tabular-nums" title={`Naptári hét, hétfőtől vasárnapig: ${reszek.join(" · ")}`}>Hét: {reszek.join(" · ")}</div>;
 }
 
-/** A 4 kocsi-oszlop színei sorrendben: arany · petrol · indigó · bordó (Zoltán választása, 2026-12-03). `c` = erős, `l` = világos. */
-const OSZLOP_SZIN = [{ c: "#c9a227", l: "#f0cf5a" }, { c: "#0e6b74", l: "#3fb3bd" }, { c: "#3b3f9e", l: "#a9acf7" }, { c: "#8a1c2b", l: "#f08a9c" }];
 
 export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam = 0 }: {
   k: MaKocsi;

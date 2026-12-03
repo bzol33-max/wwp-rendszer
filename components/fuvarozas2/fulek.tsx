@@ -44,6 +44,16 @@ export async function Fuvarozas2Fulek({ aktiv, cim, cimNagy = false, tomor = fal
             );
           })}
         </nav>
+        {alfulek.length > 1 ? (
+          <nav className="ml-2 flex items-center gap-0.5" aria-label={`${aktivFofül?.label} részei`}>
+            {alfulek.map((a) => (
+              <Link key={a.href} href={a.href} aria-current={aktiv === a.href ? "page" : undefined}
+                className={cn("rounded-full px-3 py-1 text-xs font-medium transition-colors", aktiv === a.href ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                {a.label}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         {kozep ? <div className="ml-2 min-w-0">{kozep}</div> : null}
         <div className="ml-auto flex items-center gap-1.5">
           {jobb}

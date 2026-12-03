@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { formatFt } from "@/components/fuvarozas2/kozos";
 import { megbizasCim, utolsoVaros, varos } from "@/lib/megbizasok/megjelenites";
@@ -7,7 +8,9 @@ import { JovahagyasGomb } from "@/components/fuvarozas2/ma-het-gombok";
 import { HaviSzerkeszto, HuzhatoJegy, SinCel } from "@/components/fuvarozas2/kocsi-sinek-gombok";
 import { PECSET_NEVEK, eFt, type Pecset } from "@/lib/fuvarozas2/kocsi-sinek-alap";
 import type { Jegy, KocsiSinekAdat, Sin } from "@/lib/fuvarozas2/kocsi-sinek";
+import { OSZLOP_SZIN } from "@/lib/fuvarozas2/kocsi-szinek";
 import { cn } from "@/lib/utils";
+import st from "./ma-het.module.css";
 
 // Megbízások asztali nézete: „Kocsi-sínek” (2026-11-18, Budaházi Zoltán, Q5b-F
 // terv — claude/megbizasok-kocsi-sinek-terv.md). Fent a hónap 5 száma, alatta
@@ -59,101 +62,128 @@ function JegyKartya({ j, szuro, huzhatoNap, szerkesztheto, szamlazhat = false }:
   const s = j.sor;
   const href = munkaasztalLink(szuro, { reszlet: s.id, elvinni: undefined, uj: false, ujBer: false, szerk: false });
   const sajat = s.jelleg === "sajat";
+  const jovahagyando = szerkesztheto && s.jelleg === "ber" && s.allapot === "ellenorzesre_var";
+  // Lerakta a sofőr, számla még nincs: „Számlázok” — a számla minden mezője másolható (Számlázási segéd).
+  const szamlazando = s.jelleg === "ber" && !s.szamla_szam && j.pecsetek.some((p) => p.kulcs === "lerakas" && p.nap);
+  const keses = j.szin === "piros" || j.szin === "sarga";
+  // Tömör kártya, mint a Kocsik lapon: a bal él a kocsi színe; késésnél a jelzés színe (piros / sárga).
   const belso = (
     <>
-      <Link href={href} scroll={false} className={cn("lift block rounded-xl p-2.5 text-sm", sajat ? "bg-[#e3f6e4] ring-1 ring-[#1d7a2a]/25" : "bg-card")} style={{ borderTop: `3px solid ${sajat && j.szin !== "piros" && j.szin !== "sarga" ? "#1d7a2a" : SZIN[j.szin]}`, boxShadow: "var(--shadow-card)" }}>
-        <span className="flex items-start justify-between gap-2">
-          <span className="min-w-0">
-            <strong className="block truncate text-sm font-semibold">{megbizasCim(s)}</strong>
-            <span className="block truncate text-xs text-muted-foreground">#{s.id} · {varos(s.felrako)} → {utolsoVaros(s.lerako)}</span>
+      <Link href={href} scroll={false} className={cn("block rounded-lg px-2 py-1.5 text-sm", st.kartya, sajat && st.sajat)} style={keses ? { borderLeftColor: SZIN[j.szin] } : undefined}>
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className={cn("shrink-0 rounded px-1.5 py-px text-xs font-bold tracking-wide text-white", sajat ? "bg-[#1d7a2a]" : "bg-foreground")}>{sajat ? "SAJÁT" : "BÉR"}</span>
+            <strong className="truncate font-semibold">{megbizasCim(s)}</strong>
           </span>
-          <Dij j={j} />
+          {sajat ? null : <span className="shrink-0"><Dij j={j} tomor /></span>}
         </span>
-        <span className="mt-2 flex items-center gap-2">
-          <PecsetSor pecsetek={j.pecsetek} />
-          <span className={cn("text-xs tabular-nums", j.szin === "piros" ? "font-semibold text-[var(--f2-red)]" : "text-muted-foreground")}>{j.lepesbenNap} nap</span>
+        <span className="block truncate text-[13px]">{varos(s.felrako)} → {utolsoVaros(s.lerako)} <span className="text-xs text-muted-foreground">#{s.id}</span></span>
+        <span className="mt-0.5 flex items-center justify-between gap-2">
+          <PecsetSor pecsetek={j.pecsetek} kicsi />
+          <span className={cn("whitespace-nowrap text-xs tabular-nums", j.szin === "piros" ? "font-semibold text-[var(--f2-red)]" : "text-muted-foreground")}>{j.lepesbenNap} nap</span>
         </span>
       </Link>
-      {szerkesztheto && s.jelleg === "ber" && s.allapot === "ellenorzesre_var" ? <div className="mt-1 flex justify-end"><JovahagyasGomb megbizasId={s.id} /></div> : null}
-      {/* Lerakta a sofőr, számla még nincs: „Számlázok” — a számla minden mezője másolható (Számlázási segéd). */}
-      {s.jelleg === "ber" && !s.szamla_szam && j.pecsetek.some((p) => p.kulcs === "lerakas" && p.nap) ? (
-        <div className="mt-1 flex justify-end"><SzamlazasiSegedGomb megbizasId={s.id} elszamolasJog={szamlazhat} /></div>
+      {jovahagyando || szamlazando ? (
+        <div className="mt-1 flex justify-end gap-1.5">
+          {jovahagyando ? <JovahagyasGomb megbizasId={s.id} /> : null}
+          {szamlazando ? <SzamlazasiSegedGomb megbizasId={s.id} elszamolasJog={szamlazhat} /> : null}
+        </div>
       ) : null}
     </>
   );
   return szerkesztheto && huzhatoNap
     ? <HuzhatoJegy id={s.id} jelleg={s.jelleg} nap={huzhatoNap}>{belso}</HuzhatoJegy>
-    : <li className="w-56 shrink-0">{belso}</li>;
-}
-
-function Csempe({ cim, ertek, alatta, szin }: { cim: string; ertek: string; alatta: string; szin: string }) {
-  return (
-    <div className="min-w-0 flex-1 rounded-xl bg-card px-3 py-2.5 shadow-[var(--shadow-card)]" style={{ borderTop: `3px solid ${szin}` }}>
-      <div className="text-xs text-muted-foreground">{cim}</div>
-      <div className="truncate text-xl font-semibold tabular-nums">{ertek}</div>
-      <div className="text-xs leading-tight text-muted-foreground">{alatta}</div>
-    </div>
-  );
+    : <li className="w-60 shrink-0">{belso}</li>;
 }
 
 const HONAP = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
 
+function Szam({ cim, ertek, title, szin }: { cim: string; ertek: string; title: string; szin?: string }) {
+  return (
+    <span className="whitespace-nowrap" title={title}><span className="text-muted-foreground">{cim}</span> <b className="text-[15px] font-semibold tabular-nums" style={szin ? { color: szin } : undefined}>{ertek}</b></span>
+  );
+}
+
+/** A hónap számai EGY vékony sorban (2026-12-03, Zoltán: az 5 csempe helyett) — a részletek az egér alatt. */
 function HaviSav({ adat, szerkesztheto }: { adat: KocsiSinekAdat; szerkesztheto: boolean }) {
   const h = adat.havi;
   const ber = h.berFt + h.berEurFt;
   const napSzazalek = Math.round((h.napMa / h.napokSzama) * 100);
   const elo = h.elozoSzazalek == null ? "nincs előző havi adat" : `előző hó ${h.napMa}-ig: ${h.elozoSzazalek >= 0 ? "+" : ""}${h.elozoSzazalek}%`;
   return (
-    <>
-      <div className="flex gap-3">
-        <Csempe cim="Bevétel · bér" ertek={eFt(ber)} szin="var(--f2-mint)"
-          alatta={`${h.berDb} fuvar${h.berEur ? ` · ebből ${Math.round(h.berEur).toLocaleString("hu-HU")} EUR${h.berElozetesEur ? " (részben előzetes árf.)" : ""}` : ""} · számlázatlan ${eFt(h.szamlazatlanFt)}`} />
-        <Csempe cim="Saját fuvar · belső díj" ertek={eFt(h.sajatBelsoFt)} szin="#1d7a2a"
-          alatta={`${h.sajatDb} fuvar · ${Math.round(h.sajatKm).toLocaleString("hu-HU")} rakott km${h.atlagFtKm ? ` × ${Math.round(h.atlagFtKm)} Ft` : ""}`} />
-        <Csempe cim="Kiadás · havi (kézi)" ertek={eFt(h.kiadasFt)} szin="var(--f2-red)" alatta={h.kiadasFt == null ? "még nincs beírva — ✎ lent" : "egy összeg, te írod be · részletezés később"} />
-        <Csempe cim="Eredmény" ertek={h.eredmenyFt == null ? "—" : `${h.eredmenyFt >= 0 ? "+" : ""}${eFt(h.eredmenyFt)}`} szin="var(--f2-dark)" alatta={h.eredmenyFt == null ? "kiadás nélkül nem számolható" : `${HONAP[h.ho - 1]} ${h.napMa}-ig · bér + belső díj − kiadás`} />
-        <Csempe cim="Hol tartunk" ertek={`${h.celSzazalek == null ? "—" : `${h.celSzazalek}%`}${h.elozoSzazalek == null ? "" : ` · ${h.elozoSzazalek >= 0 ? "+" : ""}${h.elozoSzazalek}%`}`} szin="var(--f2-blue)"
-          alatta={`${h.celFt ? `cél ${eFt(h.celFt)}` : "nincs havi cél"} · ${elo}`} />
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl bg-card px-4 py-1.5 text-[13px] shadow-[var(--shadow-card)]">
+      <span className="whitespace-nowrap"><b className="text-[15px] font-semibold capitalize">{HONAP[h.ho - 1]}</b> <span className="text-muted-foreground">{h.napMa} / {h.napokSzama} nap</span></span>
+      <div className="relative h-1.5 min-w-24 flex-1 rounded-full bg-muted" title={`A hónap ${napSzazalek}%-a telt el${h.celSzazalek != null ? `, a bevétel a cél ${h.celSzazalek}%-a` : ""}`}>
+        <div className="absolute inset-y-0 left-0 rounded-full bg-[var(--f2-blue)]" style={{ width: `${napSzazalek}%` }} />
+        {h.celSzazalek != null ? <div className="absolute -top-1 h-3.5 w-0.5 bg-foreground" style={{ left: `${Math.min(100, h.celSzazalek)}%` }} /> : null}
       </div>
-      <div className="flex items-center gap-4 rounded-xl bg-card px-4 py-2 shadow-[var(--shadow-card)]">
-        <b className="text-sm font-semibold capitalize">{HONAP[h.ho - 1]}</b>
-        <div className="relative h-2 flex-1 rounded-full bg-muted" title={`A hónap ${napSzazalek}%-a telt el${h.celSzazalek != null ? `, a bevétel a cél ${h.celSzazalek}%-a` : ""}`}>
-          <div className="absolute inset-y-0 left-0 rounded-full bg-[var(--f2-blue)]" style={{ width: `${napSzazalek}%` }} />
-          {h.celSzazalek != null ? <div className="absolute -top-1 h-4 w-0.5 bg-foreground" style={{ left: `${Math.min(100, h.celSzazalek)}%` }} /> : null}
-        </div>
-        <span className="text-xs text-muted-foreground">{h.napMa} / {h.napokSzama} nap{h.celSzazalek != null ? ` · bevétel a cél ${h.celSzazalek}%-ánál` : ""}</span>
-        {szerkesztheto ? <HaviSzerkeszto ev={h.ev} ho={h.ho} kiadasFt={adat.beallitas.kiadasFt} celFt={adat.beallitas.celFt} /> : null}
-      </div>
-    </>
+      <Szam cim="Bevétel" ertek={eFt(ber)} szin="var(--f2-mint)" title={`Bér: ${h.berDb} fuvar${h.berEur ? ` · ebből ${Math.round(h.berEur).toLocaleString("hu-HU")} EUR${h.berElozetesEur ? " (részben előzetes árf.)" : ""}` : ""}`} />
+      <Szam cim="Számlázatlan" ertek={eFt(h.szamlazatlanFt)} title="Lerakott, de még nem számlázott bérfuvarok" />
+      <Szam cim="Saját" ertek={eFt(h.sajatBelsoFt)} title={`Saját fuvar, belső díj: ${h.sajatDb} fuvar · ${Math.round(h.sajatKm).toLocaleString("hu-HU")} rakott km${h.atlagFtKm ? ` × ${Math.round(h.atlagFtKm)} Ft` : ""}`} />
+      <Szam cim="Kiadás" ertek={eFt(h.kiadasFt)} title={h.kiadasFt == null ? "Még nincs beírva — ✎ kiadás · cél" : "Havi kiadás: egy összeg, te írod be"} />
+      <Szam cim="Eredmény" ertek={h.eredmenyFt == null ? "—" : `${h.eredmenyFt >= 0 ? "+" : ""}${eFt(h.eredmenyFt)}`} title={h.eredmenyFt == null ? "Kiadás nélkül nem számolható" : `${HONAP[h.ho - 1]} ${h.napMa}-ig · bér + belső díj − kiadás`} />
+      {h.celSzazalek != null || h.elozoSzazalek != null ? (
+        <Szam cim="Hol tartunk" ertek={`${h.celSzazalek == null ? "" : `${h.celSzazalek}%`}${h.celSzazalek != null && h.elozoSzazalek != null ? " · " : ""}${h.elozoSzazalek == null ? "" : `${h.elozoSzazalek >= 0 ? "+" : ""}${h.elozoSzazalek}%`}`} title={`${h.celFt ? `cél ${eFt(h.celFt)}` : "nincs havi cél"} · ${elo}`} />
+      ) : null}
+      {szerkesztheto ? <HaviSzerkeszto ev={h.ev} ho={h.ho} kiadasFt={adat.beallitas.kiadasFt} celFt={adat.beallitas.celFt} /> : null}
+    </div>
   );
 }
 
-function SinSor({ sin, szuro, szerkesztheto, szamlazhat }: { sin: Sin; szuro: MunkaasztalSzuro; szerkesztheto: boolean; szamlazhat: boolean }) {
-  const h = sin.havi;
+const SOR = "rounded-2xl border-l-[7px] border-[var(--kc)] p-2 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--kc)_6%,white),color-mix(in_srgb,var(--kc)_3%,white))] shadow-[0_18px_26px_-18px_color-mix(in_srgb,var(--kc)_70%,transparent),0_8px_18px_rgba(30,50,90,.1)]";
+const FEJ = "-my-2 -ml-[9px] flex w-56 shrink-0 flex-col overflow-hidden rounded-[15px] border-r-4 border-[var(--kl)] text-white shadow-[0_14px_22px_-10px_rgba(8,18,34,.55)]";
+
+/** A sor fejléce: ugyanaz a kocsikártya, mint a Kocsik lapon — a sofőr nagyban, a rendszám kicsiben, mellette a havi bevétel. */
+function SorFejlec({ nev, alatta, ertek, ertekAlatta, csik }: { nev: string; alatta: string; ertek?: string; ertekAlatta?: string; csik?: [string, string][] }) {
   return (
-    <SinCel kod={sin.kod} engedett={szerkesztheto}>
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-semibold">{sin.cimke} <span className="font-normal text-muted-foreground">· {sin.sofor} · {sin.jegyek.length} nyitott</span></h3>
-        <div className="flex gap-4 text-xs text-muted-foreground">
-          {h ? (<>
-            <span>bevétel <b className="font-semibold text-[var(--f2-mint)]">{eFt(h.berFt)}</b></span>
-            <span>bér {h.berDb} · saját {h.sajatDb}</span>
-            <span>km <b className="font-semibold text-foreground">{Math.round(h.km).toLocaleString("hu-HU")}</b></span>
-            <span>Ft/km <b className="font-semibold text-foreground">{h.ftKm ? Math.round(h.ftKm).toLocaleString("hu-HU") : "—"}</b></span>
-          </>) : <span>e hónapban még nincs fuvar</span>}
+    <div className={FEJ}>
+      <div className="flex flex-1">
+        <div className={cn("flex min-w-0 flex-col justify-center gap-0.5 bg-[linear-gradient(180deg,var(--kc),color-mix(in_srgb,var(--kc)_62%,black))] px-2.5 py-2", ertekAlatta ? "w-[46%]" : "flex-1")}>
+          <b className="truncate text-[17px] font-extrabold leading-tight tracking-tight [text-shadow:0_1px_3px_rgba(0,0,0,.55)]">{nev}</b>
+          <span className="truncate text-xs font-semibold opacity-90">{alatta}</span>
         </div>
-      </div>
-      <ul className="flex gap-2.5 overflow-x-auto pb-1">
-        {sin.jegyek.map((j) => <JegyKartya key={j.sor.id} j={j} szuro={szuro} szerkesztheto={szerkesztheto} szamlazhat={szamlazhat} />)}
-        {szerkesztheto ? (
-          <li className="w-36 shrink-0">
-            <Link href={`${munkaasztalLink(szuro, { uj: true, reszlet: undefined })}&kocsi=${encodeURIComponent(sin.kod)}`} scroll={false}
-              className="flex h-full min-h-20 items-center justify-center rounded-xl border-2 border-dashed border-[#1d7a2a]/40 text-xs font-semibold text-[#1d7a2a] hover:bg-[#e3f6e4]">
-              + saját fuvar
-            </Link>
-          </li>
+        {ertekAlatta ? (
+          <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 bg-[linear-gradient(160deg,#1c2c3c,#0d1b24)] px-2.5 py-2">
+            {ertek ? <b className="truncate text-[17px] leading-tight text-[var(--kl)]">{ertek}</b> : null}
+            <span className="text-xs leading-tight">{ertekAlatta}</span>
+          </div>
         ) : null}
-      </ul>
+      </div>
+      {csik ? (
+        <div className="flex items-baseline justify-between gap-2 whitespace-nowrap border-t border-white/15 bg-[#0d1b24] px-2.5 pb-1 pt-0.5 text-[13px] tabular-nums">
+          {csik.map(([c, e]) => <span key={c}><span className="opacity-85">{c}</span> <b className="text-[15px]">{e}</b></span>)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SinSor({ sin, sorszam, szuro, szerkesztheto, szamlazhat }: { sin: Sin; sorszam: number; szuro: MunkaasztalSzuro; szerkesztheto: boolean; szamlazhat: boolean }) {
+  const h = sin.havi;
+  const szin = OSZLOP_SZIN[sorszam % OSZLOP_SZIN.length];
+  const vanSofor = !!sin.sofor && sin.sofor !== "—";
+  return (
+    <SinCel kod={sin.kod} engedett={szerkesztheto} className={SOR} style={{ "--kc": szin.c, "--kl": szin.l } as CSSProperties}>
+      <div className="flex items-stretch gap-2.5">
+        <SorFejlec
+          nev={vanSofor ? sin.sofor : sin.cimke}
+          alatta={vanSofor ? sin.kod : "sofőr: —"}
+          ertek={h ? eFt(h.berFt) : undefined}
+          ertekAlatta={h ? `havi bevétel · bér ${h.berDb} · saját ${h.sajatDb}` : "e hónapban még nincs fuvar"}
+          csik={[["km", h ? Math.round(h.km).toLocaleString("hu-HU") : "—"], ["Ft/km", h?.ftKm ? Math.round(h.ftKm).toLocaleString("hu-HU") : "—"], ["nyitott", String(sin.jegyek.length)]]}
+        />
+        <ul className="flex min-w-0 flex-1 items-start gap-2 overflow-x-auto py-0.5">
+          {sin.jegyek.map((j) => <JegyKartya key={j.sor.id} j={j} szuro={szuro} szerkesztheto={szerkesztheto} szamlazhat={szamlazhat} />)}
+          {szerkesztheto ? (
+            <li className="w-28 shrink-0 self-stretch">
+              <Link href={`${munkaasztalLink(szuro, { uj: true, reszlet: undefined })}&kocsi=${encodeURIComponent(sin.kod)}`} scroll={false}
+                className="flex h-full min-h-[68px] items-center justify-center rounded-lg border-2 border-dashed border-[#1d7a2a]/40 text-xs font-semibold text-[#1d7a2a] hover:bg-[#e3f6e4]">
+                + saját fuvar
+              </Link>
+            </li>
+          ) : null}
+        </ul>
+      </div>
     </SinCel>
   );
 }
@@ -165,34 +195,44 @@ export function KocsiSinek({ adat, szuro, szerkesztheto, szamlazhat = false, ker
   szuro: MunkaasztalSzuro;
   szerkesztheto: boolean;
   kereso: React.ReactNode;
-  /** Frissítés / + Új bérfuvar gombok (szerver oldalon összerakva). */
+  /** Frissítés gomb (szerver oldalon összerakva). */
   fejlecJobb?: React.ReactNode;
 }) {
   const talca = [...adat.talca, ...adat.kocsiNelkul];
+  // Mindent 4 kocsira tervezünk (Zoltán, 2026-12-03): a hiányzó kocsik helye üres sorként látszik.
+  const helykitoltok = Math.max(0, 4 - adat.sinek.length);
   return (
     <div className="flex flex-col gap-3">
-      <HaviSav adat={adat} szerkesztheto={szerkesztheto} />
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">{kereso}</div>
         {fejlecJobb}
+        {szerkesztheto ? <Link href={munkaasztalLink(szuro, { uj: true, reszlet: undefined })} scroll={false} className="shrink-0 rounded-lg bg-[#1d7a2a] px-3 py-1.5 text-sm font-bold text-white hover:opacity-90">＋ Saját fuvar</Link> : null}
       </div>
-      <section className="rounded-2xl bg-[var(--f2-amb-l)]/60 p-3 ring-1 ring-[var(--f2-amb)]/15" aria-label="Elvinni való">
-        <div className="mb-2 flex items-baseline justify-between">
-          <h3 className="text-sm font-semibold">Elvinni való · kocsira vár <span className="font-normal text-muted-foreground">· {talca.length}</span></h3>
-          <span className="flex items-center gap-3">
-            <span className="text-xs text-muted-foreground">fogd meg a jegyet, és húzd a kocsi sínjére</span>
-            {szerkesztheto ? <Link href={munkaasztalLink(szuro, { uj: true, reszlet: undefined })} scroll={false} className="rounded-lg bg-[#1d7a2a] px-3 py-1.5 text-sm font-bold text-white hover:opacity-90">+ Saját fuvar</Link> : null}
-          </span>
+      <HaviSav adat={adat} szerkesztheto={szerkesztheto} />
+      <section className={SOR} style={{ "--kc": "#b9770e", "--kl": "#f0cf5a" } as CSSProperties} aria-label="Elvinni való">
+        <div className="flex items-stretch gap-2.5">
+          <SorFejlec nev="Elvinni való" alatta={`kocsira vár · ${talca.length}`} />
+          {talca.length === 0 ? <p className="flex-1 self-center rounded-lg border border-dashed border-[var(--f2-amb)]/40 bg-white/60 py-2.5 text-center text-[13px] text-muted-foreground">Nincs kocsira váró fuvar.</p> : (
+            <ul className="flex min-w-0 flex-1 items-start gap-2 overflow-x-auto py-0.5" title="Fogd meg a jegyet, és húzd a kocsi sorára">
+              {talca.map((j) => <JegyKartya key={j.sor.id} j={j} szuro={szuro} huzhatoNap={j.sor.felrakas_nap ?? j.sor.legkorabban ?? adat.ma} szerkesztheto={szerkesztheto} />)}
+            </ul>
+          )}
         </div>
-        {talca.length === 0 ? <p className="py-3 text-center text-sm text-muted-foreground">Nincs kocsira váró fuvar.</p> : (
-          <ul className="flex gap-2.5 overflow-x-auto pb-1">
-            {talca.map((j) => <JegyKartya key={j.sor.id} j={j} szuro={szuro} huzhatoNap={j.sor.felrakas_nap ?? j.sor.legkorabban ?? adat.ma} szerkesztheto={szerkesztheto} />)}
-          </ul>
-        )}
       </section>
-      {adat.sinek.map((s) => <SinSor key={s.kod} sin={s} szuro={szuro} szerkesztheto={szerkesztheto} szamlazhat={szamlazhat} />)}
+      {adat.sinek.map((s, i) => <SinSor key={s.kod} sin={s} sorszam={i} szuro={szuro} szerkesztheto={szerkesztheto} szamlazhat={szamlazhat} />)}
+      {Array.from({ length: helykitoltok }, (_, i) => {
+        const szin = OSZLOP_SZIN[(adat.sinek.length + i) % OSZLOP_SZIN.length];
+        return (
+          <section key={`hely${i}`} className={cn(SOR, "opacity-80")} style={{ "--kc": szin.c, "--kl": szin.l } as CSSProperties} aria-label={`${adat.sinek.length + i + 1}. kocsi`}>
+            <div className="flex items-stretch gap-2.5">
+              <SorFejlec nev={`${adat.sinek.length + i + 1}. kocsi`} alatta="beérkezés alatt" />
+              <p className="flex-1 self-center rounded-lg border border-dashed border-[color-mix(in_srgb,var(--kc)_55%,white)] bg-white/60 py-2.5 text-center text-[13px] text-muted-foreground">Még nincs beállítva.</p>
+            </div>
+          </section>
+        );
+      })}
       <p className="text-xs text-muted-foreground">
-        Pecsétek: {PECSET_NEVEK.join(" · ")} (saját fuvarnál az első három). A jegy a számla pecsétje után lekerül a sínről.{" "}
+        Pecsétek: {PECSET_NEVEK.join(" · ")} (saját fuvarnál az első három). A jegy a számla pecsétje után lekerül a sorról.{" "}
         <Link href="/fuvarozas2/megbizasok?nezet=regi" className="text-primary hover:underline">Régi táblás nézet →</Link>
       </p>
     </div>
