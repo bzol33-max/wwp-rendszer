@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 import type { MaVaszon } from "@/lib/fuvarozas2/ma-vaszon";
 import type { TervezesHet } from "@/lib/fuvarozas2/tervezes-het";
 import type { BejovoSor } from "@/lib/fuvarozas2/tervezo";
+import type { Jegy } from "@/lib/fuvarozas2/kocsi-sinek";
+import { SzamlazasiSegedGomb } from "@/components/fuvarozas2/szamlazasi-seged";
 import { varosNev } from "@/lib/fuvarozas/varos";
 import { napCimke as relNap } from "@/lib/fuvarozas2/kocsi-sav-alap";
 import { ftSzoveg, napNevHosszu } from "@/lib/fuvarozas2/ma-het-alap";
@@ -13,7 +15,7 @@ import { HetOsszegzes } from "@/components/fuvarozas2/het-osszegzes";
 import { BejovoGombok, KocsiraGomb } from "@/components/fuvarozas2/ma-het-gombok";
 import { FO_GOMB, MASODLAGOS_GOMB } from "@/components/fuvarozas2/ma-het-stilus";
 
-// Ma + hét lap (redesign 5): a jobb panel három füle. Szerver-komponensek; a
+// Ma + hét lap: a „Rám vár” sáv és az alsó panel két füle. Szerver-komponensek; a
 // gombok a meglévő szerver-akciókat hívják (ma-het-gombok.tsx, elteres-nyugta.tsx,
 // ajanlat-gombok.tsx), új adatforrás nincs.
 
@@ -23,28 +25,6 @@ const reszlet = (id: string) => `/fuvarozas2/megbizasok?reszlet=${id}`;
 const km = (x: number) => Math.round(x).toLocaleString("hu-HU");
 const hoNap = (iso: string) => `${iso.slice(5, 7)}.${iso.slice(8, 10)}.`;
 
-function Csoport({ cim, db, children }: { cim: string; db: number; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-2" aria-label={cim}>
-      <div className="flex items-baseline justify-between px-1">
-        <h3 className="text-sm font-semibold">{cim}</h3>
-        <span className={cn("text-[13px] tabular-nums", MEDDO)}>{db}</span>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Tetel({ cim, href, also, piros, children }: { cim: string; href?: string | null; also?: ReactNode; piros?: boolean; children?: ReactNode }) {
-  return (
-    <div className={cn("flex flex-col gap-1.5 rounded-xl bg-white p-3 shadow-[var(--shadow-card)]", piros && "ring-2 ring-[var(--f2-red)]")}>
-      {href ? <Link href={href} className="text-sm font-semibold hover:underline">{cim}</Link> : <div className="text-sm font-semibold">{cim}</div>}
-      {also ? <div className={cn("text-[13px]", MEDDO)}>{also}</div> : null}
-      {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
-    </div>
-  );
-}
-
 const MINOSITES: Record<string, string> = {
   veszteseges: "text-[var(--f2-red)]",
   hatareset: "text-[var(--f2-amb)]",
@@ -52,9 +32,9 @@ const MINOSITES: Record<string, string> = {
 };
 const MINOSITES_NEV: Record<string, string> = { veszteseges: "veszteséges", hatareset: "határeset", ajanlott: "ajánlott" };
 
-// ───────────────────────── Most dönts ─────────────────────────
+// ───────────────────────── Rám vár ─────────────────────────
 
-/** A „Most dönts” darabszáma — a fül jelvényéhez (ugyanazokból a listákból, mint a tartalom). */
+/** A „Rám vár” sáv és a „Rés” fül nyers listái. */
 export function dontLista(adat: MaVaszon, het: TervezesHet | null, bejovo: BejovoSor[]) {
   const elteresBadge = adat.elteresek.map((e) => e.badge);
   const kockazat = adat.kocsik.flatMap((k) =>
@@ -83,124 +63,139 @@ export function dontLista(adat: MaVaszon, het: TervezesHet | null, bejovo: Bejov
   return { kockazat, hatarido, kocsiraVar, resek, javaslat, db };
 }
 
-export function MostDonts({ adat, het, bejovo, szerk, fuvarozas }: {
+type Varo = { kulcs: string; szin: "red" | "amber"; cimke: string; cim: string; href?: string | null; also?: ReactNode; gombok?: ReactNode };
+
+/**
+ * „Rám vár” — az EGYETLEN teendő-lista a lapon (2026-12-03, a korábbi négy
+ * jelzés-hely helyett: címkesor, sárga sáv, „Most dönts” fül, oszlop-alj).
+ * Minden tételen „Láttam”: aznap eltűnik, és csak akkor jön vissza, ha
+ * súlyosabb lett (sárgából piros). A tény (hol jár a kocsi, mikor ér oda) a
+ * kocsi oszlopában látszik, ide csak az kerül, amivel tenni kell valamit.
+ * A rés nem teendő, hanem lehetőség — az a lenti „Rés” fülön van.
+ */
+export function RamVar({ adat, het, bejovo, jegyek, szerk, fuvarozas }: {
   adat: MaVaszon;
   het: TervezesHet | null;
   bejovo: BejovoSor[];
+  jegyek: Jegy[];
   szerk: boolean;
   fuvarozas: boolean;
 }) {
   const l = dontLista(adat, het, bejovo);
-  const hetParam = het && !het.ezAHet ? het.hetKezdet : null;
-  const ajanlatDb = (kulcs: string) => het?.ajanlatok.filter((a) => a.illik?.res.kulcs === kulcs).length ?? 0;
-  if (l.db === 0 && adat.nyugtazott.length === 0) {
-    return <p className={cn("px-1 py-6 text-center text-sm", MEDDO)}>Most nincs teendő.</p>;
+  const t: Varo[] = [];
+  for (const e of [...adat.elteresek, ...adat.nyugtazott]) {
+    t.push({ kulcs: e.kulcs, szin: e.szin, cimke: "Élő", cim: e.cim, href: e.href, also: <>{e.badge}{e.sorok[0] ? ` · ${e.sorok[0]}` : ""}</> });
   }
+  for (const x of l.kockazat) {
+    t.push({ kulcs: `kock:${x.kocsi}:${x.szoveg}`.slice(0, 200), szin: x.szin, cimke: "Kocsi", cim: x.szoveg, href: `/fuvarozas2/kocsi/${encodeURIComponent(x.kocsi)}`, also: x.sofor });
+  }
+  if (fuvarozas) {
+    for (const h of het?.kimaradt ?? []) {
+      t.push({ kulcs: `kimaradt:${h.id}`, szin: "red", cimke: "Nincs a táblán", cim: `#${h.id} ${h.cim}`, href: reszlet(h.id), also: `${h.utvonal} — ${h.ok}` });
+    }
+    for (const h of het?.helyNelkul ?? []) {
+      t.push({ kulcs: `cim:${h.id}`, szin: "amber", cimke: "Hibás cím", cim: h.cim, href: reszlet(h.id), also: `${h.utvonal} · javítsd a címet a megbízáson` });
+    }
+    // Számlázandó: bér fuvar, lerakva, számla nélkül. A lerakás óta eltelt idő adja a színt (a pecsét küszöbei).
+    for (const j of jegyek) {
+      const s = j.sor;
+      const le = j.pecsetek.find((p) => p.kulcs === "lerakas");
+      const sz = j.pecsetek.find((p) => p.kulcs === "szamla");
+      if (s.jelleg !== "ber" || !le?.nap || !sz || sz.nap || s.szamla_szam) continue;
+      t.push({
+        kulcs: `szamla:${s.id}`, szin: sz.keso === "piros" ? "red" : "amber", cimke: "Számlázandó",
+        cim: `${s.partner_nev ?? "(nincs megbízó)"}${s.hivatkozas ? ` · ${s.hivatkozas}` : ""}`, href: reszlet(s.id),
+        also: <>{varosNev(s.felrako ?? "") || "?"} → {varosNev(s.lerako ?? "") || "?"} · lerakva {hoNap(le.nap)}{s.fuvardij != null ? ` · ${new Intl.NumberFormat("hu-HU").format(Math.round(Number(s.fuvardij)))} ${s.fuvardij_penznem || "Ft"}` : " · nincs díj"}</>,
+        gombok: <SzamlazasiSegedGomb megbizasId={s.id} />,
+      });
+    }
+    for (const s of l.hatarido) {
+      const m = s.magaban?.minosites ?? null;
+      const jo = s.legjobb;
+      t.push({
+        kulcs: `bejovo:${s.id}`, szin: "amber", cimke: "Bejövő megbízás",
+        cim: `${s.partner ?? "(nincs megbízó)"}${s.hivatkozas ? ` · ${s.hivatkozas}` : ""}`, href: `/fuvarozas2/tervezes?m=${s.id}`,
+        also: (
+          <>
+            {varosNev(s.felrako ?? "") || "?"} → {varosNev(s.lerako ?? "") || "?"} · {napNevHosszu(s.felrakasNap).toLowerCase()} {hoNap(s.felrakasNap)}
+            {s.fuvardij ? ` · ${new Intl.NumberFormat("hu-HU").format(Math.round(s.fuvardij))} ${s.penznem}` : " · nincs díj"}
+            {m ? <span className={cn("font-semibold", MINOSITES[m])}> · magában {MINOSITES_NEV[m]}</span> : null}
+          </>
+        ),
+        gombok: (
+          <>
+            {szerk ? <BejovoGombok id={s.id} allapot={s.allapot} kocsiKod={jo?.kod ?? null} cimke={jo ? `${jo.sofor} ${napNevHosszu(s.felrakasNap).toLowerCase()}` : ""} /> : null}
+            <Link href={`/fuvarozas2/tervezes?m=${s.id}`} className={MASODLAGOS_GOMB}>Ajánlat</Link>
+          </>
+        ),
+      });
+    }
+  }
+  for (const s of l.kocsiraVar) {
+    t.push({
+      kulcs: `kocsira:${s.id}`, szin: "amber", cimke: "Kocsira vár", cim: s.partner, href: reszlet(s.id),
+      also: <>{s.utvonal}{s.nap ? ` · ${relNap(s.nap, adat.ma)}` : ""}</>,
+      gombok: fuvarozas && szerk ? <Link href={reszlet(s.id)} className={FO_GOMB}>Kocsira adom</Link> : null,
+    });
+  }
+  for (const e of l.javaslat) {
+    const j = e.legjobb;
+    const hatar = e.legkesobb ? (e.legkesobb < adat.ma ? `lejárt ${hoNap(e.legkesobb)}` : `határidő ${hoNap(e.legkesobb)}`) : "bármikor";
+    t.push({
+      kulcs: `elvinni:${e.id}`, szin: e.surgosseg === "piros" ? "red" : "amber", cimke: "Elvinni való",
+      cim: `${j?.utbaEso ? "★ " : ""}${e.utvonal}`, href: `/fuvarozas2/megbizasok?elvinni=${e.id}`,
+      also: <>{j ? `${j.cimke.split(" (")[0]}${j.utan ? ` · ${j.utan} után` : ""} · ${hoNap(j.nap)} · +${j.km} km · ` : ""}{hatar}</>,
+      gombok: szerk && j ? <KocsiraGomb id={e.id} jarmuKod={j.jarmuKod} nap={j.nap} cimke={j.cimke.split(" (")[0]} /> : null,
+    });
+  }
+
+  // „Láttam”: a ma nyugtázott tétel kimarad, amíg nem lesz súlyosabb (sárgán nyugtázott → piros).
+  const nyugta = new Map(adat.nyugtak.map((n) => [n.kulcs, n]));
+  const lattam = (x: Varo) => { const n = nyugta.get(x.kulcs); return !!n && !(n.szin === "amber" && x.szin === "red"); };
+  const var_ = t.filter((x) => !lattam(x)).sort((a, b) => Number(b.szin === "red") - Number(a.szin === "red"));
+  const latott = t.filter(lattam);
+
   return (
-    <div className="flex flex-col gap-4">
-      {adat.elteresek.length ? (
-        <Csoport cim="Élő · most" db={adat.elteresek.length}>
-          {adat.elteresek.map((e) => (
-            <Tetel key={e.kulcs} cim={e.cim} href={e.href} piros={e.szin === "red"}
-              also={<>{e.badge}{e.sorok[0] ? ` · ${e.sorok[0]}` : ""}</>}>
-              {adat.nyugtazhat ? <NyugtaGomb kulcs={e.kulcs} szin={e.szin} cimke="Megnéztem" className={MASODLAGOS_GOMB} /> : null}
-            </Tetel>
-          ))}
-        </Csoport>
-      ) : null}
-
-      {l.kockazat.length ? (
-        <Csoport cim="Ma–holnap kockázat" db={l.kockazat.length}>
-          {l.kockazat.map((x, i) => (
-            <Tetel key={`${x.kocsi}-${i}`} cim={x.szoveg} href={`/fuvarozas2/kocsi/${encodeURIComponent(x.kocsi)}`} piros={x.szin === "red"} also={x.sofor} />
-          ))}
-        </Csoport>
-      ) : null}
-
-      {fuvarozas && l.hatarido.length ? (
-        <Csoport cim="Határidős" db={l.hatarido.length}>
-          {l.hatarido.map((s) => {
-            const m = s.magaban?.minosites ?? null;
-            const jo = s.legjobb;
-            return (
-              <Tetel key={s.id} cim={`${s.partner ?? "(nincs megbízó)"}${s.hivatkozas ? ` · ${s.hivatkozas}` : ""}`} href={`/fuvarozas2/tervezes?m=${s.id}`}
-                also={
-                  <>
-                    {varosNev(s.felrako ?? "") || "?"} → {varosNev(s.lerako ?? "") || "?"} · {napNevHosszu(s.felrakasNap).toLowerCase()} {hoNap(s.felrakasNap)}
-                    {s.fuvardij ? ` · ${new Intl.NumberFormat("hu-HU").format(Math.round(s.fuvardij))} ${s.penznem}` : " · nincs díj"}
-                    {m ? <span className={cn("font-semibold", MINOSITES[m])}> · magában {MINOSITES_NEV[m]}</span> : null}
-                    {s.allapot === "tervezett" ? " · kocsi nélkül" : ""}
-                  </>
-                }>
-                {szerk ? <BejovoGombok id={s.id} allapot={s.allapot} kocsiKod={jo?.kod ?? null} cimke={jo ? `${jo.sofor} ${napNevHosszu(s.felrakasNap).toLowerCase()}` : ""} /> : null}
-                <Link href={`/fuvarozas2/tervezes?m=${s.id}`} className={MASODLAGOS_GOMB}>Ajánlat</Link>
-              </Tetel>
-            );
-          })}
-        </Csoport>
-      ) : null}
-
-      {l.kocsiraVar.length ? (
-        <Csoport cim="Kocsira vár" db={l.kocsiraVar.length}>
-          {l.kocsiraVar.map((s) => (
-            <Tetel key={s.id} cim={s.partner} href={reszlet(s.id)} also={<>{s.utvonal}{s.nap ? ` · ${relNap(s.nap, adat.ma)}` : ""}</>}>
-              {fuvarozas && szerk ? <Link href={reszlet(s.id)} className={FO_GOMB}>Kocsira adom</Link> : null}
-            </Tetel>
-          ))}
-        </Csoport>
-      ) : null}
-
-      {fuvarozas && l.resek.length ? (
-        <Csoport cim="Rések" db={l.resek.length}>
-          {l.resek.map((r) => {
-            const db = ajanlatDb(r.kulcs);
-            return (
-              <Tetel key={r.kulcs} cim={`${r.sofor} · ${relNap(r.nap, adat.ma)}: ${r.honnan} → ${r.haza ? "haza" : r.hova}`}
-                also={`${km(r.km)} km üres ≈ ${ftSzoveg(r.ft)}${db ? ` · ${db} illő ajánlat` : ""}`}>
-                <Link href={hetLink(hetParam, r.kulcs, ALAP)} scroll={false} className={FO_GOMB}>Mit tegyek vele?</Link>
-              </Tetel>
-            );
-          })}
-        </Csoport>
-      ) : null}
-
-      {l.javaslat.length ? (
-        <Csoport cim="Javaslat · elvinni való" db={l.javaslat.length}>
-          {l.javaslat.map((e) => {
-            const j = e.legjobb;
-            const hatar = e.legkesobb ? (e.legkesobb < adat.ma ? `lejárt ${hoNap(e.legkesobb)}` : `határidő ${hoNap(e.legkesobb)}`) : "bármikor";
-            return (
-              <Tetel key={e.id} cim={`${j?.utbaEso ? "★ " : ""}${e.utvonal}`} href={`/fuvarozas2/megbizasok?elvinni=${e.id}`}
-                piros={e.surgosseg === "piros"}
-                also={
-                  <>
-                    {j ? `${j.cimke.split(" (")[0]}${j.utan ? ` · ${j.utan} után` : ""} · ${hoNap(j.nap)} · +${j.km} km${j.utbaEso ? " · útba esik" : ""} · ` : ""}
-                    <span className={e.surgosseg === "piros" ? "font-semibold text-[var(--f2-red)]" : e.surgosseg === "sarga" ? "font-semibold text-[var(--f2-amb)]" : ""}>{hatar}</span>
-                  </>
-                }>
-                {szerk && j ? <KocsiraGomb id={e.id} jarmuKod={j.jarmuKod} nap={j.nap} cimke={j.cimke.split(" (")[0]} /> : null}
-              </Tetel>
-            );
-          })}
-        </Csoport>
-      ) : null}
-
-      {adat.nyugtazott.length ? (
-        <details className="px-1">
-          <summary className={cn("cursor-pointer text-[13px]", MEDDO)}>{adat.nyugtazott.length} nyugtázva ma</summary>
-          <div className="mt-1.5 flex flex-col gap-1">
-            {adat.nyugtazott.map((e) => (
-              <div key={e.kulcs} className={cn("flex items-baseline gap-2 text-xs", MEDDO)}>
-                <span className="shrink-0 font-semibold">{e.badge}</span>
-                <span className="min-w-0 flex-1 truncate">{e.cim}</span>
-                <span className="shrink-0">{e.nyugtazta ?? "—"} · {e.mikor}</span>
-                {adat.nyugtazhat ? <VisszavonGomb kulcs={e.kulcs} /> : null}
+    <section className="flex flex-col gap-2 rounded-2xl bg-card p-3 shadow-[var(--shadow-card)]" aria-label="Rám vár">
+      <div className="flex items-baseline gap-2 px-1">
+        <h2 className="text-[15px] font-bold">Rám vár</h2>
+        <span className={cn("text-[13px] tabular-nums", MEDDO)}>{var_.length}</span>
+        {var_.length === 0 ? <span className={cn("text-[13px]", MEDDO)}>— most nincs teendő.</span> : null}
+      </div>
+      {var_.length ? (
+        <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(270px,1fr))]">
+          {var_.map((x) => (
+            <div key={x.kulcs} className={cn("flex flex-col gap-1 rounded-xl bg-white p-2.5 ring-1", x.szin === "red" ? "ring-2 ring-[var(--f2-red)]" : "ring-foreground/15")}>
+              <div className="flex items-center justify-between gap-2">
+                <span className={cn("rounded px-1.5 py-px text-[11px] font-bold tracking-wide text-white", x.szin === "red" ? "bg-[var(--f2-red)]" : "bg-[var(--f2-amb)]")}>{x.cimke.toUpperCase()}</span>
+                {adat.nyugtazhat ? <NyugtaGomb kulcs={x.kulcs} szin={x.szin} cimke="Láttam" /> : null}
               </div>
-            ))}
+              {x.href ? <Link href={x.href} className="truncate text-sm font-semibold hover:underline" title={x.cim}>{x.cim}</Link> : <div className="truncate text-sm font-semibold">{x.cim}</div>}
+              {x.also ? <div className={cn("text-[13px]", MEDDO)}>{x.also}</div> : null}
+              {x.gombok ? <div className="flex flex-wrap items-center gap-2 pt-0.5">{x.gombok}</div> : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {latott.length ? (
+        <details className="px-1">
+          <summary className={cn("cursor-pointer text-[13px]", MEDDO)}>{latott.length} tételt ma már láttál</summary>
+          <div className="mt-1.5 flex flex-col gap-1">
+            {latott.map((x) => {
+              const n = nyugta.get(x.kulcs);
+              return (
+                <div key={x.kulcs} className={cn("flex items-baseline gap-2 text-xs", MEDDO)}>
+                  <span className="shrink-0 font-semibold">{x.cimke}</span>
+                  <span className="min-w-0 flex-1 truncate">{x.cim}</span>
+                  <span className="shrink-0">{n?.nyugtazta ?? "—"} · {n?.mikor}</span>
+                  {adat.nyugtazhat ? <VisszavonGomb kulcs={x.kulcs} /> : null}
+                </div>
+              );
+            })}
           </div>
         </details>
       ) : null}
-    </div>
+    </section>
   );
 }
 

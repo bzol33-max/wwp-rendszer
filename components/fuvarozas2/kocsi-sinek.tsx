@@ -19,7 +19,7 @@ const SZIN: Record<Jegy["szin"], string> = {
   lerakas: "var(--f2-blue)", szamla: "#6a3bc4", kesz: "var(--f2-mint)",
 };
 
-function PecsetSor({ pecsetek }: { pecsetek: Pecset[] }) {
+export function PecsetSor({ pecsetek }: { pecsetek: Pecset[] }) {
   return (
     <span className="flex gap-1">
       {pecsetek.map((p, i) => {
@@ -34,7 +34,7 @@ function PecsetSor({ pecsetek }: { pecsetek: Pecset[] }) {
   );
 }
 
-function Dij({ j }: { j: Jegy }) {
+export function Dij({ j }: { j: Jegy }) {
   const s = j.sor;
   if (s.jelleg === "sajat") return <span className="rounded-full bg-[#1d7a2a] px-2 py-0.5 text-[10px] font-semibold text-white">saját</span>;
   if (s.fuvardij == null) return <span className="text-xs text-muted-foreground">nincs díj</span>;

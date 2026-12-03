@@ -108,6 +108,8 @@ export type MaKocsi = {
   sofor: string | null;
   /** Ha a kocsi még nem üzemel („gyártás alatt”, „még nincs beállítva”). */
   helykitolto: string | null;
+  /** Van rendszáma, de se GPS-e, se fuvara: még nem állt munkába (2026-12-03: a 3. kocsi januárig). Csak a rendszám látszik, sofőrnév és jelzés nem. */
+  varakozo?: boolean;
   allapot: MaKocsiAllapot | null;
   /** „Vezetés ma 3:20 · szünet 1:10 múlva · szolgálat 05:41 óta" — becslés a GPS-ből. */
   vezetesSor: string | null;
@@ -138,6 +140,8 @@ export type MaKocsi = {
   tachoNapiHatraPerc?: number | null;
   /** Meddig dolgozhat ma legkésőbb („21:00”): a tachó-adat időpontja + a műszakból hátralévő idő. Null: nincs friss tachó. */
   tachoMuszakVege?: string | null;
+  /** Mikor indult ma a kocsi (GPS: a mai szolgálat kezdete), „05:55”. */
+  maKezdett?: string | null;
   jelzesek?: KartyaJelzes[];
   bejegyzesekMa?: Bejegyzes[];
   bejegyzesekHolnap?: Bejegyzes[];
@@ -166,6 +170,8 @@ export type MaVaszon = {
   elteresek: Elteres[];
   /** Ma nyugtázott, azóta nem súlyosbodott eltérések (összecsukva a sáv alján). */
   nyugtazott: (Elteres & { nyugtazta: string | null; mikor: string })[];
+  /** A mai összes „Láttam” (kulcs → szín, ki, mikor) — a „Rám vár” sáv minden tétele ehhez mér. */
+  nyugtak: { kulcs: string; szin: string; nyugtazta: string | null; mikor: string }[];
   /** Nyugtázhat-e a néző (fuvarozás szerkesztési jog). */
   nyugtazhat: boolean;
   /** Az adat előállításának ideje, „10:42” — a felület kiírja, mikor frissült. */
@@ -851,7 +857,8 @@ export async function getMaVaszon(): Promise<MaVaszon> {
     const tavMa = tavTerkep[j.kod]?.[ma] ?? null;
     const tavHolnap = tavTerkep[j.kod]?.[holnap] ?? null;
     const holnapFolytatodik = maiak.some((s) => (s.lerakas_nap ?? "") >= holnap);
-    const jelzesek = helykitolto ? [] : kocsiJelzesek({
+    const varakozo = !helykitolto && !j.ecofleet_object_id && !(sajat.length > 0 || maiLezartak.length > 0 || hetFuvarok.some((f) => f.jarmu_kod === j.kod));
+    const jelzesek = helykitolto || varakozo ? [] : kocsiJelzesek({
       elteresek: elteresek.filter((e) => e.kocsiKod === j.kod || (!e.kocsiKod && !!becenev && e.soforNev === becenev)).map((e) => ({ szin: e.szin, badge: e.badge, hely: e.hely ?? null })),
       vanMaiFuvar: maiak.length > 0 || maiLezartak.length > 0,
       vanHolnapiFuvar: holnapiak.length > 0,
@@ -861,9 +868,10 @@ export async function getMaVaszon(): Promise<MaVaszon> {
     });
     return {
       kod: j.kod,
-      cimke: jarmuNev(j),
-      sofor: becenev ?? j.sofor,
+      cimke: varakozo ? (j.vontato_rendszam ?? jarmuNev(j)) : jarmuNev(j),
+      sofor: varakozo ? null : becenev ?? j.sofor,
       helykitolto,
+      varakozo,
       szin: torzs?.szin ?? null,
       tachoNapiHatraPerc: tk ? tachok.get(j.kod)?.tacho?.napiVezetesHatraPerc ?? null : null,
       tachoMuszakVege: (() => {
@@ -871,8 +879,9 @@ export async function getMaVaszon(): Promise<MaVaszon> {
         if (!t?.adatIdopont || t.muszakHatraPerc == null) return null;
         return ORA(new Date(t.adatIdopont.getTime() + t.muszakHatraPerc * 60_000));
       })(),
+      maKezdett: elo?.szolgalatKezdet ? ORA(elo.szolgalatKezdet) : null,
       jelzesek, bejegyzesekMa: bejMa, bejegyzesekHolnap: bejHolnap, tavolletMa: tavMa, tavolletHolnap: tavHolnap,
-      allapot: j.ecofleet_object_id ? kocsiAllapot(elo) : helykitolto ? null : { szoveg: "nincs GPS", szin: "amber", hely: null },
+      allapot: j.ecofleet_object_id ? kocsiAllapot(elo) : helykitolto || varakozo ? null : { szoveg: "nincs GPS", szin: "amber", hely: null },
       vezetesSor,
       vezetesForras,
       hetiSor: tk ? tk.hetiSor : hp != null ? `Hét: ${Math.round(hp / 60)} / 56 óra` : null,
@@ -955,7 +964,7 @@ export async function getMaVaszon(): Promise<MaVaszon> {
   }));
 
   return {
-    ma, holnap, holnapCimke, csempek, nyugtazott, elvinni,
+    ma, holnap, holnapCimke, csempek, nyugtazott, nyugtak, elvinni,
     kihasznaltsag: await kihasznaltsagIgeret,
     nyugtazhat: session.can("fuvarozas").edit,
     frissitve: ORA(most),

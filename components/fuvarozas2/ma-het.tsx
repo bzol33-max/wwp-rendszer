@@ -9,6 +9,8 @@ import type { FuvarEredmeny, NapMerleg } from "@/lib/fuvarozas2/heti-utemterv-al
 import type { KihasznaltsagSor } from "@/lib/fuvarozas2/kihasznaltsag";
 import type { KocsiSav } from "@/lib/fuvarozas2/kocsi-sav-alap";
 import { bejegyzesFuvarId, bejegyzesIdo, tipusNev, TAVOLLET_NEV, type Bejegyzes, type TavolletTipus } from "@/lib/fuvarozas2/bejegyzes-alap";
+import { Dij, PecsetSor } from "@/components/fuvarozas2/kocsi-sinek";
+import type { Jegy } from "@/lib/fuvarozas2/kocsi-sinek";
 import { ledolgozosSzombat, munkaszunetiNap } from "@/lib/jelenlet/shared";
 import { kocsiSzin } from "@/lib/fuvarozas2/kocsi-szin";
 import { tachoCsik } from "@/lib/fuvarozas2/ma-kartya-alap";
@@ -74,7 +76,7 @@ type HetKocsi = TervezesHet["kocsik"][number];
 
 export function IrodaSor({ adat }: { adat: MaVaszon }) {
   // 2026-12-03: a posta, a fotó/papír és a kintlévőség nem ennek a lapnak a dolga (a Megbízások / Számlák lapon van).
-  const NEM_IDE = new Set(["uton", "elteres", "papir", "foto", "kintlevoseg"]);
+  const NEM_IDE = new Set(["uton", "elteres", "papir", "foto", "kintlevoseg", "szamlazando"]); // a számlázandó a „Rám vár” sávban van
   const csempek = adat.csempek.filter((c) => !NEM_IDE.has(c.kulcs) && nemNulla(c.ertek));
   const holnap = adat.holnapDoboz.filter((h) => nemNulla(h.ertek));
   if (!csempek.length && !holnap.length) return null;
@@ -131,31 +133,6 @@ export function FejlecJobb({ adat, het, szerkeszthet }: { adat: MaVaszon; het: T
 }
 
 // ───────────────────────── Figyelmeztetések (kimaradt fuvar, ismeretlen hely) ─────────────────────────
-
-export function HetFigyelmeztetesek({ het }: { het: TervezesHet }) {
-  if (!het.kimaradt.length && !het.helyNelkul.length) return null;
-  return (
-    <div className="flex flex-col gap-1.5 text-sm">
-      {het.kimaradt.length ? (
-        <p className="rounded-xl bg-[var(--f2-red-l)] px-4 py-2 text-[var(--f2-red)]">
-          <b>{het.kimaradt.length} fuvar nem került a táblára:</b>{" "}
-          {het.kimaradt.map((h, i) => (
-            <span key={h.id}>{i ? "; " : ""}<Link className="underline" href={reszlet(h.id)}>#{h.id} {h.cim} ({h.utvonal})</Link> — {h.ok}</span>
-          ))}
-        </p>
-      ) : null}
-      {het.helyNelkul.length ? (
-        <p className="rounded-xl bg-[var(--f2-amb-l)] px-4 py-2 text-[var(--f2-amb)]">
-          <b>{het.helyNelkul.length} fuvar helye nem ismert</b> — körülöttük a rés nem számolható:{" "}
-          {het.helyNelkul.slice(0, 4).map((h, i) => (
-            <span key={h.id}>{i ? ", " : ""}<Link className="underline" href={reszlet(h.id)}>{h.cim} ({h.utvonal})</Link></span>
-          ))}
-          {het.helyNelkul.length > 4 ? " …" : ""}. Javítsd a címet a megbízáson.
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
 // ───────────────────────── A mai blokk (TERV · TÉNY) ─────────────────────────
 
@@ -217,20 +194,27 @@ function CsoportSorok({ sorok }: { sorok: TukorSor[] }) {
   );
 }
 
-function MaMegallok({ sorok }: { sorok: TukorSor[] }) {
+/** A megbízás id → jegy (pecsétek, díj) — a Megbízások lap adatából, hogy a fuvar a napjában mutassa az életútját. */
+export type JegyTerkep = Map<string, Jegy>;
+
+/** BÉR / SAJÁT címke telt színnel: a kettő ránézésre elválik. */
+function FajtaCimke({ sajat }: { sajat: boolean }) {
+  return <span className={cn("shrink-0 rounded px-1.5 py-px text-xs font-bold tracking-wide text-white", sajat ? "bg-[#1d7a2a]" : "bg-foreground")}>{sajat ? "SAJÁT" : "BÉR"}</span>;
+}
+
+function MaMegallok({ sorok, jegyek }: { sorok: TukorSor[]; jegyek?: JegyTerkep }) {
   return (
     <div className="flex flex-col gap-2">
       {fuvarCsoportok(sorok).map((cs, i) => {
         const f = cs.fuvar;
         if (!f) return <CsoportSorok key={`g${i}`} sorok={cs.sorok} />;
-        const jel = f.jelleg === "sajat" ? "SAJÁT" : "BÉR";
         if (lezartCsoport(cs)) {
           const o = lezartOsszegzes(cs);
           return (
             <details key={`f${f.fuvarId}`} className="text-[13px] opacity-65 open:opacity-100">
               <summary className="flex cursor-pointer list-none items-baseline gap-1.5 [&::-webkit-details-marker]:hidden">
                 <span className="text-[var(--f2-mint)]" aria-hidden>✓</span>
-                <span className={cn("text-xs font-bold tracking-wide", MEDDO)}>{jel}</span>
+                <span className={cn("text-xs font-bold tracking-wide", MEDDO)}>{f.jelleg === "sajat" ? "SAJÁT" : "BÉR"}</span>
                 <Link href={reszlet(f.fuvarId)} className="shrink-0 font-semibold hover:underline">{f.partner}</Link>
                 <span className="min-w-0 truncate">· {o.elso} → {o.utolso}{o.lerakva ? ` · lerakva ${o.lerakva}` : ""}</span>
               </summary>
@@ -240,13 +224,18 @@ function MaMegallok({ sorok }: { sorok: TukorSor[] }) {
             </details>
           );
         }
+        const j = jegyek?.get(String(f.fuvarId));
         return (
-          <div key={`f${f.fuvarId}`} className="flex flex-col gap-2">
-            <Link href={reszlet(f.fuvarId)} className="mt-1 flex items-baseline gap-1.5 text-[13px] font-semibold hover:underline">
-              <span className={cn("text-xs font-bold tracking-wide", MEDDO)}>{jel}</span>
-              <span className="truncate">{f.partner}{f.hivatkozas ? ` · ${f.hivatkozas}` : ""}</span>
-            </Link>
+          <div key={`f${f.fuvarId}`} className={cn("flex flex-col gap-2 rounded-xl p-2.5 ring-1 ring-foreground/20", f.jelleg === "sajat" ? "bg-[#e3f1e4] ring-[#1d7a2a]/50" : "bg-white")}>
+            <div className="flex items-start justify-between gap-2">
+              <Link href={reszlet(f.fuvarId)} className="flex min-w-0 items-baseline gap-1.5 text-sm font-semibold hover:underline">
+                <FajtaCimke sajat={f.jelleg === "sajat"} />
+                <span className="truncate">{f.partner}</span>
+              </Link>
+              {j && f.jelleg !== "sajat" ? <span className="shrink-0"><Dij j={j} /></span> : null}
+            </div>
             <CsoportSorok sorok={cs.sorok} />
+            {j ? <div className="flex items-center justify-between gap-2"><span className={cn("truncate text-xs", MEDDO)}>#{f.fuvarId}{f.hivatkozas ? ` · ${f.hivatkozas}` : ""}</span><PecsetSor pecsetek={j.pecsetek} /></div> : null}
           </div>
         );
       })}
@@ -306,34 +295,48 @@ function ResKartya({ r, aktiv, het }: { r: Res; aktiv: boolean; het: string | nu
   );
 }
 
-function FuvarKartya({ f, e, szerep }: { f: NapCella["fuvarok"][number]; e?: FuvarEredmeny; szerep: "teljes" | "utolso" | "kozep" }) {
+function FuvarKartya({ f, e, szerep, j }: { f: NapCella["fuvarok"][number]; e?: FuvarEredmeny; szerep: "teljes" | "utolso" | "kozep"; j?: Jegy }) {
   const jel = fuvarJel(f.allapot);
   // A már felrakott fuvarnál (ma-mód) a lánc a lerakóval kezd: ott nincs „fel” (#373, 2026-11-13: „fel 09:21” a lerakó volt).
   const fel = e?.megallok.find((m) => m.tipus === "felrako");
   const le = e ? [...e.megallok].reverse().find((m) => m.tipus === "lerako") : undefined;
-  const t = szerep !== "kozep" ? e?.legszukebbTartalek ?? null : null;
-  const meta = szerep === "kozep"
-    ? "↳ úton"
-    : [
-        fel ? `fel ${hhmm(fel.kezdes)}` : null,
-        le && le !== fel ? `le ${e?.becsles ? "~" : ""}${hhmm(le.erkezes)}` : null,
-        szerep === "teljes" && e ? `${km(e.rakottKm)} km rakott${e.uresKmElotte > 0 ? ` · ${km(e.uresKmElotte)} üres` : ""}` : null,
-        szerep === "teljes" && e?.dijFt != null ? ftSzoveg(e.dijFt) : null,
-      ].filter(Boolean).join(" · ");
+  // Egy megbízás EGY dobozt kap (a felrakás napján). A többi napján csak egy sor utal rá (2026-12-03).
+  if (szerep !== "teljes") {
+    return (
+      <Link href={reszlet(f.id)} className={cn("block truncate px-1 text-[13px] hover:underline", MEDDO)}>
+        ↑ #{f.id} {f.cim} · {szerep === "utolso" ? `lerakás ${f.leVaros}${le ? ` · várható ${hhmm(le.erkezes)}` : ""}` : "úton"}
+      </Link>
+    );
+  }
+  const t = e?.legszukebbTartalek ?? null;
+  const meta = [
+    fel ? `fel ${hhmm(fel.kezdes)}` : null,
+    le && le !== fel ? `le ${e?.becsles ? "várható " : ""}${hhmm(le.erkezes)}` : null,
+    e ? `${km(e.rakottKm)} km${e.uresKmElotte > 0 ? ` · ${km(e.uresKmElotte)} üres` : ""}` : null,
+  ].filter(Boolean).join(" · ");
   return (
-    <Link href={reszlet(f.id)} className={cn("block rounded-xl bg-white px-3 py-2 shadow-[var(--shadow-card)] hover:bg-muted/40", jel === "kesz" && "opacity-60")}>
-      <div className="flex items-center gap-2 text-xs font-bold tracking-wide">
-        <span className={MEDDO}>{f.sajat ? "SAJÁT" : "BÉR"} #{f.id}</span>
-        {jel === "kesz" ? <span className="text-[var(--f2-mint)]">✓ kész</span> : jel === "uton" ? <span className="text-primary">úton</span> : null}
+    <Link href={reszlet(f.id)} className={cn("block rounded-xl px-3 py-2 shadow-[var(--shadow-card)] ring-1 hover:brightness-[0.98]", f.sajat ? "bg-[#e3f1e4] ring-[#1d7a2a]/50" : "bg-white ring-foreground/20", jel === "kesz" && "opacity-60")}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-baseline gap-1.5">
+          <FajtaCimke sajat={f.sajat} />
+          <span className="truncate text-sm font-semibold">{f.cim}</span>
+        </div>
+        {j && !f.sajat ? <span className="shrink-0"><Dij j={j} /></span> : !j && e?.dijFt != null ? <b className="shrink-0 text-sm tabular-nums">{ftSzoveg(e.dijFt)}</b> : null}
+      </div>
+      <div className="flex items-baseline gap-2 text-[13px]">
+        <span className="min-w-0 truncate">{f.felVaros} → {f.leVaros}</span>
+        <span className={cn("shrink-0 text-xs", MEDDO)}>#{f.id}</span>
+        {jel === "kesz" ? <span className="shrink-0 text-xs font-semibold text-[var(--f2-mint)]">✓ kész</span> : jel === "uton" ? <span className="shrink-0 text-xs font-semibold text-primary">úton</span> : null}
         {t != null ? (
-          <span className={cn("ml-auto font-semibold tabular-nums", t < 0 ? "text-[var(--f2-red)]" : t < 60 ? "text-[var(--f2-amb)]" : MEDDO)} title={t >= 0 ? `${t} perc tartalék` : `${-t} perc késés`}>
+          <span className={cn("ml-auto shrink-0 text-xs font-semibold tabular-nums", t < 0 ? "text-[var(--f2-red)]" : t < 60 ? "text-[var(--f2-amb)]" : MEDDO)} title={t >= 0 ? `${t} perc tartalék` : `${-t} perc késés`}>
             {t < 0 ? "−" : "+"}{Math.abs(t)} p
           </span>
         ) : null}
       </div>
-      <div className="truncate text-sm font-semibold">{f.cim}</div>
-      <div className={cn("truncate text-[13px]", MEDDO)}>{f.felVaros} → {f.leVaros}</div>
-      {meta ? <div className={cn("truncate text-xs tabular-nums", MEDDO)}>{meta}</div> : null}
+      <div className="flex items-center justify-between gap-2">
+        <span className={cn("min-w-0 truncate text-xs tabular-nums", MEDDO)}>{meta}</span>
+        {j ? <PecsetSor pecsetek={j.pecsetek} /> : null}
+      </div>
     </Link>
   );
 }
@@ -355,17 +358,16 @@ function NapiMerleg({ m }: { m: NapMerleg }) {
 }
 
 function NapSzakasz({ nap, ma }: { nap: string; ma: string }) {
+  // Erős nap-fejléc (2026-12-03, C terv): a nap sáv, a megbízás doboz — a kettő nem folyik egybe.
   return (
-    <div className={cn("flex items-center gap-2 pt-2 text-[13px] font-semibold", MEDDO)}>
-      <span className="h-px flex-1 bg-foreground/10" />
-      <span>{napSzakaszCim(nap)}{nap === ma ? " · ma" : ""}</span>
-      <span className="h-px flex-1 bg-foreground/10" />
+    <div className="-mx-3 mt-1 bg-[#DFE5EE] px-3 py-1 text-[13px] font-bold text-foreground">
+      {napSzakaszCim(nap)}{nap === ma ? " · ma" : ""}
     </div>
   );
 }
 
 /** Egy nem mai nap: tömör kártyák, rés, szabad / távollét — a getTervezesHet cellájából. */
-function NapTartalom({ kocsi, c, het, szerk }: { kocsi: HetKocsi; c: NapCella; het: TervezesHet; szerk: boolean }) {
+function NapTartalom({ kocsi, c, het, szerk, jegyek }: { kocsi: HetKocsi; c: NapCella; het: TervezesHet; szerk: boolean; jegyek?: JegyTerkep }) {
   const ut = kocsi.utemterv ?? null;
   const eredmeny = new Map((ut?.fuvarok ?? []).map((e) => [e.id, e]));
   const m = ut?.napok.find((x) => x.nap === c.nap);
@@ -386,7 +388,7 @@ function NapTartalom({ kocsi, c, het, szerk }: { kocsi: HetKocsi; c: NapCella; h
       {c.fuvarok.map((f) => (
         <div key={f.id} className="flex flex-col gap-1.5">
           {c.resek.filter((r) => !r.haza && r.elott === f.id).map((r) => <ResKartya key={r.kulcs} r={r} aktiv={aktivRes === r.kulcs} het={hetParam} />)}
-          <FuvarKartya f={f} e={eredmeny.get(f.id)} szerep={szerep(f.id)} />
+          <FuvarKartya f={f} e={eredmeny.get(f.id)} szerep={szerep(f.id)} j={jegyek?.get(f.id)} />
         </div>
       ))}
       {bej.map((b) => <BejegyzesSor key={`${b.id}-${b.alkalom}`} b={b} szerk={szerk} e={eredmeny.get(bejegyzesFuvarId(b))} />)}
@@ -398,7 +400,7 @@ function NapTartalom({ kocsi, c, het, szerk }: { kocsi: HetKocsi; c: NapCella; h
 }
 
 /** A mai blokk: kék keretes fehér kártya, TERV · TÉNY — a Ma-vászon megállóiból. */
-function MaBlokk({ k, kocsi, adat, piheno, szerk }: { k: MaKocsi; kocsi: HetKocsi | null; adat: MaVaszon; piheno: boolean; szerk: boolean }) {
+function MaBlokk({ k, kocsi, adat, piheno, szerk, jegyek }: { k: MaKocsi; kocsi: HetKocsi | null; adat: MaVaszon; piheno: boolean; szerk: boolean; jegyek?: JegyTerkep }) {
   const bej = kocsi?.bejegyzesek?.[adat.ma] ?? null;
   const tav = k.tavolletMa ?? null;
   const eredmeny = new Map((kocsi?.utemterv?.fuvarok ?? []).map((e) => [e.id, e]));
@@ -429,10 +431,10 @@ function MaBlokk({ k, kocsi, adat, piheno, szerk }: { k: MaKocsi; kocsi: HetKocs
             </div>
           ))}
       {k.sorok.length > 0 ? (
-        <MaMegallok sorok={k.sorok} />
+        <MaMegallok sorok={k.sorok} jegyek={jegyek} />
       ) : cellaFuvar ? (
         <div className="flex flex-col gap-1.5">
-          {cella.fuvarok.map((f) => <FuvarKartya key={f.id} f={f} e={eredmeny.get(f.id)} szerep="teljes" />)}
+          {cella.fuvarok.map((f) => <FuvarKartya key={f.id} f={f} e={eredmeny.get(f.id)} szerep="teljes" j={jegyek?.get(f.id)} />)}
         </div>
       ) : piheno ? (
         <div className={cn("text-[13px]", MEDDO)}>Pihenőnap (hétvége / ünnep)</div>
@@ -458,13 +460,14 @@ function HetSor({ s }: { s: KihasznaltsagSor | null | undefined }) {
   return <div className="text-[13px] font-semibold tabular-nums" title="Naptári hét, hétfőtől vasárnapig">Ez a hét (H–V): {reszek.join(" · ")}</div>;
 }
 
-export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk }: {
+export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek }: {
   k: MaKocsi;
   adat: MaVaszon;
   het: TervezesHet | null;
   sav: KocsiSav | null;
   hetSor: KihasznaltsagSor | null | undefined;
   szerk: boolean;
+  jegyek?: JegyTerkep;
 }) {
   const kod = k.kod ?? k.cimke;
   const kocsi = het?.kocsik.find((x) => x.kod === kod) ?? null;
@@ -535,9 +538,10 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk }: {
             ) : <span className="flex-1" />}
             <span className="max-w-[45%] shrink-0 truncate">{k.sofor ?? "nincs sofőr"}</span>
           </div>
-          {k.tachoMuszakVege ? (
-            <div className={cn("text-xs tabular-nums", MEDDO)} title="A tachográf szerint eddig tart a mai műszak (adat időpontja + műszakból hátralévő idő)">
-              Végez legkésőbb: <b className="text-foreground">{k.tachoMuszakVege}</b>
+          {k.maKezdett || k.tachoMuszakVege ? (
+            <div className={cn("flex flex-wrap gap-x-3 text-xs tabular-nums", MEDDO)}>
+              {k.maKezdett ? <span title="GPS: a mai első indulás">Kezdett: <b className="text-foreground">{k.maKezdett}</b></span> : null}
+              {k.tachoMuszakVege ? <span title="A tachográf szerint eddig tart a mai műszak (adat időpontja + műszakból hátralévő idő)">Végez legkésőbb: <b className="text-foreground">{k.tachoMuszakVege}</b></span> : null}
             </div>
           ) : null}
         </div>
@@ -561,14 +565,14 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk }: {
               <div key={nap} className={cn("flex flex-col gap-1.5", nap < adat.ma && "opacity-55")}>
                 {nap !== adat.ma ? <NapSzakasz nap={nap} ma={adat.ma} /> : null}
                 {nap === adat.ma
-                  ? <MaBlokk k={k} kocsi={kocsi} adat={adat} piheno={piheno} szerk={szerk} />
-                  : c && het && kocsi ? <NapTartalom kocsi={kocsi} c={c} het={het} szerk={szerk} /> : null}
+                  ? <MaBlokk k={k} kocsi={kocsi} adat={adat} piheno={piheno} szerk={szerk} jegyek={jegyek} />
+                  : c && het && kocsi ? <NapTartalom kocsi={kocsi} c={c} het={het} szerk={szerk} jegyek={jegyek} /> : null}
               </div>
             );
           })
         ) : (
           <>
-            <MaBlokk k={k} kocsi={null} adat={adat} piheno={piheno} szerk={szerk} />
+            <MaBlokk k={k} kocsi={null} adat={adat} piheno={piheno} szerk={szerk} jegyek={jegyek} />
             <NapSzakasz nap={adat.holnap} ma={adat.ma} />
             <div className="flex flex-col gap-1.5">
               {k.tavolletHolnap ? <TavolletBlokk t={k.tavolletHolnap} utkozik={k.holnap.length > 0} /> : null}
@@ -614,14 +618,12 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk }: {
   );
 }
 
-/** A még nem üzemelő kocsik: halvány, szaggatott jelölés a sor alatt. */
-export function Helykitoltok({ kocsik }: { kocsik: MaKocsi[] }) {
-  if (!kocsik.length) return null;
+/** Még nem dolgozó kocsi (nincs rendszáma, vagy van, de se GPS-e, se fuvara): keskeny, szaggatott oszlop — a hely megvan a 4 kocsinak, de nem kér figyelmet. */
+export function VaroKocsi({ k }: { k: MaKocsi }) {
   return (
-    <div className={cn("flex flex-wrap gap-2 text-[13px]", MEDDO)}>
-      {kocsik.map((k, i) => (
-        <span key={k.kod ?? `h-${i}`} className="rounded-full border border-dashed border-foreground/20 px-3 py-1"><b className="text-foreground/70">{k.sofor ?? k.cimke}</b> · {k.helykitolto}</span>
-      ))}
-    </div>
+    <article className={cn("flex flex-col gap-1 rounded-2xl border border-dashed border-foreground/25 px-3 py-3 text-[13px]", MEDDO)} aria-label={k.cimke}>
+      <b className="text-[15px] text-foreground/70">{k.cimke}</b>
+      <span>{k.helykitolto ?? "még nem dolgozik"}</span>
+    </article>
   );
 }

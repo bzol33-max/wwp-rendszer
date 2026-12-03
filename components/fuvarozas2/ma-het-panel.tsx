@@ -1,37 +1,28 @@
 "use client";
 
-// Ma + hét lap (redesign 5): a jobb panel fülei — Most dönts · Ajánlatok · Rés.
-// A tartalmat a szerver rendeli (ma-het.tsx), itt csak a fülváltás van.
-// Fuvarozás-jog nélkül (elszámolás hatókör) csak a „Most dönts” látszik.
+// Ma + hét lap: az oszlopok alatti panel fülei — Ajánlatok · Rés (2026-12-03: a
+// „Most dönts” fül megszűnt, a teendők a lap tetején, a „Rám vár” sávban vannak).
+// A tartalmat a szerver rendeli, itt csak a fülváltás van. Csak Fuvarozás-joggal látszik.
 
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export type PanelFul = "dont" | "ajanlat" | "res";
+export type PanelFul = "ajanlat" | "res";
 
-export function MaHetPanel({ kezdo, dont, ajanlat, res, dontDb, ajanlatDb, resDb, teljes }: {
+export function MaHetPanel({ kezdo, ajanlat, res, ajanlatDb, resDb }: {
   kezdo: PanelFul;
-  dont: ReactNode;
   ajanlat: ReactNode;
   res: ReactNode;
-  dontDb: number;
   ajanlatDb: number;
   resDb: number;
-  /** Fuvarozás-joggal minden fül; nélküle csak a „Most dönts”. */
-  teljes: boolean;
 }) {
-  const [ful, setFul] = useState<PanelFul>(teljes ? kezdo : "dont");
+  const [ful, setFul] = useState<PanelFul>(kezdo);
   const fulek: { k: PanelFul; cimke: string; db: number; tartalom: ReactNode }[] = [
-    { k: "dont", cimke: "Most dönts", db: dontDb, tartalom: dont },
-    ...(teljes
-      ? [
-          { k: "ajanlat" as const, cimke: "Ajánlatok", db: ajanlatDb, tartalom: ajanlat },
-          { k: "res" as const, cimke: "Rés", db: resDb, tartalom: res },
-        ]
-      : []),
+    { k: "ajanlat", cimke: "Ajánlatok", db: ajanlatDb, tartalom: ajanlat },
+    { k: "res", cimke: "Rés", db: resDb, tartalom: res },
   ];
   return (
-    <aside className="flex max-h-[80vh] min-h-0 flex-col overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-card)] xl:max-h-none" aria-label="Teendők és ajánlatok">
+    <aside className="flex max-h-[80vh] min-h-0 flex-col overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-card)]" aria-label="Ajánlatok és rések">
       <div className="flex shrink-0 gap-1 border-b border-foreground/10 p-2" role="tablist" aria-label="Panel">
         {fulek.map((f) => (
           <button
@@ -43,7 +34,7 @@ export function MaHetPanel({ kezdo, dont, ajanlat, res, dontDb, ajanlatDb, resDb
             aria-controls={`ma-het-tartalom-${f.k}`}
             onClick={() => setFul(f.k)}
             className={cn(
-              "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors",
+              "flex h-9 flex-1 items-center sm:max-w-[220px] justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors",
               ful === f.k ? "bg-primary text-primary-foreground shadow-[var(--glow-primary)] [background-image:var(--grad-primary)]" : "text-[#6E6E73] hover:bg-muted"
             )}
           >
