@@ -72,6 +72,8 @@ export type UtemParam = {
 
 export type MegalloEredmeny = {
   tipus: "felrako" | "lerako"; varos: string;
+  /** A megálló megbízás szerinti napja — ha a becsült érkezés korábbi, a kocsi előbb odaér, mint amire a megbízás szól. */
+  nap?: string;
   erkezes: string; kezdes: string; tavozas: string; varakozasPerc: number;
   tartalekPerc: number | null; // ablakIg − erkezes (percben); nincs ablakIg → null
 };
@@ -293,7 +295,7 @@ export function utemterv(fuvarok: UtemFuvar[], kezdes: UtemKezdes, p: UtemParam,
       g(napja(tavozas)).vegez = { ido: helyi(tavozas), varos: m.varos };
       elsoTavozasNap ??= napja(tavozas);
       megallok.push({
-        tipus: m.tipus, varos: m.varos,
+        tipus: m.tipus, varos: m.varos, nap: m.nap,
         erkezes: helyi(erkezes), kezdes: helyi(kezd), tavozas: helyi(tavozas),
         varakozasPerc: varakozas,
         tartalekPerc: m.ablakIg ? valos(m.ablakIg) - erkezes : null,

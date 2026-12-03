@@ -1,5 +1,12 @@
 # PROGRESS
 
+## 2026-12-03 (5) — Megálló: a megbízás napja ÉS a becsült odaérés együtt (Zoltán kérése; ág: `claude/lerakas-becsles`, NINCS élesítve)
+- A mai blokk minden hátralévő megállójánál a terv (a megbízás napja/ablaka) mellett „→ odaér ma ~17:03” (kék) — akkor is, ha a megálló másnapra szól: így látszik, ha a kocsi már előző nap odaér, és oda lehet telefonálni. Ilyenkor a cég/telefon sor is megjelenik. Forrás: a heti becslő (`FuvarEredmeny.megallok`, a hátralévő megállók a végükről illesztve, típus-egyezéssel). `MegalloEredmeny.nap` új mező.
+- A lerakás napjának sora: „lerakás Debrecen (megbízás szerint) · a kocsi már csütörtök ~17:03 odaér”.
+- Fejléc: a „Végez várhatóan” mögé „— ha ma lerakhat”, ha a becslés korai rakodással számol.
+- A becslő viselkedése nem változott (odaéréskor rakodik); csak a megjelenítés lett egyértelmű.
+- Teszt: teljes sor 0 hiba, typecheck + eslint tiszta, helyi előnézetben megnézve.
+
 ## 2026-12-03 (4) — Ma + hét: az alsó „Ajánlatok · Rés” panel lekerült (Zoltán kérése; ág: `claude/fuvarozas-egy-lap`, NINCS élesítve)
 - Törölve: `components/fuvarozas2/ma-het-panel.tsx`, `AjanlatokTab`, `ResTab`, a lap `?res=` paramétere. Az ajánlatok az „Ajánlat” allapon (`/fuvarozas2/timocom`) vannak.
 - A rés-kártya és az oszlop alján a „Szabad … · ajánlat” link az Ajánlat lapra visz a kocsival (`?kocsi=<kód>` → a kocsi keresési irányai).
