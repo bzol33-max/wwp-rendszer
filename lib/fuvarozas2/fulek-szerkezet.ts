@@ -19,6 +19,8 @@
 export type Alful = { href: string; label: string; csakFuvarozas?: boolean };
 export type Fofül = { kulcs: string; label: string; alfulek: Alful[] };
 
+// 2026-12-03 (Zoltán): öt főfül ebben a sorrendben — Kocsik · Megbízások · Térkép · Ajánlat · Pénz.
+// Az Ajánlat a Kocsik alfüléből saját főfül lett; a hrefek és a `csakFuvarozas` jelölések nem változtak.
 export const FOFULEK: Fofül[] = [
   // 2026-10-12 (a tulajdonos: „régi és új lapok közt kell keresgetni”): minden
   // funkció pontosan EGY helyen. A régi címek átirányítással élnek tovább
@@ -26,17 +28,19 @@ export const FOFULEK: Fofül[] = [
   {
     kulcs: "kocsik",
     label: "Kocsik",
+    // A Ma és a Hét egy lap (kocsi-oszlopok). A /fuvarozas2/kocsi/[kod] lap és a
+    // /fuvarozas2/tervezes (Bejövő megbízások döntése, fül nélkül) is ehhez a
+    // főfülhöz tartozik (aktivFofulKulcs). Az elszámolás hatókör is látja, de
+    // csak a mai részeket (lásd az oldalt).
+    alfulek: [{ href: "/fuvarozas2", label: "Ma + hét" }],
+  },
+  {
+    kulcs: "megbizasok",
+    label: "Megbízások",
     alfulek: [
-      // 2026-10-29 (redesign 5, U2c): a Ma és a Hét egy lap — kocsi-oszlopok a mai
-      // blokkal és a napokkal, jobbra a döntések. A /fuvarozas2/kocsi/[kod] lap is
-      // ehhez a főfülhöz tartozik (aktiv="/fuvarozas2"). Az elszámolás hatókör
-      // (fuvarozás-jog nélkül) is látja, de csak a mai részeket (lásd az oldalt).
-      // A /fuvarozas2/tervezes már csak a Bejövő megbízások döntése — nincs fül,
-      // az új lapról nyílik (aktivFofulKulcs a Kocsik alá sorolja).
-      { href: "/fuvarozas2", label: "Ma + hét" },
-      // Ajánlat: Timocom → WWP (a böngésző „→ WWP” gombja ide küld) + kézi kalkulátor.
-      // A cím szándékosan /timocom marad.
-      { href: "/fuvarozas2/timocom", label: "Ajánlat", csakFuvarozas: true },
+      { href: "/fuvarozas2/megbizasok", label: "Lista" },
+      { href: "/fuvarozas2/levelek", label: "Levelek" },
+      { href: "/fuvarozas2/partnerek", label: "Partnerek" },
     ],
   },
   {
@@ -48,13 +52,11 @@ export const FOFULEK: Fofül[] = [
     alfulek: [{ href: "/utvonaltervezo.html", label: "Útvonaltervező", csakFuvarozas: true }],
   },
   {
-    kulcs: "megbizasok",
-    label: "Megbízások",
-    alfulek: [
-      { href: "/fuvarozas2/megbizasok", label: "Lista" },
-      { href: "/fuvarozas2/levelek", label: "Levelek" },
-      { href: "/fuvarozas2/partnerek", label: "Partnerek" },
-    ],
+    // Ajánlat: Timocom → WWP (a böngésző „→ WWP” gombja ide küld) + kézi kalkulátor
+    // + a kiürülő kocsik keresési irányai. A cím szándékosan /timocom marad.
+    kulcs: "ajanlat",
+    label: "Ajánlat",
+    alfulek: [{ href: "/fuvarozas2/timocom", label: "Ajánlat", csakFuvarozas: true }],
   },
   {
     kulcs: "penz",

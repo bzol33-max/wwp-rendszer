@@ -193,7 +193,7 @@ function MaMegallok({ sorok, jegyek, eredmeny, ma }: { sorok: TukorSor[]; jegyek
         if (lezartCsoport(cs)) {
           const o = lezartOsszegzes(cs);
           return (
-            <details key={`f${f.fuvarId}`} className="text-[13px] opacity-65 open:opacity-100">
+            <details key={`f${f.fuvarId}`} className="text-[13px] opacity-90 open:opacity-100">
               <summary className="flex cursor-pointer list-none items-baseline gap-1.5 [&::-webkit-details-marker]:hidden">
                 <span className="text-[var(--f2-mint)]" aria-hidden>✓</span>
                 <span className={cn("text-xs font-bold tracking-wide", MEDDO)}>{f.jelleg === "sajat" ? "SAJÁT" : "BÉR"}</span>
@@ -449,7 +449,7 @@ function HetSor({ s }: { s: KihasznaltsagSor | null | undefined }) {
 }
 
 /** A 4 kocsi-oszlop színei sorrendben: arany · petrol · indigó · bordó (Zoltán választása, 2026-12-03). `c` = erős, `l` = világos. */
-const OSZLOP_SZIN = [{ c: "#c9a227", l: "#f0cf5a" }, { c: "#0e6b74", l: "#3fb3bd" }, { c: "#3b3f9e", l: "#8a8eea" }, { c: "#8a1c2b", l: "#e0637a" }];
+const OSZLOP_SZIN = [{ c: "#c9a227", l: "#f0cf5a" }, { c: "#0e6b74", l: "#3fb3bd" }, { c: "#3b3f9e", l: "#a9acf7" }, { c: "#8a1c2b", l: "#f08a9c" }];
 
 export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam = 0 }: {
   k: MaKocsi;
@@ -478,7 +478,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
   // „Végez várhatóan”: a mai nap zárása a becslő motorból (előreállás / hazaérkezés / napi pihenő).
   const maMerleg = kocsi?.utemterv?.napok.find((x) => x.nap === adat.ma) ?? null;
   // A becslés azzal számol, hogy a kocsi a későbbi napra szóló megállónál is rakodhat, amint odaér — ez nem biztos.
-  const maKoraiRakodas = (kocsi?.utemterv?.fuvarok ?? []).some((f) => f.megallok.some((m) => m.nap != null && m.erkezes.slice(0, 10) === adat.ma && m.nap > adat.ma));
+  const maKoraiRakodas = (kocsi?.utemterv?.fuvarok ?? []).some((f) => f.megallok.some((m) => m.nap != null && m.kezdes.slice(0, 10) === adat.ma && m.nap > adat.ma));
 
   const szin = OSZLOP_SZIN[sorszam % OSZLOP_SZIN.length];
   const nemDolgozik = !!k.helykitolto || !!k.varakozo;
@@ -486,8 +486,8 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
   const allapotSzoveg = nemDolgozik ? (k.helykitolto ?? "még nem dolgozik")
     : pirula ? `${pirula.szoveg}${pirula.felkialto ? " !" : ""}${k.sebesseg && k.sebesseg > 0 ? ` · ${Math.round(k.sebesseg)} km/h` : ""}` : "—";
   const helySzoveg = [k.allapot?.hely, k.napiKm != null ? `${k.napiKm.toLocaleString("hu-HU")} km ma` : null].filter(Boolean).join(" · ");
-  const vegezSzoveg = maMerleg?.vegez ? `${hhmm(maMerleg.vegez.ido)} ${maMerleg.vegez.varos}${maKoraiRakodas ? "*" : ""}`
-    : maMerleg?.napiPihenoTol ? `pihenő ${hhmm(maMerleg.napiPihenoTol)}-tól` : "—";
+  const vegezSzoveg = maMerleg?.vegez ? `~${hhmm(maMerleg.vegez.ido)} ${maMerleg.vegez.varos}${maKoraiRakodas ? "*" : ""}`
+    : maMerleg?.napiPihenoTol ? `pihenő ~${hhmm(maMerleg.napiPihenoTol)}` : "—";
   const vegezCim = maMerleg?.vegez
     ? `Becslés: ${vegezHol(maMerleg.vegez)}${maKoraiRakodas ? " — csak akkor, ha a későbbi napra szóló megállónál már ma rakodhat" : ""}`
     : "Becslés a hátralévő megállókból, a vezetési szabályokból és a napzárás szabályából";
@@ -513,33 +513,33 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
       {/* Fejléc (3 + 8 terv): színes tömb a rendszámmal, sötét üveg az állapottal, a határon a vezetési idő órája. Mind a 4 kocsinál ugyanaz. */}
       <header className="relative z-[1] shrink-0 border-b-4 border-[var(--kl)] text-white shadow-[0_10px_20px_rgba(10,20,35,.35)]">
         <div className="relative flex">
-          <div className="flex min-h-[68px] w-[44%] flex-col justify-center gap-px whitespace-nowrap bg-[linear-gradient(180deg,var(--kl),var(--kc))] py-1.5 pl-2.5 pr-9 shadow-[inset_-8px_0_12px_rgba(0,0,0,.2)]">
+          <div className="flex min-h-[84px] w-[47%] flex-col justify-center gap-0.5 whitespace-nowrap bg-[linear-gradient(180deg,var(--kc),color-mix(in_srgb,var(--kc)_62%,black))] py-2 pl-2.5 pr-[42px] shadow-[inset_-8px_0_12px_rgba(0,0,0,.25)]">
             {k.kod && !nemDolgozik ? (
-              <Link href={kocsiLapHref(k.kod)} className="truncate text-[15px] font-bold [text-shadow:0_1px_2px_rgba(0,0,0,.35)] hover:underline" title={k.cimke}>{k.kod}</Link>
-            ) : <span className="truncate text-[15px] font-bold [text-shadow:0_1px_2px_rgba(0,0,0,.35)]">{k.cimke}</span>}
-            <span className="truncate text-xs">{k.sofor ?? "sofőr: —"}</span>
+              <Link href={kocsiLapHref(k.kod)} className="truncate text-[17px] font-extrabold tracking-tight [text-shadow:0_1px_3px_rgba(0,0,0,.55)] hover:underline" title={k.cimke}>{k.kod}</Link>
+            ) : <span className="truncate text-[17px] font-extrabold tracking-tight [text-shadow:0_1px_3px_rgba(0,0,0,.55)]">{k.cimke}</span>}
+            <span className="truncate text-sm font-semibold [text-shadow:0_1px_2px_rgba(0,0,0,.45)]">{k.sofor ?? "sofőr: —"}</span>
           </div>
-          <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 bg-[linear-gradient(160deg,#1c2c3c,#0d1b24)] py-1.5 pl-10 pr-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.14)]">
-            <b className="truncate text-xs text-[var(--kl)]">{allapotSzoveg}</b>
-            <span className="truncate text-xs opacity-80">{nemDolgozik ? "" : helySzoveg || "—"}</span>
+          <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 bg-[linear-gradient(160deg,#1c2c3c,#0d1b24)] py-2 pl-[42px] pr-2 shadow-[inset_0_1px_0_rgba(255,255,255,.14)]">
+            <b className="line-clamp-2 text-[13px] leading-tight text-[var(--kl)]">{allapotSzoveg}</b>
+            <span className="line-clamp-2 text-xs font-medium leading-tight text-white">{nemDolgozik ? "" : helySzoveg || "—"}</span>
             {gps && !nemDolgozik ? <span className="truncate text-[11px] text-[#ffd27a]">{gps}</span> : null}
           </div>
           <div
-            className="absolute left-[44%] top-1/2 z-[2] flex size-[66px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-[0_0_0_3px_#0d1b24,0_6px_14px_rgba(0,0,0,.45)]"
+            className="absolute left-[47%] top-1/2 z-[2] flex size-[76px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-[0_0_0_3px_#0d1b24,0_6px_14px_rgba(0,0,0,.45)]"
             style={{ background: `conic-gradient(${keves ? "#ff6b5e" : "var(--kl)"} 0 ${csik ?? 0}%, #4a5566 ${csik ?? 0}% 100%)`, boxShadow: csik != null ? `0 0 0 3px #0d1b24, 0 0 16px ${keves ? "#ff6b5e" : szin.l}, 0 6px 14px rgba(0,0,0,.45)` : undefined }}
             role="meter" aria-label="Napi vezetési idő hátra" aria-valuemin={0} aria-valuemax={100} aria-valuenow={csik ?? 0}
             title={[k.vezetesForras === "tacho" ? "Tachográf-adat (Ecofleet)" : k.vezetesSor ? `GPS-becslés: ${k.vezetesSor}` : null, k.hetiSor, k.tacho?.reszletek].filter(Boolean).join("\n") || undefined}
           >
-            <div className="flex size-[50px] flex-col items-center justify-center rounded-full bg-white shadow-[inset_0_2px_6px_rgba(20,30,50,.3)]">
-              <b className={cn("text-[15px] leading-none tabular-nums", keves ? "text-[var(--f2-red)]" : "text-foreground")}>{k.tachoNapiHatraPerc != null ? oraPerc(k.tachoNapiHatraPerc) : "—"}</b>
-              <span className="text-[8px] text-[#5b6472]">vezethet</span>
+            <div className="flex size-[60px] flex-col items-center justify-center rounded-full bg-white shadow-[inset_0_2px_6px_rgba(20,30,50,.3)]">
+              <b className={cn("text-[19px] font-extrabold leading-none tabular-nums", keves ? "text-[var(--f2-red)]" : "text-foreground")}>{k.tachoNapiHatraPerc != null ? oraPerc(k.tachoNapiHatraPerc) : "—"}</b>
+              <span className="mt-0.5 text-[10px] font-medium text-[#3a4352]">vezethet</span>
             </div>
           </div>
         </div>
-        <div className="flex items-baseline justify-between gap-2 whitespace-nowrap border-t border-white/10 bg-[#0d1b24] px-2.5 pb-[5px] pt-1 text-xs tabular-nums">
-          <span title="GPS: a mai első indulás"><span className="opacity-65">kezdett</span> <b>{k.maKezdett ?? "—"}</b></span>
-          <span className="min-w-0 truncate" title={vegezCim}><span className="opacity-65">végez kb.</span> <b className="text-[var(--kl)]">{vegezSzoveg}</b></span>
-          <span title="A tachográf szerint eddig tart a mai műszak"><span className="opacity-65">legk.</span> <b>{k.tachoMuszakVege ?? "—"}</b></span>
+        <div className="flex items-baseline justify-between gap-2 whitespace-nowrap border-t border-white/15 bg-[#0d1b24] px-2.5 pb-1.5 pt-1 text-xs tabular-nums">
+          <span title="GPS: a mai első indulás"><span className="opacity-80">kezdett</span> <b className="text-sm">{k.maKezdett ?? "—"}</b></span>
+          <span className="min-w-0 truncate" title={vegezCim}><span className="opacity-80">végez</span> <b className="text-sm text-[var(--kl)]">{vegezSzoveg}</b></span>
+          <span title="A tachográf szerint eddig tart a mai műszak"><span className="opacity-80">legk.</span> <b className="text-sm">{k.tachoMuszakVege ?? "—"}</b></span>
         </div>
       </header>
 

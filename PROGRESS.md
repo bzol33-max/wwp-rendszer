@@ -1,5 +1,12 @@
 # PROGRESS
 
+## 2026-12-03 (7) — Fuvarozás menü sorrendje + olvashatóbb kocsi-fejléc (ág: `claude/menu-es-fejlec`)
+- **Menü** (`lib/fuvarozas2/fulek-szerkezet.ts`): öt főfül — Kocsik · Megbízások · Térkép · Ajánlat · Pénz. Az Ajánlat a Kocsik alfüléből saját főfül lett (href változatlan: `/fuvarozas2/timocom`). `teszt-2kor-navigacio` frissítve (28 ok).
+- **Kocsi-fejléc**: nagyobb és kontrasztosabb — a rendszám 17 px extra vastag, sötétebb színes tömbön (a világos arany háttéren a fehér szöveg beolvadt); sofőr 14 px; az óra 76 px, a szám 19 px; az állapot és a hely két sorba törhet; alsó sor értékei 14 px. Indigó és bordó világos árnyalata világosabb.
+- A lezárt mai fuvar sora nem halvány többé (65 % → 90 %).
+- Javítva a hibás csillag: a „végez” mögött csak akkor áll *, ha a becslés tényleg korai rakodással számol (nem előreállásnál).
+- Teszt: teljes sor 0 hiba, typecheck + eslint tiszta, helyi előnézet 1440×900.
+
 ## 2026-12-03 (6) — Ma + hét: egy képernyő, 4 egyforma oszlop, új kocsi-fejléc (E/I terv, Zoltán jóváhagyta; ág: `claude/egy-kepernyo`, NINCS élesítve)
 - **Felső rész egy sorban** (`fulek.tsx` új `tomor` módja + `app/fuvarozas2/page.tsx`): cím, főfülek, „Ajánlat”, a „Rám vár”, az idő, lapozó, „+ Bejegyzés”, **„+ Saját fuvar”** (a Megbízások lap meglévő űrlapjára visz: `?uj=1`). Az „Iroda” sor megszűnt (`IrodaSor` törölve).
 - **„Rám vár” fajtánként csoportosítva** (`RamVar`, új `components/fuvarozas2/lenyilo.tsx`): csoportonként egy lenyíló gomb a darabszámmal (Számlázandó, Bejövő megbízás, Kocsira vár, Élő eltérés, …), piros keret, ha sürgős tétel van benne; „láttam N” külön lenyíló a visszavonáshoz. Csukva nem foglal helyet.

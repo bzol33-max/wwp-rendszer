@@ -43,9 +43,6 @@ export async function Fuvarozas2Fulek({ aktiv, cim, cimNagy = false, tomor = fal
               </Elem>
             );
           })}
-          {alfulek.filter((a) => a.href !== aktiv).map((a) => (
-            <Link key={a.href} href={a.href} className={cn(ful, "text-muted-foreground hover:bg-muted hover:text-foreground")}>{a.label}</Link>
-          ))}
         </nav>
         {kozep ? <div className="ml-2 min-w-0">{kozep}</div> : null}
         <div className="ml-auto flex items-center gap-1.5">

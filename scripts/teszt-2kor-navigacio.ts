@@ -14,15 +14,14 @@ function eq(nev: string, kapott: unknown, vart: unknown) {
 const fofulek: Fofül[] = FOFULEK;
 const osszesAlful: Alful[] = fofulek.flatMap((f) => f.alfulek);
 
-// Négy főfül, ebben a sorrendben (2026-11-18: Térkép a Kocsik és a Megbízások között). (A ⚙ Rendszer külön ikon, nem a FOFULEK eleme — feltevés, mint eddig.)
-eq("főfül-kulcsok sorrendben", fofulek.map((f) => f.kulcs), ["kocsik", "terkep", "megbizasok", "penz"]);
-eq("főfül-címkék", fofulek.map((f) => f.label), ["Kocsik", "Térkép", "Megbízások", "Pénz"]);
+// Öt főfül, ebben a sorrendben (2026-12-03, Zoltán: Kocsik · Megbízások · Térkép · Ajánlat · Pénz). (A ⚙ Rendszer külön ikon, nem a FOFULEK eleme — feltevés, mint eddig.)
+eq("főfül-kulcsok sorrendben", fofulek.map((f) => f.kulcs), ["kocsik", "megbizasok", "terkep", "ajanlat", "penz"]);
+eq("főfül-címkék", fofulek.map((f) => f.label), ["Kocsik", "Megbízások", "Térkép", "Ajánlat", "Pénz"]);
 eq("Térkép alfüle", (fofulek.find((f) => f.kulcs === "terkep")?.alfulek ?? []).map((a) => [a.href, a.label, a.csakFuvarozas === true]), [["/utvonaltervezo.html", "Útvonaltervező", true]]);
 
 const alfulek = (kulcs: string) => (fofulek.find((f) => f.kulcs === kulcs)?.alfulek ?? []).map((a) => [a.href, a.label]);
-eq("Kocsik alfülei", alfulek("kocsik"), [
-  ["/fuvarozas2", "Ma + hét"], ["/fuvarozas2/timocom", "Ajánlat"],
-]);
+eq("Kocsik alfülei", alfulek("kocsik"), [["/fuvarozas2", "Ma + hét"]]);
+eq("Ajánlat alfüle", alfulek("ajanlat"), [["/fuvarozas2/timocom", "Ajánlat"]]);
 eq("Megbízások alfülei változatlanok", alfulek("megbizasok"), [
   ["/fuvarozas2/megbizasok", "Lista"], ["/fuvarozas2/levelek", "Levelek"], ["/fuvarozas2/partnerek", "Partnerek"],
 ]);
@@ -48,10 +47,10 @@ eq("a kocsi lapja a Kocsik főfül alá tartozik", aktivFofulKulcs(fofulek, "/fu
 // csakFuvarozas pontosan az Ajánlat, Útvonaltervező, Áttekintés, Kimutatás alfüleken.
 eq("csakFuvarozas pontosan a 4 alfülön",
   osszesAlful.filter((a) => a.csakFuvarozas === true).map((a) => a.label),
-  ["Ajánlat", "Útvonaltervező", "Áttekintés", "Kimutatás"]);
+  ["Útvonaltervező", "Ajánlat", "Áttekintés", "Kimutatás"]);
 eq("csakFuvarozas hrefjei",
   osszesAlful.filter((a) => a.csakFuvarozas === true).map((a) => a.href),
-  ["/fuvarozas2/timocom", "/utvonaltervezo.html", "/fuvarozas2/eredmeny", "/fuvarozas2/kimutatas"]);
+  ["/utvonaltervezo.html", "/fuvarozas2/timocom", "/fuvarozas2/eredmeny", "/fuvarozas2/kimutatas"]);
 // A többi (Ma + hét, Lista, Levelek, Partnerek, Költségek) mindenki számára látható: a jelölés hiányzik vagy false.
 eq("a többi alfül nem csakFuvarozas",
   osszesAlful.filter((a) => !a.csakFuvarozas).map((a) => a.label),
