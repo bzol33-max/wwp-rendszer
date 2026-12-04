@@ -4377,5 +4377,5 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 ## 2026-12-04 — Készlet havi fül: „Kifizetések” csempe (30 nap)
 - Kifizetés után nem lehetett visszakeresni, kinek mit fizettünk ki (a tételen az eladó neve nem látszott).
 - `lib/keszlet/actions.ts` `getKifizetesek30Nap()` (csak olvas): `paid_at` alapján, eladó + kifizetés szerint csoportosítva, tételekkel.
-- `components/keszlet/kifizetesek-csempe.tsx`: lista a „Kifizetésre váró tételek” alatt, soronként kis gomb → tételes ablak + Másolás (szöveges elszámolás). A havi fül minden újratöltésekor frissül.
+- `components/keszlet/kifizetesek-csempe.tsx` (`KifizetesekGomb`): kis „Kifizetések” gomb a „Kifizetésre váró tételek” fejlécében → felugró 30 napos lista, soronként kis gomb → tételes ablak + Másolás. (Zoltán: ne legyen állandó lista a lapon.)
 - Csak asztali nézet; adatmodell nem változott. Ellenőrzés: tsc, eslint.
