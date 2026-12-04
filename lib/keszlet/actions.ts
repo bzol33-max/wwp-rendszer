@@ -1899,3 +1899,69 @@ export async function getArchivumEvKimutatas(year: number): Promise<ArchivumEvKi
     })),
   };
 }
+
+// Kifizetések az utolsó 30 napból (Készlet → havi fül, „Kifizetések” csempe).
+// Egy kifizetés = egy payPendingSeller hívás: ugyanaz az eladó és ugyanaz a
+// paid_at (a tranzakció egyetlen now()-ja). Csak olvas.
+export type KifizetesTetel = {
+  id: string;
+  leadva: string;
+  type: string;
+  qty: number;
+  unit_price: number;
+  total: number;
+};
+export type Kifizetes = {
+  key: string;
+  seller: string;
+  paidAt: string;
+  qty: number;
+  total: number;
+  tetelek: KifizetesTetel[];
+};
+
+export async function getKifizetesek30Nap(): Promise<Kifizetes[]> {
+  await requireViewPermission("keszlet");
+  const rows = await query<{
+    id: string;
+    seller: string;
+    paid_key: string;
+    paid_label: string;
+    leadva: string;
+    type: string;
+    qty: number;
+    unit_price: number;
+    total: number;
+  }>(
+    `select p.id::text, p.seller,
+       to_char(p.paid_at, 'YYYY-MM-DD"T"HH24:MI:SS.US') as paid_key,
+       to_char(p.paid_at at time zone 'Europe/Budapest', 'YYYY.MM.DD. HH24:MI') as paid_label,
+       to_char(p.created_at at time zone 'Europe/Budapest', 'YYYY.MM.DD.') as leadva,
+       t.name as type, p.qty, p.unit_price, p.total
+     from nyiregyhaza_purchases p
+     join pallet_types t on t.id = p.type_id
+     where p.paid_at is not null
+       and p.paid_at >= now() - interval '30 days'
+     order by p.paid_at desc, p.created_at, t.sort_order, t.id`
+  );
+  const byKey = new Map<string, Kifizetes>();
+  for (const r of rows) {
+    const key = `${r.seller}|${r.paid_key}`;
+    let k = byKey.get(key);
+    if (!k) {
+      k = { key, seller: r.seller, paidAt: r.paid_label, qty: 0, total: 0, tetelek: [] };
+      byKey.set(key, k);
+    }
+    k.qty += Number(r.qty);
+    k.total += Number(r.total);
+    k.tetelek.push({
+      id: r.id,
+      leadva: r.leadva,
+      type: r.type,
+      qty: Number(r.qty),
+      unit_price: Number(r.unit_price),
+      total: Number(r.total),
+    });
+  }
+  return [...byKey.values()];
+}

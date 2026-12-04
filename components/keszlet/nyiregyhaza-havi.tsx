@@ -48,6 +48,7 @@ import {
 import { kbNav } from "@/lib/keszlet/kbnav";
 import { useCanEdit } from "@/components/auth/edit-permission-context";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { KifizetesekCsempe } from "@/components/keszlet/kifizetesek-csempe";
 
 function todayLabel() {
   const raw = new Date().toLocaleDateString("hu-HU", {
@@ -151,9 +152,11 @@ export function NyiregyhazaHaviTab() {
   const [pendingEditDate, setPendingEditDate] = useState("");
   const { datePart, weekdayPart } = todayLabel();
   const asztali = useAsztali();
+  const [loadTick, setLoadTick] = useState(0);
 
   const load = useCallback(async () => {
     const snap = await getHaviSnapshot();
+    setLoadTick((t) => t + 1);
     setPurchases(snap.purchases);
     setTodayKey(snap.todayKey);
     setKassza(snap.kassza);
@@ -1044,6 +1047,8 @@ export function NyiregyhazaHaviTab() {
                   csak a „Kifizetés” gombra kattintva, a tényleges kifizetéskor csökken.
                 </p>
               </Card>
+
+              <KifizetesekCsempe reloadToken={loadTick} />
 
               <Card className="shrink-0">
                 <CardContent className="space-y-2">
