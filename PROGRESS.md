@@ -4419,3 +4419,4 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - Megjelenítés: ha a felrakás napja nincs a lapon, a fuvar doboza az első látható napjára kerül.
 - Ág: `claude/elore-rakodas`. tsc + eslint tiszta; utemterv 86, előre-rakodás 8, tervezes-het 94.
 - Nem ellenőrizhető helyben: az Ecofleet trip-előzmény valódi adatai (nincs kulcs) — élesben kell megnézni.
+- (3b) Élesben a #466-ra a „Felrakta?” nem jött fel: a szállítólevél-jel a `kelt` napot nézte, ami jó eséllyel maga a szállítás napja. Javítás: az számít, mikor készült el (a `kelt` és a behúzás napja közül a korábbi). A GPS-jel sem adott találatot — az okát éles napló nélkül nem tudtuk megállapítani (ág: `claude/elore-rakodas-szl`).

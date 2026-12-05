@@ -37,7 +37,7 @@ const oraHu = (d: Date) => new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/
 /**
  * Előre rakodás gyanúi a „Rám vár” sorhoz: kocsira adott, nyitott fuvar, amelynek első felrakója későbbi
  * napra szól és nincs lejelentve, de (a) a kocsi az elmúlt napokban rakodásnyi ideig állt a felrakónál,
- * vagy (b) saját fuvarnál a párosított szállítólevél a terv napja előtt kelt. Hibánál üres lista.
+ * vagy (b) saját fuvarnál a párosított szállítólevél a terv napja előtt elkészült (kelt vagy a behúzás napja, amelyik korábbi). Hibánál üres lista.
  */
 export async function getEloreRakodasGyanuk(ma: string): Promise<EloreRakodas[]> {
   try {
@@ -47,16 +47,20 @@ export async function getEloreRakodasGyanuk(ma: string): Promise<EloreRakodas[]>
     }>(
       `select m.id::text, a.name as sofor, j.ecofleet_object_id as obj, coalesce(p.nev, m.megrendelo) as partner,
               f.cim_nyers as fel, l.cim_nyers as le, f.lat, f.lon, to_char(f.tervezett_nap, 'YYYY-MM-DD') as terv,
-              s.bizonylatszam as szl, to_char(s.kelt, 'YYYY-MM-DD') as szl_kelt
+              s.bizonylatszam as szl, to_char(s.mikor, 'YYYY-MM-DD') as szl_kelt
          from fuvar_megbizasok m
          join fuvar_jarmuvek j on j.id = m.jarmu_id
          left join alkalmazottak a on a.id = j.sofor_id
          left join fuvar_partnerek p on p.id = m.partner_id
          join lateral (select g.* from fuvar_megallok g where g.megbizas_id = m.id and g.tipus = 'felrako' order by g.sorszam limit 1) f on true
          left join lateral (select g.cim_nyers from fuvar_megallok g where g.megbizas_id = m.id and g.tipus = 'lerako' order by g.sorszam desc limit 1) l on true
-         left join lateral (select x.bizonylatszam, x.kelt from szallitolevel_import x
-                             where x.megbizas_id = m.id and x.parositas_allapot = 'parositva' and x.kelt::date < f.tervezett_nap
-                             order by x.kelt desc limit 1) s on true
+         -- A szállítólevél „kelt” napja sokszor maga a szállítás napja (élesben a #466-nál így nem jelzett):
+         -- az számít, MIKOR készült el — a behúzás napja (importalva_at) vagy a kelt, amelyik korábbi.
+         left join lateral (select x.bizonylatszam, least(x.kelt::date, (x.importalva_at at time zone 'Europe/Budapest')::date) as mikor
+                              from szallitolevel_import x
+                             where x.megbizas_id = m.id and x.parositas_allapot = 'parositva'
+                               and least(x.kelt::date, (x.importalva_at at time zone 'Europe/Budapest')::date) < f.tervezett_nap
+                             order by x.importalva_at desc limit 1) s on true
         where m.torolt_at is null and m.allapot in ('tervezett', 'folyamatban')
           and f.sofor_kesz_at is null and f.gps_erkezes is null and f.gps_tavozas is null
           and f.tervezett_nap > $1::date and f.tervezett_nap <= $1::date + 10
