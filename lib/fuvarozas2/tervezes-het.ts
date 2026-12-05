@@ -277,6 +277,7 @@ export async function getTervezesHet(resKulcs?: string, het?: string): Promise<T
   // A kocsik mostani GPS-helye (csak a mai nézetben). Mozgó kocsinál friss jel kell (≤ 3 óra); az ÁLLÓ kocsi
   // (gyújtás le, nem küld jelet) utolsó helye 4 napig érvényes — hétvégén így is tudjuk, hol parkol (2026-12-05).
   const mostHelyek = new Map<string, { pont: Pont; varos: string }>();
+  const mozgok = new Set<string>();
   if (kezdet === alapKezdet) {
     try {
       const objok = await query<{ kod: string; obj: string | null }>(`select kod, ecofleet_object_id as obj from fuvar_jarmuvek where aktiv`);
@@ -286,6 +287,7 @@ export async function getTervezesHet(resKulcs?: string, het?: string): Promise<T
         const d = p ? parseEcofleetTimestamp(p.timestamp) : null;
         const kor = d ? Date.now() - d.getTime() : Infinity;
         const all = p ? !(Number(p.speed) > 0) : false;
+        if (p && !all && kor <= 3 * 3600_000) mozgok.add(o.kod);
         if (p && d && kor <= (all ? 96 : 3) * 3600_000 && Number.isFinite(p.latitude) && Number.isFinite(p.longitude)) {
           const itt = { lat: p.latitude, lon: p.longitude };
           // A telephelyen álló kocsi a telephelyről indul (ugyanaz a pont és név, mint a „haza” szakaszoknál).
@@ -311,7 +313,7 @@ export async function getTervezesHet(resKulcs?: string, het?: string): Promise<T
     );
     resek.push(...r.resek);
     utemBemenet.push({
-      kod: j.kod, elozoVeg, most: mostHelyek.get(j.kod) ?? null,
+      kod: j.kod, elozoVeg, most: mostHelyek.get(j.kod) ?? null, mozog: mozgok.has(j.kod),
       fuvarok: sajat.map((s) => ({ ...hetiFuvar(s), jelleg: s.jelleg, fuvardij: s.fuvardij, penznem: s.penznem, felrako: s.felrako, lerako: s.lerako })),
     });
     const tk = tachoKijelzes(tachok.get(j.kod)?.tacho, tachoMost);

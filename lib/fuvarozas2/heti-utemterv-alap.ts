@@ -47,6 +47,12 @@ export type UtemFuvar = {
    * indul, és az első hátralévő megálló lerakó. Ekkor a km rakott (rakottKm, ftKm, bér-szétosztás).
    */
   raallasRakott?: boolean;
+  /**
+   * A kocsi rakottan ÁLL: korábbi napon rakodott (előre rakodás), most nem megy, és a lerakó későbbi napra
+   * szól. Ekkor nem indul azonnal — a lerakó napjának reggelén megy (2026-12-05: Gergő pénteken megrakodott
+   * a hétfői fuvarra; lejelentés után a becslés „szombat este odaér”-t írt volna).
+   */
+  rakottanAll?: boolean;
   /** Üres hazaút az utolsó megállótól a telephelyig — ha utána a kocsi hazamegy (lásd „Napzárás”). */
   haza?: { perc: number; km: number; becsles: boolean };
   /** Ráállás a telephelyről az első megállóig — ha a kocsi előtte hazament. */
@@ -272,7 +278,7 @@ export function utemterv(fuvarok: UtemFuvar[], kezdes: UtemKezdes, p: UtemParam,
         // A már felrakott, úton lévő kocsi (a lánc első fuvarja, rakott ráállással) NEM vár a megálló napjáig:
         // ha a lerakó csak másnapra szól, akkor is azt kell látni, mikor ér oda (2026-12-03: Micó 17:24-kor
         // Debrecennél járt, a becslés mégis „holnap 06:24”-et írt, mert reggel 6-tól számolta az utat).
-        const uton = fi === 0 && !!f.raallasRakott;
+        const uton = fi === 0 && !!f.raallasRakott && !f.rakottanAll;
         const indulas = foglaltUtan(eloreAll || uton ? t : Math.max(t, valos(`${m.nap}T${p.napKezdes}`)));
         allas(indulas - t);
         t = indulas;

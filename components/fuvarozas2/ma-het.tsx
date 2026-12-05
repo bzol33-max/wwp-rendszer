@@ -369,7 +369,7 @@ function NapSzakasz({ nap, ig, jobb }: { nap: string; ig?: string; jobb?: string
 }
 
 /** Egy nem mai nap: tömör kártyák, rés, szabad / távollét — a getTervezesHet cellájából. */
-function NapTartalom({ kocsi, c, szerk, jegyek }: { kocsi: HetKocsi; c: NapCella; szerk: boolean; jegyek?: JegyTerkep }) {
+function NapTartalom({ kocsi, c, szerk, jegyek, lathato, maMutatja }: { kocsi: HetKocsi; c: NapCella; szerk: boolean; jegyek?: JegyTerkep; /** A lapon megjelenő (nem mai) napok. */ lathato?: Set<string>; /** A mai blokkban már dobozt kapott fuvarok. */ maMutatja?: Set<string> }) {
   const ut = kocsi.utemterv ?? null;
   const eredmeny = new Map((ut?.fuvarok ?? []).map((e) => [e.id, e]));
   const m = ut?.napok.find((x) => x.nap === c.nap);
@@ -377,7 +377,12 @@ function NapTartalom({ kocsi, c, szerk, jegyek }: { kocsi: HetKocsi; c: NapCella
   const tav = kocsi.tavollet?.[c.nap] ?? null;
   // A fuvar szerepe a sorban: az első cella, ahol megjelenik = felrakó nap, az utolsó = lerakó nap.
   const elso = new Map<string, string>(), utolso = new Map<string, string>();
-  for (const x of kocsi.cellak) for (const f of x.fuvarok) { if (!elso.has(f.id)) elso.set(f.id, x.nap); utolso.set(f.id, x.nap); }
+  // Az „első” a LÁTHATÓ napok közül az első: ha a felrakás napja nincs a lapon (pl. pénteken előre rakodott,
+  // szombaton nézzük), a doboz az első látható napjára kerül — különben a fuvarnak sehol nem lenne doboza (2026-12-05).
+  for (const x of kocsi.cellak) for (const f of x.fuvarok) {
+    if (!elso.has(f.id) && (!lathato || lathato.has(x.nap)) && !maMutatja?.has(f.id)) elso.set(f.id, x.nap);
+    utolso.set(f.id, x.nap);
+  }
   const szerep = (id: string): "teljes" | "utolso" | "kozep" => (elso.get(id) === c.nap ? "teljes" : utolso.get(id) === c.nap ? "utolso" : "kozep");
   return (
     <div className="flex flex-col gap-1.5">
@@ -502,6 +507,11 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
     const m = kocsi?.utemterv?.napok.find((x) => x.nap === nap);
     return !!c && !c.fuvarok.length && !c.resek.length && !(kocsi?.bejegyzesek?.[nap]?.length) && !kocsi?.tavollet?.[nap] && !(m && (m.vegez || m.vezetesPerc > 0 || m.napiPihenoTol || m.kamionstop));
   };
+  const lathato = new Set((napok ?? []).filter((n) => n !== adat.ma));
+  // Amit a mai blokk mutat (a mai megállók fuvarjai, vagy megálló nélkül a mai cella fuvarjai).
+  const maMutatja = new Set<string>(k.sorok.length > 0
+    ? k.sorok.flatMap((r) => ("fuvarId" in r && r.fuvarId != null ? [String(r.fuvarId)] : []))
+    : (kocsi?.cellak.find((x) => x.nap === adat.ma)?.fuvarok ?? []).map((f) => f.id));
   const csoportok: { tol: string; ig: string; ures: boolean }[] = [];
   for (const nap of (napok ?? []).filter((n) => n !== adat.ma)) {
     const u = uresNap(nap);
@@ -572,7 +582,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
                 return (
                   <div key={g.tol} className={cn("flex flex-col gap-1.5", g.ig < adat.ma && "opacity-55")}>
                     <NapSzakasz nap={g.tol} ig={g.ig} jobb={g.ures ? (g.tol === g.ig && nemMunkanap(g.tol) ? "pihenőnap" : "szabad") : undefined} />
-                    {!g.ures && c && kocsi ? <NapTartalom kocsi={kocsi} c={c} szerk={szerk} jegyek={jegyek} /> : null}
+                    {!g.ures && c && kocsi ? <NapTartalom kocsi={kocsi} c={c} szerk={szerk} jegyek={jegyek} lathato={lathato} maMutatja={maMutatja} /> : null}
                   </div>
                 );
               })

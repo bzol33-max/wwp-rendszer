@@ -15,7 +15,7 @@ import type { PartnerAdatJavaslat } from "@/lib/fuvarozas2/partnerek";
 import { AdatJavaslatSor, PostacimBevitel } from "@/components/fuvarozas2/partner-adat-javaslat";
 import { ALLAPOT_CIMKE, LepesBadge, JellegBadge, formatFt, formatIdo, formatNap } from "@/components/fuvarozas2/kozos";
 import { SAJAT_FUVAR_KM_DIJ_FT } from "@/lib/fuvarozas2/kalkulator-alap";
-import { visszavonMegalloKesz } from "@/lib/fuvarozas/sofor";
+import { irodaiMegalloKesz, visszavonMegalloKesz } from "@/lib/fuvarozas/sofor";
 import { SzamlazasiSegedGomb } from "@/components/fuvarozas2/szamlazasi-seged";
 import { PapirGomb } from "@/components/fuvarozas2/papir-gomb";
 import { PAPIR_HIANY_SZOVEG, PAPIR_NINCS_NYUGTAZVA } from "@/lib/megbizasok/papir-alap";
@@ -70,6 +70,22 @@ export function MegbizasReszlet({
   // Téves sofőri (vagy GPS lapos) „Kész” visszavonása a megálló-soron — ha
   // ez zárta le a fuvart, az is visszanyílik (lib/fuvarozas/sofor.ts).
   // A megálló indexe a sorszám szerinti pozíció (003-as trigger leképezése).
+  // Irodai lejelentés: melyik megálló űrlapja van nyitva, és milyen időponttal (helyi idő, „YYYY-MM-DDTHH:MM”).
+  const [lejelent, setLejelent] = useState<{ index: number; mikor: string } | null>(null);
+  const helyiMost = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
+  function keszRogzit(m: Megallo, index: number, mikor: string) {
+    start(async () => {
+      try {
+        const r = await irodaiMegalloKesz(sor.id, index, new Date(mikor).toISOString());
+        toast.success(r.fuvarLezarva ? "Rögzítve — a fuvar teljesítve." : `${m.tipus === "felrako" ? "Felrakás" : "Lerakás"} rögzítve.`);
+        setLejelent(null);
+        router.refresh();
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Nem sikerült rögzíteni.");
+      }
+    });
+  }
+
   async function keszVisszavon(m: Megallo, index: number) {
     if (!(await confirm(`${m.sorszam}. ${m.tipus === "felrako" ? "felrakó" : "lerakó"}: ${m.cim_nyers}\nkész ${formatIdo(m.sofor_kesz_at)} (${m.sofor_kesz_by ?? "sofőr"})\n\nHa ez zárta le a fuvart, a fuvar visszakerül Folyamatban állapotba.`, { title: "Kész jelölés visszavonása?", confirmLabel: "Visszavonom" }))) return;
     start(async () => {
@@ -139,6 +155,21 @@ export function MegbizasReszlet({
                   <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={pending} onClick={() => keszVisszavon(m, i)}>
                     Kész visszavonása
                   </Button>
+                ) : null}
+                {/* Az iroda is lejelentheti (2026-12-05: előre rakodás pénteken a hétfői fuvarra) — nappal és órával. */}
+                {!m.sofor_kesz_at && szerkeszthet && fuvarozasJog && !["ellenorzesre_var", "lezart", "torolt"].includes(sor.allapot) ? (
+                  lejelent?.index === i ? (
+                    <span className="flex w-full flex-wrap items-center justify-end gap-2">
+                      <span className="text-xs text-muted-foreground">Mikor?</span>
+                      <Input type="datetime-local" className="h-8 w-52 text-xs" value={lejelent.mikor} max={helyiMost()} onChange={(e) => setLejelent({ index: i, mikor: e.target.value })} />
+                      <Button size="sm" className="h-8 px-3 text-xs" disabled={pending || !lejelent.mikor} onClick={() => keszRogzit(m, i, lejelent.mikor)}>Rögzítem</Button>
+                      <Button size="sm" variant="ghost" className="h-8 px-2 text-xs" disabled={pending} onClick={() => setLejelent(null)}>Mégse</Button>
+                    </span>
+                  ) : (
+                    <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={pending} onClick={() => setLejelent({ index: i, mikor: helyiMost() })}>
+                      {m.tipus === "felrako" ? "Felrakva…" : "Lerakva…"}
+                    </Button>
+                  )
                 ) : null}
               </div>
             ))}

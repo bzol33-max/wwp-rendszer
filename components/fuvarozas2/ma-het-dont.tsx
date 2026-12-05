@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import type { EloreRakodas } from "@/lib/fuvarozas2/elore-rakodas";
 import type { MaVaszon } from "@/lib/fuvarozas2/ma-vaszon";
 import type { TervezesHet } from "@/lib/fuvarozas2/tervezes-het";
 import type { BejovoSor } from "@/lib/fuvarozas2/tervezo";
@@ -69,7 +70,9 @@ type Varo = { kulcs: string; szin: "red" | "amber"; cimke: string; cim: string; 
  * kocsi oszlopában látszik, ide csak az kerül, amivel tenni kell valamit.
  * A rés nem teendő, hanem lehetőség — az a kocsi napjában látszik, fuvart hozzá az Ajánlat lapon lehet keresni.
  */
-export function RamVar({ adat, het, bejovo, jegyek, szerk, fuvarozas }: {
+export function RamVar({ adat, het, bejovo, jegyek, szerk, fuvarozas, eloreRakodas = [] }: {
+  /** Későbbre tervezett, de a jelek szerint már megtörtént felrakások (lib/fuvarozas2/elore-rakodas.ts). */
+  eloreRakodas?: EloreRakodas[];
   adat: MaVaszon;
   het: TervezesHet | null;
   bejovo: BejovoSor[];
@@ -84,6 +87,17 @@ export function RamVar({ adat, het, bejovo, jegyek, szerk, fuvarozas }: {
   const importJelzes = new Map(adat.elteresek.filter((e) => e.kulcs.startsWith("ell-")).map((e) => [e.kulcs.slice(4), e]));
   // Kocsik, amelyekre fuvar adható: ami dolgozik (nem helykitöltő, nem várakozó).
   const dolgozo = new Map(adat.kocsik.filter((k) => k.kod && !k.helykitolto && !k.varakozo).map((k) => [k.kod!, k.sofor ?? k.kod!]));
+  // Előre rakodás: csak kérdés — a lejelentés a megbízás lapján, nappal és órával (2026-12-05, Gergő #466).
+  if (fuvarozas) {
+    for (const r of eloreRakodas) {
+      t.push({
+        kulcs: `elore:${r.id}`, szin: "amber", cimke: "Felrakta?",
+        cim: `${r.sofor ? `${r.sofor} · ` : ""}#${r.id} ${r.partner ?? ""}`.trim(), href: `/fuvarozas2/megbizasok/${r.id}`,
+        also: <>{r.utvonal} · a felrakás terv szerint {hoNap(r.tervNap)}, de {r.jelek.join(", és ")}.</>,
+        gombok: <Link href={`/fuvarozas2/megbizasok/${r.id}`} className="rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:opacity-90">Lejelentem</Link>,
+      });
+    }
+  }
   for (const e of [...adat.elteresek, ...adat.nyugtazott]) {
     if (e.kulcs.startsWith("ell-") && bejovoIdk.has(e.kulcs.slice(4))) continue;
     t.push({ kulcs: e.kulcs, szin: e.szin, cimke: "Élő eltérés", cim: e.cim, href: e.href, also: <>{e.badge}{e.sorok[0] ? ` · ${e.sorok[0]}` : ""}</> });

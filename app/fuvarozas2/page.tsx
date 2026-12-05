@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireSession } from "@/lib/auth/dal";
 import { getMaVaszon } from "@/lib/fuvarozas2/ma-vaszon";
+import { getEloreRakodasGyanuk } from "@/lib/fuvarozas2/elore-rakodas";
 import { getKocsiSavok, type KocsiSavElotoltes } from "@/lib/fuvarozas2/kocsi-sav";
 import { getTervezesHet } from "@/lib/fuvarozas2/tervezes-het";
 import { getTervezo, type BejovoSor } from "@/lib/fuvarozas2/tervezo";
@@ -45,6 +46,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
         .catch(() => [])
     : Promise.resolve([]);
   const [adat, het, tervezo, jegyLista] = await Promise.all([getMaVaszon(), hetP, tervezoP, jegyP]);
+  const eloreRakodas = fuvarozas ? await getEloreRakodasGyanuk(adat.ma) : [];
   const jegyek = new Map(jegyLista.map((j) => [String(j.sor.id), j]));
   const bejovo: BejovoSor[] = tervezo?.bejovo ?? [];
 
@@ -76,7 +78,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
           aktiv="/fuvarozas2"
           cim="Fuvarozás"
           tomor
-          kozep={<RamVar adat={adat} het={het} bejovo={bejovo} jegyek={jegyLista} szerk={szerk} fuvarozas={fuvarozas} />}
+          kozep={<RamVar adat={adat} het={het} bejovo={bejovo} jegyek={jegyLista} szerk={szerk} fuvarozas={fuvarozas} eloreRakodas={eloreRakodas} />}
           jobb={<FejlecJobb adat={adat} het={het} szerkeszthet={szerk} />}
         />
         {fuvarozas && !het ? (

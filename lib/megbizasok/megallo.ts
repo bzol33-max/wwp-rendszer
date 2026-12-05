@@ -22,8 +22,9 @@ export async function regiMegalloHivatkozasokTorlese(tx: Querier, fuvarId: strin
 // nézi. A tábla és a megallo_id hivatkozása marad (a trigger és a fenti
 // FK-bontás miatt), csak új sor / új tény nem kerül bele.
 
-export async function megalloKeszTx(tx: Querier, fuvarId: string, index: number, nev: string | null) {
-  await tx(`update fuvar_megallok set sofor_kesz_at = now(), sofor_kesz_by = coalesce($3, sofor_kesz_by) where megbizas_id = $1 and sorszam = $2`, [fuvarId, megalloSorszam(index), nev]);
+/** `mikor`: az iroda utólagos lejelentésénél a tényleges időpont (2026-12-05, előre rakodás); nélküle most. */
+export async function megalloKeszTx(tx: Querier, fuvarId: string, index: number, nev: string | null, mikor: Date | null = null) {
+  await tx(`update fuvar_megallok set sofor_kesz_at = coalesce($4::timestamptz, now()), sofor_kesz_by = coalesce($3, sofor_kesz_by) where megbizas_id = $1 and sorszam = $2`, [fuvarId, megalloSorszam(index), nev, mikor ? mikor.toISOString() : null]);
 }
 
 export async function megalloKeszVisszavonTx(tx: Querier, fuvarId: string, index: number) {

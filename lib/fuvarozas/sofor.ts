@@ -12,8 +12,8 @@
 import { revalidatePath } from "next/cache";
 import sharp from "sharp";
 import { query, withTransaction, type Querier } from "@/lib/db";
-import { megalloKeszTx, megalloKeszVisszavonTx, megerkezettTx, varakozasTx } from "@/lib/megbizasok/megallo";
-import { requireAnyEditPermission, requireSajatVagyModulJog } from "@/lib/auth/require-permission";
+import { megalloIdTx, megalloKeszTx, megalloKeszVisszavonTx, megerkezettTx, varakozasTx } from "@/lib/megbizasok/megallo";
+import { requireAnyEditPermission, requireEditPermission, requireSajatVagyModulJog } from "@/lib/auth/require-permission";
 import { requireSession } from "@/lib/auth/dal";
 import { getIdovonalak } from "@/lib/fuvarozas/actions";
 import { resolveJarmu } from "@/lib/fuvarozas/vehicles";
@@ -88,6 +88,32 @@ export async function markMegalloKesz(fuvarId: string, megalloIndex: number): Pr
 }
 
 /**
+ * Az IRODA jelenti le egy megálló elvégzését, megadott időponttal (2026-12-05: Gergő pénteken
+ * előre megrakodott a hétfői fuvarra, a rendszer mégis hétfőre tervezte a felrakást, mert az
+ * irodából nem lehetett lejelenteni). Csak a teljes Fuvarozás joggal; az időpont nem lehet a
+ * jövőben, és legfeljebb 14 napos. Ugyanazt az utat járja, mint a sofőr „kész” jelölése
+ * (az utolsó megálló a fuvart is lezárja).
+ */
+export async function irodaiMegalloKesz(fuvarId: string, megalloIndex: number, mikorIso: string): Promise<{ fuvarLezarva: boolean }> {
+  await requireEditPermission("fuvarozas");
+  const mikor = new Date(mikorIso);
+  if (Number.isNaN(mikor.getTime())) throw new Error("Hibás időpont.");
+  const most = Date.now();
+  if (mikor.getTime() > most + 5 * 60_000) throw new Error("Az időpont nem lehet a jövőben.");
+  if (mikor.getTime() < most - 14 * 86_400_000) throw new Error("Az időpont legfeljebb 14 napos lehet.");
+  const nev = `${(await requireSession()).name} (iroda)`;
+  const fuvarLezarva = await withTransaction(async (tx) => {
+    const [m] = await tx<{ kesz: Date | null }>(`select sofor_kesz_at as kesz from fuvar_megallok where id = $1`, [await megalloIdTx(tx, fuvarId, megalloIndex)]);
+    if (!m) throw new Error("Nincs ilyen megálló.");
+    if (m.kesz) throw new Error("Ez a megálló már kész.");
+    return megalloKeszLezarasTx(tx, fuvarId, megalloIndex, false, nev, mikor);
+  });
+  megalloKeszUtan(fuvarId, fuvarLezarva, nev);
+  revalidatePath("/fuvarozas2");
+  return { fuvarLezarva };
+}
+
+/**
  * A markMegalloKesz törzse. `valodiUtolso`: a hívó a valódi megálló-sorokból
  * (fuvar_megallok, legnagyobb sorszám) tudja, hogy ez az utolsó megálló — a
  * fuvarlevél-fotó így zár akkor is, ha a 003-as SQL-bontás a szövegestől
@@ -107,8 +133,8 @@ async function megalloKeszLezarassal(fuvarId: string, megalloIndex: number, valo
 }
 
 /** A megalloKeszLezarassal tranzakción belüli része — a fotó-feltöltés a saját tranzakciójában hívja. */
-async function megalloKeszLezarasTx(tx: Querier, fuvarId: string, megalloIndex: number, valodiUtolso: boolean, soforNev: string | null): Promise<boolean> {
-  await megalloKeszTx(tx, fuvarId, megalloIndex, soforNev);
+async function megalloKeszLezarasTx(tx: Querier, fuvarId: string, megalloIndex: number, valodiUtolso: boolean, soforNev: string | null, mikor: Date | null = null): Promise<boolean> {
+  await megalloKeszTx(tx, fuvarId, megalloIndex, soforNev, mikor);
   const [sor] = await tx<{ felrako: string | null; lerako: string; teljesitve: boolean }>(`select felrako, lerako, teljesitve from fuvar_megbizasok where id = $1 and statusz <> 'torolt'`, [fuvarId]);
   let lezarva = false;
   if (sor && !sor.teljesitve) {

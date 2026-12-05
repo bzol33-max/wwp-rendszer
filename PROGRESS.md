@@ -4410,3 +4410,12 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - Javítás: `induloHely` (ablak előtti lerakó), `lancKiindulasok(…, telephely)` és `hetiReszek` (ablakon belüli kész fuvar): ha a következő felrakás több mint egy nappal később van, a kocsi a telephelyről indul. Álló kocsinál az utolsó GPS-hely 96 óráig érvényes; a telephely 3 km-es körében = telephely.
 - Fuvar-kártya: a nap mindig kiírva, ha az idő nem a kártya (felrakás) napjára esik („le kedd 05:23”).
 - Ág: `claude/hetfoi-ures-km`. tsc + eslint tiszta; tervezes-het 94, utemterv 83, kocsi-sáv 113, ma-het-lap 35.
+
+### 2026-12-05 (3) — Előre rakodás: irodai lejelentés, „Felrakta?” kérdés, rakottan álló kocsi
+- Zoltán: „Gergő pénteken megpakolt Nyíregyen” — a #466 (terv: hétfő) felrakójáról a rendszer nem tudott: az irodából nem lehetett lejelenteni, a GPS-figyelő pedig csak a felrakás tervezett napjától néz vissza.
+- Irodai lejelentés: a megbízás lapján megállónként „Felrakva… / Lerakva…” gomb nappal és órával (`irodaiMegalloKesz`, csak teljes Fuvarozás jog; nem jövőbeli, legfeljebb 14 napos; a napló „(iroda)” jelzéssel). Ugyanazt az utat járja, mint a sofőr „kész” jelölése.
+- „Rám vár” → „Felrakta?” (`lib/fuvarozas2/elore-rakodas.ts`): későbbre tervezett, le nem jelentett felrakás, ha (a) a kocsi az elmúlt 3 napban 15 perc–5 óra között állt a felrakó 600 m-es körében (Ecofleet trip-előzmény, 10 percig gyorsítótárazva, 3,5 mp korlát), vagy (b) a párosított szállítólevél a terv napja előtt kelt. Automatikus jelölés NINCS (a felrakó sokszor saját telep).
+- Becslés: `rakottanAll` — korábbi napon felrakott, most álló kocsi a lerakó napjának reggelén indul (nem „azonnal”, mint az úton lévő rakott kocsi).
+- Megjelenítés: ha a felrakás napja nincs a lapon, a fuvar doboza az első látható napjára kerül.
+- Ág: `claude/elore-rakodas`. tsc + eslint tiszta; utemterv 86, előre-rakodás 8, tervezes-het 94.
+- Nem ellenőrizhető helyben: az Ecofleet trip-előzmény valódi adatai (nincs kulcs) — élesben kell megnézni.

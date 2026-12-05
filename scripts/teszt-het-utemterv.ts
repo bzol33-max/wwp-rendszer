@@ -358,6 +358,17 @@ const kisvarda = (id: string, n: string, rakLe = 45): UtemFuvar =>
     const u = utemterv([fr(jel, 300, 250)], K("2026-10-21T08:00"), P, ["2026-10-21"]);
     eq(`10 jelölés nélkül (${jel}) üres`, [fuvT(u, 0).rakottKm, fuvT(u, 0).uresKmElotte, fuvT(u, 0).ftKm, nap(u, "2026-10-21")?.uresKm], [0, 250, null, 250]);
   }
+  // Rakottan ÁLLÓ kocsi (előre rakodás): a lerakó másnapra szól → nem indul azonnal, másnap reggel megy (2026-12-05).
+  {
+    const alap = fr(true, 300, 250);
+    const masnap = { ...alap, megallok: alap.megallok.map((m) => ({ ...m, nap: "2026-10-22" })) };
+    const napok3 = ["2026-10-21", "2026-10-22"];
+    const all = utemterv([{ ...masnap, rakottanAll: true }], K("2026-10-21T08:00"), P, napok3);
+    eq("10 rakottan áll: a lerakó napján indul", megT(all, 0)[0][2], "2026-10-22T11:45");
+    eq("10 rakottan áll: a km továbbra is rakott", [fuvT(all, 0).rakottKm, fuvT(all, 0).uresKmElotte], [250, 0]);
+    const megy = utemterv([masnap], K("2026-10-21T08:00"), P, napok3);
+    eq("10 úton lévő rakott kocsi nem vár a lerakó napjáig", megT(megy, 0)[0][2], "2026-10-21T13:45");
+  }
   // Két napra nyúló rakott ráállás: 600 p / 600 km. 08:00+270 → 12:30, szünet → 13:15, +270 → 17:45 (napi 540) →
   // napi pihenő 660 → csüt 04:45, +60 → 05:45; rakodás → 06:45. Km: 540 / 60; bér 120000 → 108000 / 12000.
   const r2 = utemterv([fr(true, 600, 600)], K("2026-10-21T08:00"), P, ["2026-10-21", "2026-10-22"]);
