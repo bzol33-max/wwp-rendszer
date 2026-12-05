@@ -33,7 +33,7 @@ export type Sin = {
   sofor: string;
   jegyek: Jegy[];
   havi: HaviOsszesites["kocsik"][string] | null;
-  /** Még nem dolgozik (nincs GPS, nincs nyitott és e havi fuvar) — a Kocsik lappal egyezően csak a rendszám látszik, sofőr nélkül. */
+  /** Még nem dolgozik (nincs hozzárendelt sofőr, nincs nyitott és e havi fuvar) — a Kocsik lappal egyezően csak a rendszám látszik, sofőr nélkül. */
   varakozo?: boolean;
 };
 
@@ -166,7 +166,8 @@ export async function getKocsiSinekAdat(nyitott: MunkaasztalSor[], ma: string, k
   const sinek: Sin[] = jarmuvek.filter((j) => j.kod).map((j) => {
     const jegyek = (perKocsi.get(j.kod!) ?? []).sort(rendez);
     const h = havi.kocsik[j.kod!] ?? null;
-    const varakozo = !j.ecofleetObjectId && jegyek.length === 0 && !h;
+    // A sofőr nélküli kocsi (pl. a 3. kocsi januárig) a tartaléklista nevét kapná („Jani”) — helyette a rendszám (Zoltán, 2026-12-03/05).
+    const varakozo = !j.soforAlkalmazottId && jegyek.length === 0 && !h;
     return varakozo
       ? { kod: j.kod!, cimke: j.rendszamok[0] ?? j.label, sofor: "—", jegyek, havi: h, varakozo }
       : { kod: j.kod!, cimke: j.label, sofor: j.sofor, jegyek, havi: h };

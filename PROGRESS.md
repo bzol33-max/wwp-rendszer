@@ -4,7 +4,7 @@
 - A lap kerete (rács + színfoltok) lekerült: a Megbízások is a `.lapSima` osztályt kapta; a régi `.lap` osztály törölve (már semmi nem használta).
 - Kocsik szerint (`kocsi-sinek.tsx`): szögletes, 20%-os kocsiszínű sávok, árnyék és vastag bal szegély nélkül, köztük 2 px; a kocsikártya a sáv széléig ér; természetes sormagasság (a választott „A”).
 - Az „Elvinni való” sáv palaszürke (#5b6b7f) lett — a barna összekeveredett volna a 3. kocsi rozsdabarnájával.
-- A még nem dolgozó kocsi (nincs GPS, nincs nyitott és e havi fuvar) a Kocsik laphoz hasonlóan csak a rendszámmal látszik, „még nem dolgozik” felirattal — eddig „Jani / JANI” állt itt (`lib/fuvarozas2/kocsi-sinek.ts`, `Sin.varakozo`).
+- A még nem dolgozó kocsi (nincs hozzárendelt sofőr, nincs nyitott és e havi fuvar) a Kocsik laphoz hasonlóan csak a rendszámmal látszik, „még nem dolgozik” felirattal — eddig „Jani / JANI” állt itt (`lib/fuvarozas2/kocsi-sinek.ts`, `Sin.varakozo`).
 - Életút szerint (`megbizasok-asztal.tsx` `OszlopKeret`): szögletes, 16%-os szakaszszínű oszlopok árnyék nélkül, köztük 2 px, a fejléc az oszlop teljes szélességében.
 - Teszt: teljes sor (`npm run teszt`) 0 hiba, eslint tiszta, build rendben.
 
