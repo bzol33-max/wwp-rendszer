@@ -499,6 +499,8 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
   const helySzoveg = [k.allapot?.hely, k.napiKm != null ? `${k.napiKm.toLocaleString("hu-HU")} km ma` : null].filter(Boolean).join(" · ");
   const vegezSzoveg = maMerleg?.vegez ? `~${hhmm(maMerleg.vegez.ido)} ${maMerleg.vegez.varos}${maKoraiRakodas ? "*" : ""}`
     : maMerleg?.napiPihenoTol ? `pihenő ~${hhmm(maMerleg.napiPihenoTol)}` : "—";
+  const vegezIdo = maMerleg?.vegez ? `~${hhmm(maMerleg.vegez.ido)}${maKoraiRakodas ? "*" : ""}` : maMerleg?.napiPihenoTol ? `p ~${hhmm(maMerleg.napiPihenoTol)}` : "—";
+  const tankSzin = (k.tankL ?? 999) < 150 ? "text-[#ff8a80]" : (k.tankL ?? 999) < 300 ? "text-[#ffd27a]" : "";
   const vegezCim = maMerleg?.vegez
     ? `Becslés: ${vegezHol(maMerleg.vegez)}${maKoraiRakodas ? " — csak akkor, ha a későbbi napra szóló megállónál már ma rakodhat" : ""}`
     : "Becslés a hátralévő megállókból, a vezetési szabályokból és a napzárás szabályából";
@@ -534,10 +536,12 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
             {k.kod && !nemDolgozik ? (
               <Link href={kocsiLapHref(k.kod)} className="truncate text-xs font-semibold opacity-90 [text-shadow:0_1px_2px_rgba(0,0,0,.45)] hover:underline" title={k.cimke}>{k.rendszam ?? k.kod}</Link>
             ) : k.sofor ? <span className="truncate text-xs font-semibold opacity-90">{k.cimke}</span> : null}
+            {k.kod ? <span className="truncate text-[11.5px] opacity-85" title="A tachográfban lévő / utolsó kártya (Ecofleet)">🪪 {k.kartyaNev ?? "—"}</span> : null}
           </div>
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 bg-[linear-gradient(160deg,#1c2c3c,#0d1b24)] py-2 pl-[42px] pr-2 shadow-[inset_0_1px_0_rgba(255,255,255,.14)]">
             <b className="line-clamp-2 text-[15px] leading-tight text-[var(--kl)]">{uton ? <span className={st.elo} aria-hidden /> : null}{allapotSzoveg}</b>
             <span className="line-clamp-2 text-[13px] font-medium leading-tight text-white">{nemDolgozik ? "" : helySzoveg || "—"}</span>
+            {k.allasSzoveg && k.kod ? <span className="truncate text-xs text-[#cfe3ee]">{k.allasSzoveg}</span> : null}
             {gps && !nemDolgozik ? <span className="truncate text-xs text-[#ffd27a]">{gps}</span> : null}
           </div>
           <div
@@ -553,10 +557,21 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
             </div>
           </div>
         </div>
-        <div className="flex items-baseline justify-between gap-2 whitespace-nowrap border-t border-white/15 bg-[#0d1b24] px-2.5 pb-1.5 pt-1 text-[13px] tabular-nums">
-          <span title="GPS: a mai első indulás"><span className="opacity-85">kezdett</span> <b className="text-base">{k.maKezdett ?? "—"}</b></span>
-          <span className="min-w-0 truncate" title={vegezCim}><span className="opacity-85">végez</span> <b className="text-base text-[var(--kl)]">{vegezSzoveg}</b></span>
-          <span title="A tachográf szerint eddig tart a mai műszak"><span className="opacity-85">legk.</span> <b className="text-base">{k.tachoMuszakVege ?? "—"}</b></span>
+        {/* Műszerfal-sáv (2026-12-05, „8”): 6 egyforma cella, mind a 4 kocsinál ugyanott; nincs adat → „—”. */}
+        <div className="grid grid-cols-6 border-t border-white/15 bg-[#0d1b24] pb-1.5 pt-1 text-center tabular-nums">
+          {([
+            ["kezdett", k.maKezdett ?? "—", "GPS: a mai első indulás", ""],
+            ["végez", vegezIdo, vegezCim + (maMerleg?.vegez ? `\n${vegezSzoveg}` : ""), "text-[var(--kl)]"],
+            ["legk.", k.tachoMuszakVege ?? "—", "A tachográf szerint eddig tart a mai műszak", ""],
+            ["tank", k.tankL != null ? `${k.tankL.toLocaleString("hu-HU")} l` : "—", "Tartályszint (Ecofleet)", tankSzin],
+            ["l/100", k.maiL100 != null ? k.maiL100.toLocaleString("hu-HU") : "—", "Mai fogyasztás a CAN-ból (20 km alatt nincs)", ""],
+            ["rakomány", k.rakomany ?? "—", k.rakomanyCim ?? "Tengelyterhelés (Ecofleet CAN) — ma még nincs adat", ""],
+          ] as const).map(([cim, ertek, title, szinOszt], i) => (
+            <div key={cim} title={title} className={cn("min-w-0 px-0.5", i > 0 && "border-l border-white/10")}>
+              <div className="truncate text-[10.5px] opacity-75">{cim}</div>
+              <b className={cn("block truncate text-[14.5px]", szinOszt)}>{ertek}</b>
+            </div>
+          ))}
         </div>
       </header>
 

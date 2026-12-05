@@ -34,6 +34,8 @@ import { cimKulcs, varosNev } from "@/lib/fuvarozas/varos";
 import { toroljGeokodCachet } from "@/lib/fuvarozas/erintes-felismeres";
 import { toroljIdovonalCachet } from "@/lib/fuvarozas/idovonal-cache";
 import { getUtvonalJelentes, rendszamKulcs } from "@/lib/fuvarozas/ecofleet";
+import { getLastDataCachelve } from "@/lib/ecofleet/kliens";
+import { kartyaEcofleetbol, rakomanyTengelybol } from "@/lib/fuvarozas2/kocsi-kartya-ecofleet";
 import { cachelve } from "@/lib/fuvarozas/idovonal-cache";
 import { kovetkezoMunkanapISO } from "@/lib/fuvarozas/idozona";
 import { findJarmuByKod, type JarmuSzin } from "@/lib/fuvarozas/vehicles";
@@ -107,6 +109,13 @@ export type MaKocsi = {
   cimke: string;
   /** A vontató rendszáma — a kocsikártyán ez áll a kód helyett, mind a 4 kocsinál (2026-12-05). */
   rendszam?: string | null;
+  /** Kocsikártya alsó sávja és sorai (Ecofleet, 2026-12-05): tank (l), mai CAN-fogyasztás, rakott/üres, tachókártya neve, áll/jár mióta. */
+  tankL?: number | null;
+  maiL100?: number | null;
+  rakomany?: "rakott" | "üres" | null;
+  rakomanyCim?: string | null;
+  kartyaNev?: string | null;
+  allasSzoveg?: string | null;
   sofor: string | null;
   /** Ha a kocsi még nem üzemel („gyártás alatt”, „még nincs beállítva”). */
   helykitolto: string | null;
@@ -734,6 +743,11 @@ export async function getMaVaszon(): Promise<MaVaszon> {
     if (t) canTelemetria.set(j.id, t);
   }
   const flottaL100 = flottaFogyasztas([...canTelemetria.values()]);
+  // Élő Ecofleet-sor objektumonként (30 s gyorsítótár, közös a tachó-gyűjtővel); hiba → a kártya új mezői „—”.
+  const eloSorok = new Map<string, unknown>();
+  try {
+    for (const r of (await getLastDataCachelve()).sorok as { objectId?: unknown }[]) eloSorok.set(String(r.objectId ?? ""), r);
+  } catch { /* Ecofleet nem érhető el */ }
 
   const blokkKesz = (s: (typeof sorok)[number]): MaBlokk => {
     const gs = megalloMap.get(s.id) ?? [];
@@ -844,9 +858,15 @@ export async function getMaVaszon(): Promise<MaVaszon> {
       ].filter(Boolean).join(" · ");
     }
     const hp = hetiPerc.get(j.kod);
-    const tk = tachoKijelzes(tachok.get(j.kod)?.tacho, most);
+    const eco = j.ecofleet_object_id ? eloSorok.get(j.ecofleet_object_id) : undefined;
+    const ke = eco ? kartyaEcofleetbol(eco, j.vontato_rendszam, most) : null;
+    // A tachó-adat csak akkor ezé a kocsié, ha a kártya utoljára ebben volt (a 3. kocsi Micó NMZ-s tachóját kapta, 2026-12-05).
+    const tachoT = ke && !ke.tachoSajat ? undefined : tachok.get(j.kod)?.tacho;
+    const maCan = canSorok?.get(String(j.id))?.find((c) => c.nap === ma) ?? null;
+    const tengelyKg = maCan?.tengelyTerhelesKg ? Math.round(Object.values(maCan.tengelyTerhelesKg).reduce((a, b) => a + b, 0)) : null;
+    const tk = tachoKijelzes(tachoT, most);
     // Ha van tachó (friss, vagy álló kocsinál a korával), a fő sor abból jön — a GPS-becslés csak tartalék.
-    const tm = maTachoSor(tachok.get(j.kod)?.tacho, most);
+    const tm = maTachoSor(tachoT, most);
     const vezetesForras: "tacho" | "gps" | null = tm ? "tacho" : vezetesSor ? "gps" : null;
     if (tm) vezetesSor = `Tachó: ${tm.sor}`;
     const etaSor = elo?.eloEta && !elo.eloEta.bizonytalan ? `várható ${elo.eloEta.cel}: ${ORA(elo.eloEta.erkezes)}` : null;
@@ -873,14 +893,20 @@ export async function getMaVaszon(): Promise<MaVaszon> {
       kod: j.kod,
       cimke: varakozo ? (j.vontato_rendszam ?? jarmuNev(j)) : jarmuNev(j),
       rendszam: j.vontato_rendszam?.trim() || null,
+      tankL: ke?.tankL ?? null,
+      maiL100: maCan?.l100 != null ? Math.round(maCan.l100 * 10) / 10 : null,
+      rakomany: rakomanyTengelybol(tengelyKg),
+      rakomanyCim: tengelyKg != null && maCan ? `Vontató tengelyterhelése: ${tengelyKg.toLocaleString("hu-HU")} kg (${ORA(maCan.frissitve)}, óránként frissül)` : null,
+      kartyaNev: ke?.kartyaNev ?? null,
+      allasSzoveg: ke?.allasSzoveg ?? null,
       // Sofőrnév csak a Járművek oldalon hozzárendelt sofőrnél (2026-12-05: a 3. kocsi januárig rendszámmal, sofőr nélkül).
       sofor: varakozo || !j.sofor ? null : becenev ?? j.sofor,
       helykitolto,
       varakozo,
       szin: torzs?.szin ?? null,
-      tachoNapiHatraPerc: tk ? tachok.get(j.kod)?.tacho?.napiVezetesHatraPerc ?? null : null,
+      tachoNapiHatraPerc: tk ? tachoT?.napiVezetesHatraPerc ?? null : null,
       tachoMuszakVege: (() => {
-        const t = tk ? tachok.get(j.kod)?.tacho : null;
+        const t = tk ? tachoT : null;
         if (!t?.adatIdopont || t.muszakHatraPerc == null) return null;
         return ORA(new Date(t.adatIdopont.getTime() + t.muszakHatraPerc * 60_000));
       })(),

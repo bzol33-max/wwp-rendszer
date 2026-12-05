@@ -4468,3 +4468,8 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - Ok: a JANI (AUIJ-468) törzs-sorában üres volt az `ecofleet_object_id`, a Kocsik lap ezért „nincs GPS”-t mutatott, pedig az Ecofleet már küldte a helyét.
 - Javítás: `jarmuvek-db.ts` — ha egy aktív kocsinak nincs Ecofleet-azonosítója, a vontató rendszáma alapján (getLastData) automatikusan beírja (csak üres mezőbe, csak egyértelmű egyezésnél, 5 percenként legfeljebb egyszer). A 4. kocsi is így kötődik be, ha a rendszáma a törzsben van. Tiszta függvény: `ecofleetKotesRendszamAlapjan` (vehicles.ts).
 - Teszt: `teszt-jarmu-torzs` 78 ok (5 új eset), `teszt-ecofleet-kliens` 53 ok, typecheck + eslint tiszta.
+
+## 2026-12-05 — Kocsikártya „8 · Műszerfal-sáv”
+- Fejléc alsó sávja 6 egyforma cella: kezdett · végez · legk. · tank (l) · l/100 (mai CAN) · rakomány (rakott/üres a vontató tengelyterheléséből, 10 t küszöb — élesben ellenőrizni rakott napon). Rendszám alatt a tachókártya neve, az állapot alatt „áll/jár … óta”.
+- Javítás: a tachó csak akkor számít a kocsiénak, ha a tcoData.lastVehicle a vontató rendszáma (az AUIJ-468 Micó NMZ-s tachóját mutatta „10:00 vezethet”-tel).
+- Új: `lib/fuvarozas2/kocsi-kartya-ecofleet.ts` + `teszt-kocsi-kartya-ecofleet` (21 ok). A rakomány a CAN-napból jön, óránként frissül.
