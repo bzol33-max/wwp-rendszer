@@ -107,23 +107,24 @@ function JegyKartya({ j, szuro, huzhatoNap, szerkesztheto, szamlazhat = false }:
           <b className="min-w-0 truncate font-bold">{fejsavNev(cim)}</b>
           <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">#{s.id}</span>
         </span>
-        <span className="block px-2 pb-1 pt-0.5">
+        <span className="block px-2 pt-0.5">
           <span className="flex items-baseline gap-2">
             <span className="min-w-0 truncate text-[13px] font-semibold">{varos(s.felrako)} → {utolsoVaros(s.lerako)}</span>
             <span className="ml-auto"><RovidDij j={j} /></span>
           </span>
-          <span className="mt-0.5 flex items-center gap-1.5">
-            <PecsetSor pecsetek={j.pecsetek} lejelent={szerkesztheto && !["ellenorzesre_var", "lezart"].includes(s.allapot ?? "") ? { fuvarId: s.id, felrako: varos(s.felrako), lerako: utolsoVaros(s.lerako) } : undefined} />
-            {j.lepesbenNap > 0 ? <span className={cn("whitespace-nowrap text-[11px] tabular-nums", j.szin === "piros" ? "font-bold text-[var(--f2-red)]" : "text-muted-foreground")} title="Ennyi napja van ebben a lépésben">{j.lepesbenNap} n</span> : null}
-          </span>
         </span>
       </Link>
-      {jovahagyando || szamlazando ? (
-        <div className="absolute bottom-1 right-2 flex gap-1">
-          {jovahagyando ? <JovahagyasGomb megbizasId={s.id} kicsi /> : null}
-          {szamlazando ? <SzamlazasiSegedGomb megbizasId={s.id} elszamolasJog={szamlazhat} kicsi /> : null}
-        </div>
-      ) : null}
+      {/* A pecsétek sora a linken kívül: a teendő gombja (Számlázok / Jóváhagy) a sorban áll, nem nyújtja meg a kártyát. */}
+      <div className="flex items-center gap-1.5 px-2 pb-1">
+        <PecsetSor pecsetek={j.pecsetek} lejelent={szerkesztheto && !["ellenorzesre_var", "lezart"].includes(s.allapot ?? "") ? { fuvarId: s.id, felrako: varos(s.felrako), lerako: utolsoVaros(s.lerako) } : undefined} />
+        {j.lepesbenNap > 0 ? <span className={cn("whitespace-nowrap text-[11px] tabular-nums", j.szin === "piros" ? "font-bold text-[var(--f2-red)]" : "text-muted-foreground")} title="Ennyi napja van ebben a lépésben">{j.lepesbenNap} n</span> : null}
+        {jovahagyando || szamlazando ? (
+          <span className="ml-auto flex shrink-0 gap-1">
+            {jovahagyando ? <JovahagyasGomb megbizasId={s.id} kicsi /> : null}
+            {szamlazando ? <SzamlazasiSegedGomb megbizasId={s.id} elszamolasJog={szamlazhat} kicsi /> : null}
+          </span>
+        ) : null}
+      </div>
     </div>
   );
   return szerkesztheto && huzhatoNap

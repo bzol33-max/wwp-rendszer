@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import st from "@/components/fuvarozas2/ma-het.module.css";
 import Link from "next/link";
 import { formatFt, formatNap } from "@/components/fuvarozas2/kozos";
+import { eFt } from "@/lib/fuvarozas2/kocsi-sinek-alap";
 import { megbizasCim, utolsoVaros, varos } from "@/lib/megbizasok/megjelenites";
 import { kovetkezoTeendo } from "@/lib/fuvarozas2/megbizas-szuro";
 import type { MunkaasztalSor } from "@/lib/fuvarozas2/megbizasok";
@@ -61,18 +62,23 @@ export function AsztalKartya({
           {kocsiJel ? <span className="shrink-0 rounded px-1 text-[10px] font-extrabold text-white" style={{ background: kocsiJel.c }}>{kocsiJel.nev}</span> : null}
           <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">#{sor.id}</span>
         </span>
-        <span className="block px-2 pb-1 pt-0.5 text-[13px]">
+        <span className="block px-2 pt-0.5 text-[13px]">
           <span className="flex items-baseline gap-2">
             <span className="min-w-0 truncate font-semibold">{utvonal}</span>
-            {ber ? <b className="ml-auto shrink-0 tabular-nums">{formatFt(sor.fuvardij, sor.fuvardij_penznem)}</b> : null}
-          </span>
-          <span className="mt-0.5 flex items-center gap-1.5">
-            {pecsetek ? <PecsetSor pecsetek={pecsetek} lejelent={szerkesztheto && sor.allapot !== "ellenorzesre_var" ? { fuvarId: sor.id, felrako: varos(sor.felrako), lerako: utolsoVaros(sor.lerako) } : undefined} /> : <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{formatNap(sor.felrakas_nap)}</span>}
-            {akcio ? null : <span className={cn("min-w-0 truncate text-[11px] font-medium", allapot.osztaly)} title={allapot.szoveg}>{allapot.szoveg}</span>}
+            {ber && sor.fuvardij != null ? <b className="ml-auto shrink-0 tabular-nums" title={formatFt(sor.fuvardij, sor.fuvardij_penznem)}>{rovidDij(Number(sor.fuvardij), sor.fuvardij_penznem)}</b> : null}
           </span>
         </span>
       </Link>
-      {akcio ? <div className="absolute bottom-1 right-2 flex gap-1">{akcio}</div> : null}
+      {/* A pecsétek sora a linken kívül: a teendő gombja (Számlázok / Jóváhagy) a sorban áll, nem a pecsétekre csúszva. */}
+      <div className="flex items-center gap-1.5 px-2 pb-1">
+        {pecsetek ? <PecsetSor pecsetek={pecsetek} lejelent={szerkesztheto && sor.allapot !== "ellenorzesre_var" ? { fuvarId: sor.id, felrako: varos(sor.felrako), lerako: utolsoVaros(sor.lerako) } : undefined} /> : <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{formatNap(sor.felrakas_nap)}</span>}
+        {akcio ? <span className="ml-auto flex shrink-0 gap-1">{akcio}</span> : <span className={cn("min-w-0 truncate text-[11px] font-medium", allapot.osztaly)} title={allapot.szoveg}>{allapot.szoveg}</span>}
+      </div>
     </div>
   );
+}
+
+/** Rövid díj a keskeny kártyára: „178 e Ft” / „300 €”; a pontos összeg az egér alatt. */
+function rovidDij(osszeg: number, penznem: string | null | undefined): string {
+  return (penznem || "").toUpperCase() === "EUR" ? `${Math.round(osszeg).toLocaleString("hu-HU")} €` : eFt(osszeg);
 }
