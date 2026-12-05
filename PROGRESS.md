@@ -1,5 +1,9 @@
 # PROGRESS
 
+## 2026-12-05 — A 3. és 4. kocsi színe: rozsdabarna és égkék (Zoltán választása, élő lapon mutatott 10 színpárból)
+- `lib/fuvarozas2/kocsi-szinek.ts`: indigó → rozsdabarna (#8b4a24 / #e0a27a), bordó → égkék (#2b8fd6 / #8fd0ff). A Kocsik lap oszlopai és a Megbízások lap sorai is ezt használják.
+- Teszt: eslint tiszta, build rendben.
+
 ## 2026-12-05 — Kocsik lap: egységes háttér, „1 · Erős színsávok” (Zoltán választása, élő lapon mutatott 5 tervből)
 - A lap keretét adó rácsos háttér + színfoltok lekerültek a Kocsik lapról (új `.lapSima` osztály; a `.lap` marad, mert a Megbízások lap még azt használja).
 - A tartalomterület szélső paddingjából visszavesz (32→12 px oldalt, 28→10 px fent/lent); a 4 oszlop közti rés 16→2 px; az oszlopmagasság `100dvh-64px`.
