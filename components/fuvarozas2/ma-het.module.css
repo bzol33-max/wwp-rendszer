@@ -10,19 +10,7 @@
 @keyframes csillan { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(340%) skewX(-20deg); } }
 @keyframes radar { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--kl) 80%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
 
-/* A Megbízások lap háttere (Kocsik lapon már nem): halvány rács + két álló színfolt. */
-.lap {
-  margin: -12px;
-  padding: 12px;
-  border-radius: 20px;
-  background:
-    linear-gradient(rgba(20, 40, 80, .045) 1px, transparent 1px) 0 0 / 100% 34px,
-    linear-gradient(90deg, rgba(20, 40, 80, .045) 1px, transparent 1px) 0 0 / 34px 100%,
-    radial-gradient(700px 420px at 12% 0%, rgba(63, 179, 189, .22), transparent 65%),
-    radial-gradient(700px 420px at 92% 100%, rgba(138, 142, 234, .2), transparent 65%);
-}
-
-/* A Kocsik lap: nincs saját háttere/kerete (Zoltán, 2026-12-05, „1 · Erős színsávok”) — a modul hátterén áll,
+/* A Kocsik és a Megbízások lap: nincs saját háttere/kerete (Zoltán, 2026-12-05, „1 · Erős színsávok”) — a modul hátterén áll,
    és a tartalomterület szélső paddingjából visszavesz, hogy a 4 oszlop a lehető legtöbb helyet kapja. */
 .lapSima { margin: -18px -20px; }
 

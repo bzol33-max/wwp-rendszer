@@ -33,6 +33,8 @@ export type Sin = {
   sofor: string;
   jegyek: Jegy[];
   havi: HaviOsszesites["kocsik"][string] | null;
+  /** Még nem dolgozik (nincs GPS, nincs nyitott és e havi fuvar) — a Kocsik lappal egyezően csak a rendszám látszik, sofőr nélkül. */
+  varakozo?: boolean;
 };
 
 export type KocsiSinekAdat = {
@@ -161,11 +163,14 @@ export async function getKocsiSinekAdat(nyitott: MunkaasztalSor[], ma: string, k
   // Rendezés: legrégebb óta a lépésben elöl, azon belül felrakás nap.
   const rendez = (a: Jegy, b: Jegy) => b.lepesbenNap - a.lepesbenNap || (a.sor.felrakas_nap ?? "").localeCompare(b.sor.felrakas_nap ?? "");
   talca.sort(rendez);
-  const sinek: Sin[] = jarmuvek.filter((j) => j.kod).map((j) => ({
-    kod: j.kod!, cimke: j.label, sofor: j.sofor,
-    jegyek: (perKocsi.get(j.kod!) ?? []).sort(rendez),
-    havi: havi.kocsik[j.kod!] ?? null,
-  }));
+  const sinek: Sin[] = jarmuvek.filter((j) => j.kod).map((j) => {
+    const jegyek = (perKocsi.get(j.kod!) ?? []).sort(rendez);
+    const h = havi.kocsik[j.kod!] ?? null;
+    const varakozo = !j.ecofleetObjectId && jegyek.length === 0 && !h;
+    return varakozo
+      ? { kod: j.kod!, cimke: j.rendszamok[0] ?? j.label, sofor: "—", jegyek, havi: h, varakozo }
+      : { kod: j.kod!, cimke: j.label, sofor: j.sofor, jegyek, havi: h };
+  });
   // Olyan kocsi kódja, ami nincs a járműtörzsben (régi sor): külön sín, hogy ne vesszen el.
   for (const [kod, jegyek] of perKocsi) if (!sinek.some((s) => s.kod === kod)) sinek.push({ kod, cimke: kod, sofor: "—", jegyek: jegyek.sort(rendez), havi: havi.kocsik[kod] ?? null });
 

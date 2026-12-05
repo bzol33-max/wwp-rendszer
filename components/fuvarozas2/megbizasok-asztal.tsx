@@ -296,8 +296,8 @@ function OszlopKeret({ kulcs, cim, db, magas, children }: { kulcs: string; cim: 
   const [fo, ...al] = cim.split(" · ");
   return (
     <section aria-label={cim} style={{ "--kc": szin.szoveg, "--kl": szin.csik } as React.CSSProperties}
-      className={`flex min-w-0 flex-col rounded-2xl border-l-[6px] border-[var(--kc)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--kc)_7%,white),color-mix(in_srgb,var(--kc)_3%,white))] shadow-[0_22px_30px_-22px_color-mix(in_srgb,var(--kc)_70%,transparent),0_10px_20px_rgba(30,50,90,.1)] ${magas}`}>
-      <header className="-ml-2 -mr-1 -mt-1.5 flex shrink-0 overflow-hidden rounded-xl border-b-[3px] border-[var(--kl)] text-white shadow-[0_14px_22px_-10px_rgba(8,18,34,.55)]">
+      className={`flex min-w-0 flex-col bg-[color-mix(in_srgb,var(--kc)_16%,white)] ${magas}`}>
+      <header className="flex shrink-0 overflow-hidden border-b-[3px] border-[var(--kl)] text-white">
         <div className="min-w-0 flex-1 bg-[linear-gradient(180deg,var(--kc),color-mix(in_srgb,var(--kc)_62%,black))] px-2.5 py-1.5">
           <h3 className="truncate text-sm font-extrabold leading-tight [text-shadow:0_1px_3px_rgba(0,0,0,.55)]">{fo}</h3>
           <div className="truncate text-[11px] leading-tight opacity-90">{al.join(" · ") || "\u00a0"}</div>
@@ -657,8 +657,8 @@ export function MegbizasokAsztal({
       {szuro.jelleg !== "sajat" ? (
         <div className="flex flex-col gap-2">
           <h2 className="flex items-baseline gap-2 text-[15px] font-semibold">Bérfuvarok <span className="text-xs font-normal text-muted-foreground">beérkezéstől a pénzig — a kész fuvar a fizetésig a táblán marad</span></h2>
-          <div className="overflow-x-auto px-2 pb-3 pt-2">
-            <div className="grid min-w-[1180px] grid-cols-7 gap-2.5">
+          <div className="overflow-x-auto pb-1">
+            <div className="grid min-w-[1180px] grid-cols-7 gap-0.5">
               {savok.ber.map((oszlop) => (
                 <SzakaszOszlop key={oszlop.kulcs} oszlop={oszlop} ma={ma} szuro={szuro} jelek={penzJelek} szamlazhat={szamlazhat} magas="h-[360px]" kocsiSzin={kocsiSzin} jegyek={jegyek} szerkesztheto={szerkesztheto} />
               ))}
@@ -670,8 +670,8 @@ export function MegbizasokAsztal({
       {szuro.jelleg !== "ber" ? (
       <div className="flex flex-col gap-2">
       <h2 className="flex items-baseline gap-2 text-[15px] font-semibold">Saját fuvarok <span className="text-xs font-normal text-muted-foreground">nem számlázandó, a megbízó mindig a Well-Worn Pallet</span></h2>
-      <div className="overflow-x-auto px-2 pb-3 pt-2">
-      <div className="grid min-w-[1000px] grid-cols-5 gap-2.5">
+      <div className="overflow-x-auto pb-1">
+      <div className="grid min-w-[1000px] grid-cols-5 gap-0.5">
         <OszlopKeret kulcs="s-sajat" cim="Elvinni való · kocsira vár" db={elvinniSorok.length} magas="h-[280px]">
           <div className="space-y-2">
             {/* A gyors rögzítő összecsukva: ne az űrlap töltse ki az oszlopot (2026-12-05). */}

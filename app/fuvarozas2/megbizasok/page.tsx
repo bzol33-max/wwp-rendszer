@@ -149,7 +149,7 @@ export default async function Page({ searchParams }: {
       {/* Asztalon (sín-nézet) egysoros fejléc és a Kocsik lap háttere; mobilon és a régi táblás nézetben a megszokott fejléc. */}
       <div className="lg:hidden"><Fuvarozas2Fulek aktiv="/fuvarozas2/megbizasok" cim="Megbízások" /></div>
 
-      <div className={cn("hidden flex-col gap-3 lg:flex", st.lap)}>
+      <div className={cn("hidden flex-col gap-2 lg:flex", st.lapSima)}>
         <Fuvarozas2Fulek aktiv="/fuvarozas2/megbizasok" cim="Fuvarozás" tomor jobb={nezetValto} />
         {sinAdat ? (
           <>

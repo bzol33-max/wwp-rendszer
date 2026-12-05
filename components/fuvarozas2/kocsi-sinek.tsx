@@ -141,8 +141,9 @@ function HaviSav({ adat, szerkesztheto }: { adat: KocsiSinekAdat; szerkesztheto:
   );
 }
 
-const SOR = "rounded-2xl border-l-[7px] border-[var(--kc)] p-2 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--kc)_6%,white),color-mix(in_srgb,var(--kc)_3%,white))] shadow-[0_18px_26px_-18px_color-mix(in_srgb,var(--kc)_70%,transparent),0_8px_18px_rgba(30,50,90,.1)]";
-const FEJ = "-my-2 -ml-[9px] flex w-56 shrink-0 flex-col overflow-hidden rounded-[15px] border-r-4 border-[var(--kl)] text-white shadow-[0_14px_22px_-10px_rgba(8,18,34,.55)]";
+// A Kocsik lap mintájára (2026-12-05): szögletes sáv erős kocsiszínnel, árnyék és szegély nélkül; a kocsikártya a sáv széléig ér.
+const SOR = "p-2 bg-[color-mix(in_srgb,var(--kc)_20%,white)]";
+const FEJ = "-my-2 -ml-2 flex w-56 shrink-0 flex-col overflow-hidden border-r-4 border-[var(--kl)] text-white";
 
 /** A sor fejléce: ugyanaz a kocsikártya, mint a Kocsik lapon — a sofőr nagyban, a rendszám kicsiben, mellette a havi bevétel. */
 function SorFejlec({ nev, alatta, ertek, ertekAlatta, csik }: { nev: string; alatta: string; ertek?: string; ertekAlatta?: string; csik?: [string, string][] }) {
@@ -178,7 +179,7 @@ function SinSor({ sin, sorszam, szuro, szerkesztheto, szamlazhat }: { sin: Sin; 
       <div className="flex items-stretch gap-2.5">
         <SorFejlec
           nev={vanSofor ? sin.sofor : sin.cimke}
-          alatta={vanSofor ? sin.kod : "sofőr: —"}
+          alatta={vanSofor ? sin.kod : sin.varakozo ? "még nem dolgozik" : "sofőr: —"}
           ertek={h ? eFt(h.berFt) : undefined}
           ertekAlatta={h ? `havi bevétel · bér ${h.berDb} · saját ${h.sajatDb}` : "e hónapban még nincs fuvar"}
           csik={[["km", h ? Math.round(h.km).toLocaleString("hu-HU") : "—"], ["Ft/km", h?.ftKm ? Math.round(h.ftKm).toLocaleString("hu-HU") : "—"], ["nyitott", String(sin.jegyek.length)]]}
@@ -220,7 +221,10 @@ export function KocsiSinek({ adat, szuro, szerkesztheto, szamlazhat = false, ker
         {szerkesztheto ? <Link href={munkaasztalLink(szuro, { uj: true, reszlet: undefined })} scroll={false} className="shrink-0 rounded-lg bg-[#1d7a2a] px-3 py-1.5 text-sm font-bold text-white hover:opacity-90">＋ Saját fuvar</Link> : null}
       </div>
       <HaviSav adat={adat} szerkesztheto={szerkesztheto} />
-      <section className={SOR} style={{ "--kc": "#b9770e", "--kl": "#f0cf5a" } as CSSProperties} aria-label="Elvinni való">
+      {/* A sávok között 2 px, mint a Kocsik lap oszlopai között. */}
+      <div className="flex flex-col gap-0.5">
+      {/* Az Elvinni való nem kocsi: semleges palaszürke, hogy ne keveredjen a kocsik színeivel (2026-12-05). */}
+      <section className={SOR} style={{ "--kc": "#5b6b7f", "--kl": "#c3ccd8" } as CSSProperties} aria-label="Elvinni való">
         <div className="flex items-stretch gap-2.5">
           <SorFejlec nev="Elvinni való" alatta={`kocsira vár · ${talca.length}`} />
           {talca.length === 0 ? <p className="flex-1 self-center rounded-lg border border-dashed border-[var(--f2-amb)]/40 bg-white/60 py-2.5 text-center text-[13px] text-muted-foreground">Nincs kocsira váró fuvar.</p> : (
@@ -234,7 +238,7 @@ export function KocsiSinek({ adat, szuro, szerkesztheto, szamlazhat = false, ker
       {Array.from({ length: helykitoltok }, (_, i) => {
         const szin = OSZLOP_SZIN[(adat.sinek.length + i) % OSZLOP_SZIN.length];
         return (
-          <section key={`hely${i}`} className={cn(SOR, "opacity-80")} style={{ "--kc": szin.c, "--kl": szin.l } as CSSProperties} aria-label={`${adat.sinek.length + i + 1}. kocsi`}>
+          <section key={`hely${i}`} className={SOR} style={{ "--kc": szin.c, "--kl": szin.l } as CSSProperties} aria-label={`${adat.sinek.length + i + 1}. kocsi`}>
             <div className="flex items-stretch gap-2.5">
               <SorFejlec nev={`${adat.sinek.length + i + 1}. kocsi`} alatta="beérkezés alatt" />
               <p className="flex-1 self-center rounded-lg border border-dashed border-[color-mix(in_srgb,var(--kc)_55%,white)] bg-white/60 py-2.5 text-center text-[13px] text-muted-foreground">Még nincs beállítva.</p>
@@ -242,6 +246,7 @@ export function KocsiSinek({ adat, szuro, szerkesztheto, szamlazhat = false, ker
           </section>
         );
       })}
+      </div>
       <p className="text-xs text-muted-foreground">
         Pecsétek: {PECSET_NEVEK.join(" · ")} (saját fuvarnál az első három). A jegy a számla pecsétje után lekerül a sorról.
       </p>
