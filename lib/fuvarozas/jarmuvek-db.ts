@@ -1,7 +1,9 @@
 import "server-only";
 import { query } from "@/lib/db";
+import { getLastDataCachelve } from "@/lib/ecofleet/kliens";
 import {
   SAJAT_JARMUVEK,
+  ecofleetKotesRendszamAlapjan,
   jarmuListaBeallitasa,
   jarmuvekSorokbol,
   type JarmuTorzsSor,
@@ -60,6 +62,7 @@ async function betolt(): Promise<SajatJarmu[]> {
       console.warn("[jarmuvek] fuvar_jarmuvek nem olvasható, a beépített listával megyünk:", err instanceof Error ? err.message : err);
     }
   }
+  if (sorok && sorok.length > 0) sorok = await ecofleetKotes(sorok);
   if (!sorok || sorok.length === 0) {
     // Átmeneti hibánál az utolsó jó lista marad (a regisztrált lista és a
     // visszaadott lista így mindig ugyanaz — lásd AZONOSSÁG fent).
@@ -80,6 +83,41 @@ async function betolt(): Promise<SajatJarmu[]> {
   cache = { lista, ujjlenyomat, lejar: Date.now() + ERVENYES_MS };
   jarmuListaBeallitasa(lista);
   return lista;
+}
+
+// Ecofleet-kötés rendszám alapján: ha egy kocsinak még nincs Ecofleet-
+// azonosítója, de az Ecofleet már küldi a vontató rendszámával, beírjuk a
+// törzsbe (csak üres mezőbe, kézzel megadottat sosem ír felül). Legfeljebb
+// 5 percenként próbálja; Ecofleet- vagy DB-hiba esetén a lista változatlan.
+const KOTES_PROBA_MS = 5 * 60_000;
+let utolsoKotesProba = 0;
+
+async function ecofleetKotes(sorok: JarmuTorzsSor[]): Promise<JarmuTorzsSor[]> {
+  if (!sorok.some((s) => !s.ecofleet_object_id?.trim() && s.vontato_rendszam?.trim())) return sorok;
+  if (Date.now() - utolsoKotesProba < KOTES_PROBA_MS) return sorok;
+  utolsoKotesProba = Date.now();
+  try {
+    const { sorok: gps } = await getLastDataCachelve();
+    const kotesek = ecofleetKotesRendszamAlapjan(sorok, gps as { objectId: unknown; plate?: unknown }[]);
+    if (kotesek.length === 0) return sorok;
+    const kesz = new Map<string, string>();
+    for (const k of kotesek) {
+      const r = await query<{ id: string }>(
+        `update fuvar_jarmuvek set ecofleet_object_id = $1
+          where id = $2::bigint and (ecofleet_object_id is null or btrim(ecofleet_object_id) = '')
+          returning id::text`,
+        [k.objectId, k.id]
+      );
+      if (r.length > 0) {
+        kesz.set(k.id, k.objectId);
+        console.info(`[jarmuvek] Ecofleet-kötés rendszám alapján: jármű #${k.id} → objektum ${k.objectId}`);
+      }
+    }
+    return sorok.map((s) => (kesz.has(String(s.id)) ? { ...s, ecofleet_object_id: kesz.get(String(s.id))! } : s));
+  } catch (err) {
+    console.warn("[jarmuvek] Ecofleet-kötés kimaradt:", err instanceof Error ? err.message : err);
+    return sorok;
+  }
 }
 
 /** A saját (aktív) járművek a DB-ből, ~60 s gyorsítótárral; hiba esetén a beépített lista. */

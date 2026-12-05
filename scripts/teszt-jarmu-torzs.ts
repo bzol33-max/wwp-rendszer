@@ -19,6 +19,7 @@ import {
   jarmuvekSorokbol,
   resolveJarmu,
   type JarmuTorzsSor,
+  ecofleetKotesRendszamAlapjan,
 } from "@/lib/fuvarozas/vehicles";
 import { findJarmuByEmployeeName, findJarmuForEmployee, jarmuMatch } from "@/lib/fuvarozas/sofor-jarmu";
 import { elsoSzabadSzin, lejaratAllapot, tisztitJarmu, tisztitOkmany, type JarmuBemenet } from "@/lib/jarmuvek/tipusok";
@@ -160,6 +161,26 @@ eq("új jármű színe: az első szabad", elsoSzabadSzin(["blue", "yellow", "gre
 eq("új jármű színe: lyukas sor", elsoSzabadSzin(["blue", "purple"], JARMU_SZINEK), "yellow");
 eq("új jármű színe: mind foglalt → a legritkább", elsoSzabadSzin(["blue", "blue", "yellow", "green", "purple", "purple", "yellow"], JARMU_SZINEK), "green");
 eq("új jármű színe: üres flotta", elsoSzabadSzin([], JARMU_SZINEK), "blue");
+
+// Ecofleet-kötés rendszám alapján (AUIJ-468, 2026-12-05).
+{
+  const torzs = [
+    { id: "1", vontato_rendszam: "AOPU-427", ecofleet_object_id: "1144376" },
+    { id: "2", vontato_rendszam: "NMZ-492", ecofleet_object_id: "369485" },
+    { id: "3", vontato_rendszam: "AUIJ-468", ecofleet_object_id: null },
+    { id: "4", vontato_rendszam: null, ecofleet_object_id: null },
+  ];
+  const gps = [
+    { objectId: 1144376, plate: "AO PU-427" },
+    { objectId: 369485, plate: "NMZ492" },
+    { objectId: 2001, plate: "AU IJ-468" },
+  ];
+  eq("Ecofleet-kötés: a hiányzó kocsi rendszám alapján", ecofleetKotesRendszamAlapjan(torzs, gps), [{ id: "3", objectId: "2001" }]);
+  eq("Ecofleet-kötés: nincs rendszám → nincs kötés", ecofleetKotesRendszamAlapjan([torzs[3]], gps), []);
+  eq("Ecofleet-kötés: kétértelmű rendszám → nincs kötés", ecofleetKotesRendszamAlapjan([torzs[2]], [...gps, { objectId: 2002, plate: "AUIJ468" }]), []);
+  eq("Ecofleet-kötés: már másé az objektum → nincs kötés", ecofleetKotesRendszamAlapjan([torzs[0], { id: "5", vontato_rendszam: "AOPU427", ecofleet_object_id: null }], gps), []);
+  eq("Ecofleet-kötés: kitöltöttet nem ír felül", ecofleetKotesRendszamAlapjan([{ id: "2", vontato_rendszam: "AUIJ-468", ecofleet_object_id: "369485" }], gps), []);
+}
 
 console.log(`\nJármű-törzsadat teszt: ${ok} rendben, ${bad} hiba`);
 if (bad > 0) process.exit(1);

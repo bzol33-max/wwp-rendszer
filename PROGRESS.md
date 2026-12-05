@@ -4455,3 +4455,8 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - Élesben (#455, #462, #466, #467) kiderült: az „Újraolvasás az iratból” gomb a sötét fejlécen fehér a fehéren; az első megálló címe szavanként tört és rácsúszott a „terv / kész” sorra (régi hiba, a mobil fiókban is); 3 megállónál ~100 px-t görgetni kellett.
 - `UjraolvasasGomb` `sotet` prop (csak az ablak fejlécében); megálló-sor: „1. FEL / 2. LE” jel + cím + alatta egy apró adatsor, a gomb „Visszavonás” (asztalon a cím egy sorba vágva, mobilon törik). Adat és művelet változatlan.
 - tsc + eslint tiszta; helyben 3 megállós megbízásnál nincs görgetés (573/573). Ág: `claude/ablak-javitas`.
+
+## 2026-12-05 — AUIJ-468 GPS-kötés
+- Ok: a JANI (AUIJ-468) törzs-sorában üres volt az `ecofleet_object_id`, a Kocsik lap ezért „nincs GPS”-t mutatott, pedig az Ecofleet már küldte a helyét.
+- Javítás: `jarmuvek-db.ts` — ha egy aktív kocsinak nincs Ecofleet-azonosítója, a vontató rendszáma alapján (getLastData) automatikusan beírja (csak üres mezőbe, csak egyértelmű egyezésnél, 5 percenként legfeljebb egyszer). A 4. kocsi is így kötődik be, ha a rendszáma a törzsben van. Tiszta függvény: `ecofleetKotesRendszamAlapjan` (vehicles.ts).
+- Teszt: `teszt-jarmu-torzs` 78 ok (5 új eset), `teszt-ecofleet-kliens` 53 ok, typecheck + eslint tiszta.

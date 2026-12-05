@@ -153,6 +153,38 @@ function normalizePlate(p: string): string {
 }
 
 /**
+ * Ecofleet-kötés rendszám alapján (2026-12-05): azoknak a törzs-soroknak,
+ * amelyeknek még nincs Ecofleet-azonosítójuk, megkeresi az Ecofleet
+ * getLastData objektumai közül azt, amelyiknek a rendszáma a vontatóé.
+ * Csak egyértelmű egyezést ad: ha több objektum ugyanazzal a rendszámmal jön,
+ * vagy az objektum már egy másik kocsié, nem köt — kézzel kell rendbe tenni.
+ */
+export function ecofleetKotesRendszamAlapjan(
+  sorok: Pick<JarmuTorzsSor, "id" | "vontato_rendszam" | "ecofleet_object_id">[],
+  gps: { objectId: unknown; plate?: unknown }[]
+): { id: string; objectId: string }[] {
+  const foglalt = new Set(sorok.map((s) => s.ecofleet_object_id?.trim()).filter((x): x is string => !!x));
+  const ki: { id: string; objectId: string }[] = [];
+  for (const s of sorok) {
+    if (s.ecofleet_object_id?.trim()) continue;
+    const norm = normalizePlate(s.vontato_rendszam ?? "");
+    if (!norm) continue;
+    const talalat = [
+      ...new Set(
+        gps
+          .filter((g) => typeof g.plate === "string" && normalizePlate(g.plate) === norm)
+          .map((g) => String(g.objectId ?? "").trim())
+          .filter((x) => /^\d+$/.test(x))
+      ),
+    ];
+    if (talalat.length !== 1 || foglalt.has(talalat[0])) continue;
+    foglalt.add(talalat[0]);
+    ki.push({ id: String(s.id), objectId: talalat[0] });
+  }
+  return ki;
+}
+
+/**
  * Rendszám (bármilyen írásmóddal: kötőjellel, anélkül) alapján visszaadja a
  * hozzá tartozó saját járművet, ha van. A valódi rendszámok után a partnerek
  * ismert elírásait (`irasvaltozatok`) is megnézi — lásd ott.
