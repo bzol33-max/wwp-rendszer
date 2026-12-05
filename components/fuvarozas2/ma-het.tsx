@@ -297,9 +297,12 @@ function FuvarKartya({ f, e, szerep, j }: { f: NapCella["fuvarok"][number]; e?: 
     );
   }
   const t = e?.legszukebbTartalek ?? null;
+  // Ha a becslés más napra esik, mint a megbízás napja, a nap is kiírva (2026-12-05: „fel 06:13” a hétfői kártyán keddi idő volt).
+  const napos = (t: string, terv: string) => (t.slice(0, 10) === terv ? hhmm(t) : `${napSzo(t)} ${hhmm(t)}`);
+  const csuszik = !!fel && fel.kezdes.slice(0, 10) > f.felNap;
   const meta = [
-    fel ? `fel ${hhmm(fel.kezdes)}` : null,
-    le && le !== fel ? `le ${e?.becsles ? "várható " : ""}${hhmm(le.erkezes)}` : null,
+    fel ? `fel ${napos(fel.kezdes, f.felNap)}` : null,
+    le && le !== fel ? `le ${e?.becsles ? "várható " : ""}${napos(le.erkezes, f.leNap)}` : null,
     e ? `${km(e.rakottKm)} km${e.uresKmElotte > 0 ? ` · ${km(e.uresKmElotte)} üres` : ""}` : null,
   ].filter(Boolean).join(" · ");
   return (
@@ -322,7 +325,7 @@ function FuvarKartya({ f, e, szerep, j }: { f: NapCella["fuvarok"][number]; e?: 
         ) : null}
       </div>
       <div className="flex items-center justify-between gap-2">
-        <span className={cn("min-w-0 truncate text-xs tabular-nums", MEDDO)}>{meta}</span>
+        <span className={cn("min-w-0 truncate text-xs tabular-nums", csuszik ? "font-semibold text-[var(--f2-red)]" : MEDDO)} title={csuszik ? "A becslés szerint a felrakás nem fér bele a megbízás napjába" : undefined}>{csuszik ? "csúszik · " : ""}{meta}</span>
         {j ? <PecsetSor pecsetek={j.pecsetek} kicsi /> : null}
       </div>
     </Link>
@@ -601,8 +604,8 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
         <HetSor s={heti} />
         {sav?.szabad && !nemDolgozik ? (
           <div className={cn("truncate text-xs", MEDDO)}>
-            Szabad: <b className="text-foreground">{sav.szabad.cimke}</b>
-            {sav.szabad.honnan ? ` (${sav.szabad.honnan}${sav.szabad.km != null ? ` → ${km(sav.szabad.km)} km üres` : ""})` : ""}
+            {sav.szabad.honnan ? "Üres út" : "Szabad"}: <b className="text-foreground">{sav.szabad.cimke}</b>
+            {sav.szabad.honnan ? ` ${sav.szabad.honnan}-től${sav.szabad.km != null ? ` ${km(sav.szabad.km)} km` : ""}` : ""}
             {" · "}
             <Link
               href={k.kod ? ajanlatLap(k.kod) : "/fuvarozas2/timocom"}

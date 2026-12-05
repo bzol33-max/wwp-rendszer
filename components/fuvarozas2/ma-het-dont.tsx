@@ -79,7 +79,13 @@ export function RamVar({ adat, het, bejovo, jegyek, szerk, fuvarozas }: {
 }) {
   const l = dontLista(adat, het, bejovo);
   const t: Varo[] = [];
+  // Ami „Bejövő megbízás”-ként úgyis itt van, az ne szerepeljen „Élő eltérés”-ként is (2026-12-05: 2 megbízás 4 teendőnek látszott).
+  const bejovoIdk = new Set(fuvarozas ? l.hatarido.map((s) => s.id) : []);
+  const importJelzes = new Map(adat.elteresek.filter((e) => e.kulcs.startsWith("ell-")).map((e) => [e.kulcs.slice(4), e]));
+  // Kocsik, amelyekre fuvar adható: ami dolgozik (nem helykitöltő, nem várakozó).
+  const dolgozo = new Map(adat.kocsik.filter((k) => k.kod && !k.helykitolto && !k.varakozo).map((k) => [k.kod!, k.sofor ?? k.kod!]));
   for (const e of [...adat.elteresek, ...adat.nyugtazott]) {
+    if (e.kulcs.startsWith("ell-") && bejovoIdk.has(e.kulcs.slice(4))) continue;
     t.push({ kulcs: e.kulcs, szin: e.szin, cimke: "Élő eltérés", cim: e.cim, href: e.href, also: <>{e.badge}{e.sorok[0] ? ` · ${e.sorok[0]}` : ""}</> });
   }
   for (const x of l.kockazat) {
@@ -107,7 +113,11 @@ export function RamVar({ adat, het, bejovo, jegyek, szerk, fuvarozas }: {
     }
     for (const s of l.hatarido) {
       const m = s.magaban?.minosites ?? null;
-      const jo = s.legjobb;
+      // A megbízáson már álló kocsi az első (az importból jön); különben a legjobb hely — de csak dolgozó kocsi.
+      const sajatKod = s.jarmuKod ?? [...dolgozo.keys()].find((k) => (s.kocsiSzoveg ?? "").toUpperCase().includes(k.toUpperCase())) ?? null;
+      const jo = sajatKod && dolgozo.has(sajatKod) ? { kod: sajatKod, sofor: dolgozo.get(sajatKod)! }
+        : !sajatKod && !s.kocsiSzoveg && s.legjobb && dolgozo.has(s.legjobb.kod) ? s.legjobb : null;
+      const hianyos = importJelzes.get(s.id);
       t.push({
         kulcs: `bejovo:${s.id}`, szin: "amber", cimke: "Bejövő megbízás",
         cim: `${s.partner ?? "(nincs megbízó)"}${s.hivatkozas ? ` · ${s.hivatkozas}` : ""}`, href: `/fuvarozas2/tervezes?m=${s.id}`,
@@ -116,6 +126,7 @@ export function RamVar({ adat, het, bejovo, jegyek, szerk, fuvarozas }: {
             {varosNev(s.felrako ?? "") || "?"} → {varosNev(s.lerako ?? "") || "?"} · {napNevHosszu(s.felrakasNap).toLowerCase()} {hoNap(s.felrakasNap)}
             {s.fuvardij ? ` · ${new Intl.NumberFormat("hu-HU").format(Math.round(s.fuvardij))} ${s.penznem}` : " · nincs díj"}
             {m ? <span className={cn("font-semibold", MINOSITES[m])}> · magában {MINOSITES_NEV[m]}</span> : null}
+            {hianyos?.badge === "hiányos import" && hianyos.sorok[0] ? <span className="font-semibold text-[var(--f2-red)]"> · {hianyos.sorok[0]}</span> : null}
           </>
         ),
         gombok: (

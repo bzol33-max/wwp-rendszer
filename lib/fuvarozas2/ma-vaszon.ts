@@ -553,7 +553,8 @@ export async function getMaVaszon(): Promise<MaVaszon> {
         kulcs: `ell-${s.id}`,
         cim: `${s.partner ?? "(nincs megbízó)"}${s.hivatkozas ? ` · ${s.hivatkozas}` : ""}`,
         badge: hiany.length > 0 ? "hiányos import" : "jóváhagyásra vár",
-        kocsiKod: s.jarmu_kod, hely: s.partner ?? null,
+        // A kocsi oszlopában ebből látszik, MELYIK megbízás (2026-12-05: két azonos „Endo-Star Kft” sor állt egymás alatt).
+        kocsiKod: s.jarmu_kod, hely: `#${s.id} ${varosNev(s.felrako ?? "") ?? "?"} → ${varosNev(s.lerako ?? "") ?? "?"}`,
         szin: "amber",
         sorok: [
           hiany.length > 0 ? `Hiányzik: ${hiany.join(", ")}` : "Az import beolvasta, de még senki nem hagyta jóvá.",

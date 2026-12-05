@@ -150,6 +150,17 @@ if (P.nadudvar && P.szakoly) {
   eq("fűzés: ismeretlen kezdőpont → marad", napBelulFuzve(fuv, null).map((x) => x.id), ["317", "323"]);
 }
 
+// Napon belüli sorrend: a legkevesebb ÖSSZES üres km, nem a legközelebbi felrakó (2026-12-05, Micó hétfője).
+{
+  const Q = { nyirjako: { lat: 48.03, lon: 22.08 }, bugyi: { lat: 47.22, lon: 19.15 }, szamosszeg: { lat: 48.05, lon: 22.37 }, mateszalka: { lat: 47.95, lon: 22.32 }, debrecen: { lat: 47.53, lon: 21.63 } };
+  const g = (id: string, a: keyof typeof Q, b: keyof typeof Q, felNap: string, leNap = felNap): HetiFuvar => ({ ...f(id, "bp", "bp", felNap, leNap), fel: Q[a], le: Q[b] });
+  // A beolvasott (hibás) adattal: Szamosszeg → Mátészalka és Nyírjákó → Bugyi; Debrecenből Nyírjákó van közelebb.
+  eq("napi sorrend: a rövid kör előre, nincs 347 km visszaút", napBelulFuzve([g("467", "nyirjako", "bugyi", "2026-12-07", "2026-12-08"), g("468", "szamosszeg", "mateszalka", "2026-12-07")], Q.debrecen).map((x) => x.id), ["468", "467"]);
+  // A helyes adattal mindkettő Nyírjákón rakodik: döntetlen az első láb, az aznapi megy előre.
+  eq("napi sorrend: azonos felrakónál az aznapi előre", napBelulFuzve([g("467", "nyirjako", "bugyi", "2026-12-07", "2026-12-08"), g("468", "nyirjako", "mateszalka", "2026-12-07")], Q.debrecen).map((x) => x.id), ["468", "467"]);
+  eq("napi sorrend: három fuvar lánca", napBelulFuzve([g("c", "bugyi", "debrecen", "2026-12-07"), g("a", "debrecen", "nyirjako", "2026-12-07"), g("b", "nyirjako", "bugyi", "2026-12-07")], Q.debrecen).map((x) => x.id), ["a", "b", "c"]);
+}
+
 // Visszfuvar-riasztás (2. hullám #3).
 {
   eq("köv. munkanap: szerda → csütörtök", kovetkezoMunkanap("2026-10-14"), "2026-10-15");

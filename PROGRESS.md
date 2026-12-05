@@ -4389,3 +4389,17 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
   - tömör jegy (bal él a kocsi színe, késésnél piros/sárga), 4 kocsira tervezve (hiányzó kocsi = üres sor).
   - Adat, húzás, Számlázok / Jóváhagyás gomb, mobil nézet és a régi táblás nézet változatlan.
 - tsc + eslint tiszta; navigáció 28 ok, kocsi-sínek teszt zöld.
+
+### 2026-12-05 — Endo-Star Excel-beolvasás (#453/#468) és Micó hétfője a Kocsik lapon
+- Beolvasás: a kéthasábos .xls sablonban a felrakó „Ua.” (= a feladó, Nyírjákó), a rendeltetési hasábban két lerakó áll (Szamosszeg, Mátészalka). A sorok cellái üres cellák nélkül fűzve mentek a modellnek, így Szamosszeg felrakónak látszott.
+  - `excelSzovege`: a sima szöveg után ugyanaz oszlop-betűjellel (`[A] … | [F] …`); a kiolvasási utasítás új szakasza erre épít (Ua. = feladó, a rendeltetési hasáb címei mind lerakók, fogadási idő = `ido`, megjegyzés).
+  - `excelUaKifogas`: ha „Ua.” mellett a feladó települése nincs a kiolvasott felrakóban → kifogás, a sor ellenőrzésre megy. Teszt: `scripts/teszt-excel-oszlop.ts` (11), a három valódi fájlon is lefuttatva.
+  - A modell tényleges válaszát helyben NEM lehetett ellenőrizni (nincs kulcs) — élesben a #468 „Újraolvasás” gombjával kell megnézni. A #453 (már számlázva) és a #468 éles adatát nem írtuk át.
+- Kocsik lap:
+  - napon belüli sorrend: a legkevesebb ÖSSZES üres km (`legjobbNapiSorrend`), döntetlennél az aznapi fuvar előre — a „legközelebbi felrakó” szabály 347 km hamis üres utat adott;
+  - a fuvar-kártya kiírja a napot, ha a becslés más napra esik, és pirossal „csúszik”, ha a felrakás nem fér a megbízás napjába;
+  - lent „Szabad” csak fuvar nélküli napra, a rés „Üres út”;
+  - a kocsi oszlopában a jelzés: „jóváhagyásra vár · #id Fel → Le”;
+  - „Elfogadom”: a megbízáson álló kocsit ajánlja, nem dolgozó kocsit soha (eddig Micó megbízására „Jani hétfő” állt, és a gomb át is tette volna);
+  - a bejövő megbízás nem szerepel „Élő eltérés”-ként is.
+- Ág: `claude/endo-beolvasas-es-hetfo`. tsc + eslint tiszta; tervezes-het 88, utemterv 80, excel 11, kocsi-sínek 37, navigáció 28, kiolvasás-képes 22.

@@ -81,26 +81,56 @@ export function napBelulFuzve(rendezett: HetiFuvar[], kezdo: Pont | null): HetiF
   while (i < rendezett.length) {
     let j = i;
     while (j < rendezett.length && rendezett[j].felNap === rendezett[i].felNap) j++;
-    const maradek = rendezett.slice(i, j);
-    while (maradek.length) {
-      let leg = 0;
-      // Ami már megtörtént, az a tényleges sorrendjében jön (a legkorábbi felrakás előre).
-      const tenyes = maradek.map((f, n) => ({ n, ido: f.felIdo ?? null })).filter((x) => x.ido).sort((a, b) => a.ido!.localeCompare(b.ido!));
-      if (tenyes.length > 0) leg = tenyes[0].n;
-      else if (hol && maradek.length > 1) {
-        let legKm = Infinity;
-        maradek.forEach((f, n) => {
-          const km = f.fel ? legvonalKm(hol!, f.fel) : Infinity;
-          if (km < legKm) { legKm = km; leg = n; }
-        });
-      }
-      const [f] = maradek.splice(leg, 1);
-      ki.push(f);
-      hol = f.le ?? null;
-    }
+    const csoport = rendezett.slice(i, j);
+    // Ami már megtörtént, az a tényleges sorrendjében jön (a legkorábbi felrakás előre).
+    const tenyes = csoport.filter((f) => f.felIdo).sort((x, y) => x.felIdo!.localeCompare(y.felIdo!));
+    for (const f of tenyes) { ki.push(f); hol = f.le ?? null; }
+    const terv = csoport.filter((f) => !f.felIdo);
+    const sorrend = legjobbNapiSorrend(terv, hol);
+    for (const f of sorrend) { ki.push(f); hol = f.le ?? null; }
     i = j;
   }
   return ki;
+}
+
+/**
+ * Egy nap még el nem kezdett fuvarjainak sorrendje: az, amelyik ÖSSZESEN a legkevesebb üres km-t adja
+ * (a kocsi helyétől az első felrakóig, majd lerakótól a következő felrakóig). 2026-12-05: a „mindig a
+ * legközelebbi felrakó” szabály Micó hétfőjén előre vette a Nyírjákó → Bugyi fuvart, és utána 347 km
+ * üres út jött vissza Szamosszegre; fordítva szinte nincs üres út. Döntetlennél (pl. két fuvar ugyanonnan)
+ * az aznap le is rakható megy előre, a másnapra átnyúló a nap végére. 6 fuvar fölött a régi, mohó szabály.
+ */
+function legjobbNapiSorrend(terv: HetiFuvar[], hol: Pont | null): HetiFuvar[] {
+  if (terv.length < 2 || !hol) return terv;
+  const van = terv.filter((f) => f.fel);
+  const nincs = terv.filter((f) => !f.fel); // koordináta nélkül a végére, a sorrendjük marad
+  if (van.length < 2) return [...van, ...nincs];
+  if (van.length > 6) {
+    const maradek = [...van], ki: HetiFuvar[] = [];
+    let p: Pont | null = hol;
+    while (maradek.length) {
+      let leg = 0, legKm = Infinity;
+      maradek.forEach((f, n) => { const km = p ? legvonalKm(p, f.fel!) : Infinity; if (km < legKm) { legKm = km; leg = n; } });
+      const [f] = maradek.splice(leg, 1);
+      ki.push(f);
+      p = f.le ?? f.fel ?? null;
+    }
+    return [...ki, ...nincs];
+  }
+  let legjobb = van, legKm = Infinity, legBunt = Infinity;
+  const bejar = (eddig: HetiFuvar[], maradek: HetiFuvar[], p: Pont, km: number) => {
+    if (km > legKm + 1) return;
+    if (!maradek.length) {
+      // Büntetés: másnapra átnyúló fuvar után aznapi fuvar (az aznapit előbb kell lerakni).
+      let bunt = 0;
+      eddig.forEach((f, n) => { if (f.leNap > f.felNap) bunt += eddig.length - 1 - n; });
+      if (km < legKm - 1 || (Math.abs(km - legKm) <= 1 && bunt < legBunt)) { legjobb = eddig; legKm = km; legBunt = bunt; }
+      return;
+    }
+    maradek.forEach((f, n) => bejar([...eddig, f], maradek.filter((_, m) => m !== n), f.le ?? f.fel!, km + legvonalKm(p, f.fel!)));
+  };
+  bejar([], van, hol, 0);
+  return [...legjobb, ...nincs];
 }
 
 /** Kocsinként a hét rései (üres út ≥ 100 km) és napcellái. */
