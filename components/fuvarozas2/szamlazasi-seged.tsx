@@ -232,7 +232,7 @@ export function SzamlazasiSegedGomb({ megbizasId, kicsi = false }: { megbizasId:
   return (
     <>
       {kicsi
-        ? <button type="button" onClick={megnyit} className="rounded-full bg-[#0A84FF] px-2 py-px text-[10.5px] font-bold text-white hover:brightness-110">Számlázok</button>
+        ? <button type="button" onClick={megnyit} className="rounded-full bg-[#0A84FF] px-1.5 py-px text-[10px] font-bold text-white hover:brightness-110">Számlázok</button>
         : <Button size="sm" onClick={megnyit}>Számlázok</Button>}
       <Dialog open={nyitva} onOpenChange={setNyitva}>
         <DialogContent className="fuvarozas2 max-h-[92vh] overflow-y-auto sm:max-w-5xl">

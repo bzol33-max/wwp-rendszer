@@ -77,7 +77,7 @@ export function JovahagyasGomb({ megbizasId, kicsi = false }: { megbizasId: stri
 
   return (
     <button type="button" disabled={fut} onClick={jovahagy} title="Jóváhagyás → Tervezett"
-      className={kicsi ? "rounded-full bg-[#0A84FF] px-2 py-px text-[10.5px] font-bold text-white hover:brightness-110 disabled:opacity-60" : FO_GOMB}>
+      className={kicsi ? "rounded-full bg-[#0A84FF] px-1.5 py-px text-[10px] font-bold text-white hover:brightness-110 disabled:opacity-60" : FO_GOMB}>
       {fut ? "Jóváhagyás…" : kicsi ? "Jóváhagy" : "Jóváhagyás → Tervezett"}
     </button>
   );
