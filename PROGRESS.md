@@ -1,5 +1,11 @@
 # PROGRESS
 
+## 2026-12-05 — Egységes megbízás-kártya: „9 · Partner-fejsáv” (Zoltán választása 10 élő terv közül)
+- EGY kártya négy helyen: Kocsik lap (mai és heti kártya, `ma-het.tsx`), Megbízások kocsis nézet (`kocsi-sinek.tsx` `JegyKartya`), életút nézet (`asztal-kartya.tsx`).
+- Felül halvány, kocsiszínű fejsáv: partner (saját fuvarnál a másik fél, `fejsavNev`) és #szám; alatta útvonal + rövid díj (`RovidDij`: „178 e Ft” / „300 €”, a pontos összeg az egér alatt); legalul a pecsétek betűvel (B · F · L · Sz, `PecsetSor`) — zöld kész, kék keret a lejelenthető következő lépés (`PecsetLejelento betu`), piros/sárga késik.
+- A Számlázok és a Jóváhagy kis gomb a kártya jobb alsó sarkában (a linken kívül, `kicsi` változat) — nem nyújtja meg a kártyát. A régi `FajtaCimke` (BÉR/SAJÁT) törölve; a saját fuvart a zöld szél és fejsáv jelzi.
+- Teszt: teljes sor 0 hiba, eslint tiszta, build rendben.
+
 ## 2026-12-05 — Megbízások lap a Kocsik lap mintájára (Zoltán: „egységet szeretnék látni”; élő lapon mutatott terv, A + mind a 3 kiegészítés)
 - A lap kerete (rács + színfoltok) lekerült: a Megbízások is a `.lapSima` osztályt kapta; a régi `.lap` osztály törölve (már semmi nem használta).
 - Kocsik szerint (`kocsi-sinek.tsx`): szögletes, 20%-os kocsiszínű sávok, árnyék és vastag bal szegély nélkül, köztük 2 px; a kocsikártya a sáv széléig ér; természetes sormagasság (a választott „A”).

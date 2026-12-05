@@ -199,7 +199,7 @@ function SzamlazzUrlap({ adat, kesz, onMasol }: { adat: SzamlazasiSeged; kesz: s
 
 
 // `elszamolasJog`: a hívók adják; a számlaszám-mentés kikerült a segédből (2026-11-19), a prop megmaradt.
-export function SzamlazasiSegedGomb({ megbizasId }: { megbizasId: string; elszamolasJog?: boolean }) {
+export function SzamlazasiSegedGomb({ megbizasId, kicsi = false }: { megbizasId: string; elszamolasJog?: boolean; /** A kártya sarkában: kis címke-gomb, ami nem nyújtja meg a kártyát. */ kicsi?: boolean }) {
   const [nyitva, setNyitva] = useState(false);
   const [adat, setAdat] = useState<SzamlazasiSeged | null>(null);
   const [hiba, setHiba] = useState<string | null>(null);
@@ -231,7 +231,9 @@ export function SzamlazasiSegedGomb({ megbizasId }: { megbizasId: string; elszam
 
   return (
     <>
-      <Button size="sm" onClick={megnyit}>Számlázok</Button>
+      {kicsi
+        ? <button type="button" onClick={megnyit} className="rounded-full bg-[#0A84FF] px-2 py-px text-[10.5px] font-bold text-white hover:brightness-110">Számlázok</button>
+        : <Button size="sm" onClick={megnyit}>Számlázok</Button>}
       <Dialog open={nyitva} onOpenChange={setNyitva}>
         <DialogContent className="fuvarozas2 max-h-[92vh] overflow-y-auto sm:max-w-5xl">
           <DialogHeader>

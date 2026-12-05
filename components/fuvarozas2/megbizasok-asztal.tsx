@@ -351,22 +351,12 @@ function SzakaszOszlop({
                 kocsi={sor.jarmu_kod ? kocsiSzin?.[sor.jarmu_kod] : undefined}
                 pecsetek={jegyek?.[sor.id]}
                 szerkesztheto={szerkesztheto}
+                /* Számlázandó bérfuvar: Számlázási segéd (a számlaszám írását a setSzamlaSzam szerveroldalon a jogosultsághoz köti);
+                   beérkezett bérmegbízás: jóváhagyás. Mindkettő kis gomb a kártya sarkában (2026-12-05). */
+                akcio={sor.jelleg === "ber" && sor.szakasz === "szamlazasra" && !sor.szamla_szam
+                  ? <SzamlazasiSegedGomb megbizasId={sor.id} elszamolasJog={szamlazhat} kicsi />
+                  : sor.jelleg === "ber" && sor.allapot === "ellenorzesre_var" ? <JovahagyasGomb megbizasId={sor.id} kicsi /> : undefined}
               />
-              {/* Számlázandó bérfuvarnál a Számlázási segéd közvetlenül a kártya alatt
-                  (a kártya linkjén kívül). A számlaszám írását a setSzamlaSzam
-                  szerveroldalon a jogosultsághoz köti. */}
-              {sor.jelleg === "ber" && sor.szakasz === "szamlazasra" && !sor.szamla_szam ? (
-                <div className="mt-1 flex justify-end">
-                  <SzamlazasiSegedGomb megbizasId={sor.id} elszamolasJog={szamlazhat} />
-                </div>
-              ) : null}
-              {/* Beérkezett bérmegbízás: jóváhagyás közvetlenül a csempén (ugyanaz a
-                  valtAllapot, mint a részletoldal „Jóváhagyás → Tervezett” gombja). */}
-              {sor.jelleg === "ber" && sor.allapot === "ellenorzesre_var" ? (
-                <div className="mt-1 flex justify-end">
-                  <JovahagyasGomb megbizasId={sor.id} />
-                </div>
-              ) : null}
             </li>
           ))}
         </ul>

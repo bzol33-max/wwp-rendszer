@@ -14,12 +14,14 @@ const helyiMost = () => { const d = new Date(); return new Date(d.getTime() - d.
  * Ott jelenthető le, ahol a fuvar látszik (2026-12-05) — nem kell a megbízás lapjára menni.
  * A kártya maga link, ezért az ablak a <body>-ba kerül (portál), a kattintás pedig nem megy tovább a linkre.
  */
-export function PecsetLejelento({ fuvarId, tipus, hely, kicsi, keso }: {
+export function PecsetLejelento({ fuvarId, tipus, hely, kicsi, keso, betu }: {
   fuvarId: string;
   tipus: "felrako" | "lerako";
   /** A megálló városa a kis ablak címébe. */
   hely?: string | null;
   kicsi?: boolean;
+  /** A kártyán: betűs pecsét-négyzet (F / L) a kör helyett (2026-12-05). */
+  betu?: string;
   keso?: "nem" | "sarga" | "piros";
 }) {
   const [hol, setHol] = useState<{ x: number; y: number } | null>(null);
@@ -63,10 +65,10 @@ export function PecsetLejelento({ fuvarId, tipus, hely, kicsi, keso }: {
   return (
     <>
       <button type="button" onClick={nyit} title={`${nev} lejelentése`} aria-label={`${nev} lejelentése`}
-        className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-white font-bold leading-none ring-2 ring-inset transition hover:bg-[#0A84FF] hover:text-white",
+        className={cn("inline-flex shrink-0 items-center justify-center bg-white font-bold leading-none ring-inset transition hover:bg-[#0A84FF] hover:text-white",
           keso === "piros" ? "text-[#d93a2e] ring-[#d93a2e]" : keso === "sarga" ? "text-[#b97a00] ring-[#b97a00]" : "text-[#0A84FF] ring-[#0A84FF]/60",
-          kicsi ? "size-[22px] text-[13px]" : "size-7 text-base")}>
-        ＋
+          betu ? "h-[15px] min-w-4 rounded-[3px] px-0.5 text-[9px] font-extrabold ring-[1.5px]" : cn("rounded-full ring-2", kicsi ? "size-[22px] text-[13px]" : "size-7 text-base"))}>
+        {betu ?? "＋"}
       </button>
       {hol ? createPortal(
         <div ref={doboz} role="dialog" aria-label={`${nev} lejelentése`} onClick={(e) => e.stopPropagation()}

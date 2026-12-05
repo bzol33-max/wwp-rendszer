@@ -12,7 +12,7 @@ import type { KihasznaltsagSor } from "@/lib/fuvarozas2/kihasznaltsag";
 import type { KocsiSav } from "@/lib/fuvarozas2/kocsi-sav-alap";
 import { bejegyzesFuvarId, bejegyzesIdo, tipusNev, TAVOLLET_NEV, type Bejegyzes, type TavolletTipus } from "@/lib/fuvarozas2/bejegyzes-alap";
 import st from "@/components/fuvarozas2/ma-het.module.css";
-import { Dij, PecsetSor } from "@/components/fuvarozas2/kocsi-sinek";
+import { PecsetSor, RovidDij, fejsavNev } from "@/components/fuvarozas2/kocsi-sinek";
 import type { Jegy } from "@/lib/fuvarozas2/kocsi-sinek";
 import { ledolgozosSzombat, munkaszunetiNap } from "@/lib/jelenlet/shared";
 import { tachoCsik } from "@/lib/fuvarozas2/ma-kartya-alap";
@@ -182,11 +182,6 @@ function CsoportSorok({ sorok, e, ma }: { sorok: TukorSor[]; e?: FuvarEredmeny; 
 /** A megbízás id → jegy (pecsétek, díj) — a Megbízások lap adatából, hogy a fuvar a napjában mutassa az életútját. */
 export type JegyTerkep = Map<string, Jegy>;
 
-/** BÉR / SAJÁT címke telt színnel: a kettő ránézésre elválik. */
-function FajtaCimke({ sajat }: { sajat: boolean }) {
-  return <span className={cn("shrink-0 rounded px-1.5 py-px text-xs font-bold tracking-wide text-white", sajat ? "bg-[#1d7a2a]" : "bg-foreground")}>{sajat ? "SAJÁT" : "BÉR"}</span>;
-}
-
 function MaMegallok({ sorok, jegyek, eredmeny, ma, szerk = false }: { sorok: TukorSor[]; jegyek?: JegyTerkep; eredmeny?: Map<string, FuvarEredmeny>; ma?: string; szerk?: boolean }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -211,16 +206,16 @@ function MaMegallok({ sorok, jegyek, eredmeny, ma, szerk = false }: { sorok: Tuk
         }
         const j = jegyek?.get(String(f.fuvarId));
         return (
-          <div key={`f${f.fuvarId}`} className={cn("flex flex-col gap-1 rounded-lg px-2 py-1.5", st.kartya, f.jelleg === "sajat" && st.sajat)}>
-            <div className="flex items-baseline justify-between gap-2">
-              <Link href={reszlet(f.fuvarId)} className="flex min-w-0 items-baseline gap-1.5 text-sm font-semibold hover:underline">
-                <FajtaCimke sajat={f.jelleg === "sajat"} />
-                <span className="truncate">{f.partner}</span>
-              </Link>
-              {j && f.jelleg !== "sajat" ? <span className="shrink-0"><Dij j={j} tomor /></span> : null}
+          <div key={`f${f.fuvarId}`} className={cn(st.kartya, f.jelleg === "sajat" && st.sajat)}>
+            {/* „9 · Partner-fejsáv” kártya (2026-12-05): felül a partner, a díj és a #szám; alatta a mai megállók; legalul a betűs pecsétek. */}
+            <Link href={reszlet(f.fuvarId)} className={cn(st.fejsav, "hover:underline")} title={f.hivatkozas ? `${f.partner} · ${f.hivatkozas}` : f.partner}>
+              <b className="min-w-0 truncate font-bold">{fejsavNev(f.partner)}</b>
+              <span className="ml-auto flex shrink-0 items-baseline gap-1.5">{j ? <RovidDij j={j} /> : null}<span className={cn("text-[11px]", MEDDO)}>#{f.fuvarId}</span></span>
+            </Link>
+            <div className="flex flex-col gap-1 px-2 pb-1 pt-1">
+              <CsoportSorok sorok={cs.sorok} e={eredmeny?.get(String(f.fuvarId))} ma={ma} />
+              {j ? <PecsetSor pecsetek={j.pecsetek} lejelent={szerk && j.sor.allapot !== "ellenorzesre_var" ? { fuvarId: j.sor.id, felrako: varosNev(j.sor.felrako ?? "") || null, lerako: varosNev(j.sor.lerako ?? "") || null } : undefined} /> : null}
             </div>
-            <CsoportSorok sorok={cs.sorok} e={eredmeny?.get(String(f.fuvarId))} ma={ma} />
-            {j ? <div className="flex items-center justify-between gap-2"><span className={cn("truncate text-xs", MEDDO)}>#{f.fuvarId}{f.hivatkozas ? ` · ${f.hivatkozas}` : ""}</span><PecsetSor pecsetek={j.pecsetek} kicsi lejelent={szerk && j.sor.allapot !== "ellenorzesre_var" ? { fuvarId: j.sor.id, felrako: varosNev(j.sor.felrako ?? "") || null, lerako: varosNev(j.sor.lerako ?? "") || null } : undefined} /></div> : null}
           </div>
         );
       })}
@@ -308,27 +303,27 @@ function FuvarKartya({ f, e, szerep, j, szerk = false }: { f: NapCella["fuvarok"
     e ? `${km(e.rakottKm)} km${e.uresKmElotte > 0 ? ` · ${km(e.uresKmElotte)} üres` : ""}` : null,
   ].filter(Boolean).join(" · ");
   return (
-    <Link href={reszlet(f.id)} className={cn("block rounded-lg px-2 py-1", st.kartya, f.sajat && st.sajat, jel === "kesz" && "opacity-60")}>
-      <div className="flex items-baseline justify-between gap-2">
-        <div className="flex min-w-0 items-baseline gap-1.5">
-          <FajtaCimke sajat={f.sajat} />
-          <span className="truncate text-sm font-semibold">{f.cim}</span>
+    // „9 · Partner-fejsáv” kártya (2026-12-05) — ugyanaz, mint a Megbízások lapon: fejsáv (partner, #szám), útvonal + díj, betűs pecsétek, alatta az idők.
+    <Link href={reszlet(f.id)} className={cn("block", st.kartya, f.sajat && st.sajat, jel === "kesz" && "opacity-60")} title={`${f.cim} · #${f.id}`}>
+      <div className={st.fejsav}>
+        <b className="min-w-0 truncate font-bold">{fejsavNev(f.cim)}</b>
+        <span className={cn("ml-auto shrink-0 text-[11px]", MEDDO)}>#{f.id}</span>
+      </div>
+      <div className="px-2 pb-1 pt-0.5">
+        <div className="flex items-baseline gap-2">
+          <span className="min-w-0 truncate text-[13px] font-semibold">{f.felVaros} → {f.leVaros}</span>
+          <span className="ml-auto shrink-0">{j ? <RovidDij j={j} /> : !f.sajat && e?.dijFt != null ? <b className="text-[13px] tabular-nums">{ftSzoveg(e.dijFt)}</b> : null}</span>
         </div>
-        {j && !f.sajat ? <span className="shrink-0"><Dij j={j} tomor /></span> : !j && e?.dijFt != null ? <b className="shrink-0 text-sm tabular-nums">{ftSzoveg(e.dijFt)}</b> : null}
-      </div>
-      <div className="flex items-baseline gap-2 text-[13px]">
-        <span className="min-w-0 truncate">{f.felVaros} → {f.leVaros}</span>
-        <span className={cn("shrink-0 text-xs", MEDDO)}>#{f.id}</span>
-        {jel === "kesz" ? <span className="shrink-0 text-xs font-semibold text-[var(--f2-mint)]">✓ kész</span> : jel === "uton" ? <span className="shrink-0 text-xs font-semibold text-primary">úton</span> : null}
-        {t != null ? (
-          <span className={cn("ml-auto shrink-0 text-xs font-semibold tabular-nums", t < 0 ? "text-[var(--f2-red)]" : t < 60 ? "text-[var(--f2-amb)]" : MEDDO)} title={t >= 0 ? `${t} perc tartalék` : `${-t} perc késés`}>
-            {t < 0 ? "−" : "+"}{Math.abs(t)} p
-          </span>
-        ) : null}
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <span className={cn("min-w-0 truncate text-xs tabular-nums", csuszik ? "font-semibold text-[var(--f2-red)]" : MEDDO)} title={csuszik ? "A becslés szerint a felrakás nem fér bele a megbízás napjába" : undefined}>{csuszik ? "csúszik · " : ""}{meta}</span>
-        {j ? <PecsetSor pecsetek={j.pecsetek} kicsi lejelent={szerk && j.sor.allapot !== "ellenorzesre_var" ? { fuvarId: j.sor.id, felrako: varosNev(j.sor.felrako ?? "") || null, lerako: varosNev(j.sor.lerako ?? "") || null } : undefined} /> : null}
+        <div className="mt-0.5 flex items-center gap-1.5">
+          {j ? <PecsetSor pecsetek={j.pecsetek} lejelent={szerk && j.sor.allapot !== "ellenorzesre_var" ? { fuvarId: j.sor.id, felrako: varosNev(j.sor.felrako ?? "") || null, lerako: varosNev(j.sor.lerako ?? "") || null } : undefined} /> : null}
+          {jel === "kesz" ? <span className="shrink-0 text-xs font-semibold text-[var(--f2-mint)]">✓ kész</span> : jel === "uton" ? <span className="shrink-0 text-xs font-semibold text-primary">úton</span> : null}
+          {t != null ? (
+            <span className={cn("ml-auto shrink-0 text-xs font-semibold tabular-nums", t < 0 ? "text-[var(--f2-red)]" : t < 60 ? "text-[var(--f2-amb)]" : MEDDO)} title={t >= 0 ? `${t} perc tartalék` : `${-t} perc késés`}>
+              {t < 0 ? "−" : "+"}{Math.abs(t)} p
+            </span>
+          ) : null}
+        </div>
+        {meta || csuszik ? <div className={cn("truncate text-xs tabular-nums", csuszik ? "font-semibold text-[var(--f2-red)]" : MEDDO)} title={csuszik ? "A becslés szerint a felrakás nem fér bele a megbízás napjába" : undefined}>{csuszik ? "csúszik · " : ""}{meta}</div> : null}
       </div>
     </Link>
   );

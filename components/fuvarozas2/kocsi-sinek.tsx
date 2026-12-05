@@ -23,29 +23,50 @@ const SZIN: Record<Jegy["szin"], string> = {
   lerakas: "var(--f2-blue)", szamla: "#6a3bc4", kesz: "var(--f2-mint)",
 };
 
-export function PecsetSor({ pecsetek, kicsi = false, lejelent }: {
+/** A pecsétek betűvel (2026-12-05, „9 · Partner-fejsáv” kártya): B · F · L · Sz — zöld = megvan (a dátum az egér alatt),
+ *  kék keret = a következő, lejelenthető lépés, piros / sárga = késik, szürke = még nincs. */
+const PECSET_BETU = ["B", "F", "L", "Sz"] as const;
+export function PecsetSor({ pecsetek, lejelent }: {
   pecsetek: Pecset[];
-  /** Tömör kártyán: 22 px-es pecsét. */
+  /** Régi méret-kapcsoló; a betűs pecsétnek egy mérete van. */
   kicsi?: boolean;
   /** Ha meg van adva (szerkesztési joggal): az első üres Felvétel / Lerakás pecsét kattintható, ott jelenthető le. */
   lejelent?: { fuvarId: string; felrako?: string | null; lerako?: string | null };
 }) {
   const elsoUres = lejelent ? pecsetek.find((p) => (p.kulcs === "felvetel" || p.kulcs === "lerakas") && !p.nap)?.kulcs : undefined;
   return (
-    <span className="flex gap-1">
+    <span className="flex shrink-0 gap-0.5">
       {pecsetek.map((p, i) => {
         const cim = `${PECSET_NEVEK[i]}${p.nap ? ` · ${p.nap}` : p.keso !== "nem" ? " · késik" : ""}`;
-        const alap = cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold tabular-nums", kicsi ? "size-[22px] text-[8px] tracking-tighter" : "size-7 text-[9px]");
+        const alap = "inline-flex h-[15px] min-w-4 shrink-0 items-center justify-center rounded-[3px] px-0.5 text-[9px] font-extrabold leading-none";
         if (lejelent && p.kulcs === elsoUres) {
-          return <PecsetLejelento key={p.kulcs} fuvarId={lejelent.fuvarId} tipus={p.kulcs === "felvetel" ? "felrako" : "lerako"} hely={p.kulcs === "felvetel" ? lejelent.felrako : lejelent.lerako} kicsi={kicsi} keso={p.keso} />;
+          return <PecsetLejelento key={p.kulcs} fuvarId={lejelent.fuvarId} tipus={p.kulcs === "felvetel" ? "felrako" : "lerako"} hely={p.kulcs === "felvetel" ? lejelent.felrako : lejelent.lerako} keso={p.keso} betu={PECSET_BETU[i]} />;
         }
-        if (p.nap) return <span key={p.kulcs} title={cim} className={cn(alap, "-rotate-6 bg-[var(--f2-mint)] text-white")}>{p.nap.slice(5).replace("-", ".")}</span>;
-        if (p.keso === "piros") return <span key={p.kulcs} title={cim} className={cn(alap, "text-[var(--f2-red)] ring-2 ring-inset ring-[var(--f2-red)]")}>!</span>;
-        if (p.keso === "sarga") return <span key={p.kulcs} title={cim} className={cn(alap, "text-[var(--f2-amb)] ring-2 ring-inset ring-[var(--f2-amb)]")}>…</span>;
-        return <span key={p.kulcs} title={cim} className={cn(alap, "text-muted-foreground/40 ring-1 ring-inset ring-foreground/15")}>—</span>;
+        const szin = p.nap ? "bg-[var(--f2-mint)] text-white"
+          : p.keso === "piros" ? "bg-[var(--f2-red)] text-white"
+          : p.keso === "sarga" ? "bg-[var(--f2-amb)] text-white"
+          : "text-muted-foreground/60 ring-1 ring-inset ring-foreground/15";
+        return <span key={p.kulcs} title={cim} className={cn(alap, szin)}>{PECSET_BETU[i]}</span>;
       })}
     </span>
   );
+}
+
+/** A kártya fejsávjába a partner: saját fuvarnál a Well-Worn helyett a másik fél („Well-Worn → Fabrika” → „Fabrika”). */
+export function fejsavNev(cim: string): string {
+  const reszek = cim.split("→").map((x) => x.trim()).filter(Boolean);
+  if (reszek.length < 2) return cim;
+  return [...reszek].reverse().find((x) => !/well-?\s?worn/i.test(x)) ?? reszek[reszek.length - 1];
+}
+
+/** Rövid díj a kártyára: „178 e Ft” / „300 €” (az egér alatt a pontos összeg és a forint-érték). */
+export function RovidDij({ j }: { j: Jegy }) {
+  const s = j.sor;
+  if (s.jelleg === "sajat" || s.fuvardij == null) return null;
+  const eur = (s.fuvardij_penznem || "").toUpperCase() === "EUR";
+  const pontos = formatFt(Number(s.fuvardij), s.fuvardij_penznem || "Ft");
+  const cim = eur ? `${pontos}${j.dijFt != null ? ` ≈ ${formatFt(Math.round(j.dijFt))}` : ""}${j.arfolyamElozetes ? " · előzetes árfolyam" : ""}` : pontos;
+  return <b className="shrink-0 whitespace-nowrap text-[13px] tabular-nums" title={cim}>{eur ? `${Math.round(Number(s.fuvardij)).toLocaleString("hu-HU")} €` : eFt(Number(s.fuvardij))}</b>;
 }
 
 export function Dij({ j, tomor = false }: { j: Jegy; /** Egy sorban: az összeg, mellette kicsiben a forint-érték. */ tomor?: boolean }) {
@@ -77,34 +98,37 @@ function JegyKartya({ j, szuro, huzhatoNap, szerkesztheto, szamlazhat = false }:
   // Lerakta a sofőr, számla még nincs: „Számlázok” — a számla minden mezője másolható (Számlázási segéd).
   const szamlazando = s.jelleg === "ber" && !s.szamla_szam && j.pecsetek.some((p) => p.kulcs === "lerakas" && p.nap);
   const keses = j.szin === "piros" || j.szin === "sarga";
-  // Tömör kártya, mint a Kocsik lapon: a bal él a kocsi színe; késésnél a jelzés színe (piros / sárga).
+  const cim = megbizasCim(s);
+  // „9 · Partner-fejsáv” kártya (2026-12-05): a teendő gombja a kártya jobb alsó sarkában, a linken kívül — nem nyújtja meg a kártyát.
   const belso = (
-    <>
-      <Link href={href} scroll={false} className={cn("block rounded-lg px-2 py-1.5 text-sm", st.kartya, sajat && st.sajat)} style={keses ? { borderLeftColor: SZIN[j.szin] } : undefined}>
-        <span className="flex items-baseline justify-between gap-2">
-          <span className="flex min-w-0 items-baseline gap-1.5">
-            <span className={cn("shrink-0 rounded px-1.5 py-px text-xs font-bold tracking-wide text-white", sajat ? "bg-[#1d7a2a]" : "bg-foreground")}>{sajat ? "SAJÁT" : "BÉR"}</span>
-            <strong className="truncate font-semibold">{megbizasCim(s)}</strong>
-          </span>
-          {sajat ? null : <span className="shrink-0"><Dij j={j} tomor /></span>}
+    <div className={cn(st.kartya, sajat && st.sajat)} style={keses ? { borderLeftColor: SZIN[j.szin] } : undefined}>
+      <Link href={href} scroll={false} className="block" title={`${cim} · #${s.id}`}>
+        <span className={st.fejsav}>
+          <b className="min-w-0 truncate font-bold">{fejsavNev(cim)}</b>
+          <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">#{s.id}</span>
         </span>
-        <span className="block truncate text-[13px]">{varos(s.felrako)} → {utolsoVaros(s.lerako)} <span className="text-xs text-muted-foreground">#{s.id}</span></span>
-        <span className="mt-0.5 flex items-center justify-between gap-2">
-          <PecsetSor pecsetek={j.pecsetek} kicsi lejelent={szerkesztheto && !["ellenorzesre_var", "lezart"].includes(s.allapot ?? "") ? { fuvarId: s.id, felrako: varos(s.felrako), lerako: utolsoVaros(s.lerako) } : undefined} />
-          <span className={cn("whitespace-nowrap text-xs tabular-nums", j.szin === "piros" ? "font-semibold text-[var(--f2-red)]" : "text-muted-foreground")}>{j.lepesbenNap} nap</span>
+        <span className="block px-2 pb-1 pt-0.5">
+          <span className="flex items-baseline gap-2">
+            <span className="min-w-0 truncate text-[13px] font-semibold">{varos(s.felrako)} → {utolsoVaros(s.lerako)}</span>
+            <span className="ml-auto"><RovidDij j={j} /></span>
+          </span>
+          <span className="mt-0.5 flex items-center gap-1.5">
+            <PecsetSor pecsetek={j.pecsetek} lejelent={szerkesztheto && !["ellenorzesre_var", "lezart"].includes(s.allapot ?? "") ? { fuvarId: s.id, felrako: varos(s.felrako), lerako: utolsoVaros(s.lerako) } : undefined} />
+            {j.lepesbenNap > 0 ? <span className={cn("whitespace-nowrap text-[11px] tabular-nums", j.szin === "piros" ? "font-bold text-[var(--f2-red)]" : "text-muted-foreground")} title="Ennyi napja van ebben a lépésben">{j.lepesbenNap} n</span> : null}
+          </span>
         </span>
       </Link>
       {jovahagyando || szamlazando ? (
-        <div className="mt-1 flex justify-end gap-1.5">
-          {jovahagyando ? <JovahagyasGomb megbizasId={s.id} /> : null}
-          {szamlazando ? <SzamlazasiSegedGomb megbizasId={s.id} elszamolasJog={szamlazhat} /> : null}
+        <div className="absolute bottom-1 right-2 flex gap-1">
+          {jovahagyando ? <JovahagyasGomb megbizasId={s.id} kicsi /> : null}
+          {szamlazando ? <SzamlazasiSegedGomb megbizasId={s.id} elszamolasJog={szamlazhat} kicsi /> : null}
         </div>
       ) : null}
-    </>
+    </div>
   );
   return szerkesztheto && huzhatoNap
     ? <HuzhatoJegy id={s.id} jelleg={s.jelleg} nap={huzhatoNap}>{belso}</HuzhatoJegy>
-    : <li className="w-60 shrink-0">{belso}</li>;
+    : <li className="w-56 shrink-0">{belso}</li>;
 }
 
 const HONAP = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];

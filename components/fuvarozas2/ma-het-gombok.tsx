@@ -58,7 +58,7 @@ export function BejovoGombok({ id, allapot, kocsiKod, cimke }: { id: string; all
 
 /** Beérkezett bérmegbízás csempéjén: „Jóváhagyás → Tervezett” kocsi-választás
  *  nélkül — ugyanaz a `valtAllapot`, mint a részletoldalon. */
-export function JovahagyasGomb({ megbizasId }: { megbizasId: string }) {
+export function JovahagyasGomb({ megbizasId, kicsi = false }: { megbizasId: string; /** A kártya sarkában: kis címke-gomb. */ kicsi?: boolean }) {
   const router = useRouter();
   const [fut, start] = useTransition();
 
@@ -76,8 +76,9 @@ export function JovahagyasGomb({ megbizasId }: { megbizasId: string }) {
   }
 
   return (
-    <button type="button" disabled={fut} onClick={jovahagy} className={FO_GOMB}>
-      {fut ? "Jóváhagyás…" : "Jóváhagyás → Tervezett"}
+    <button type="button" disabled={fut} onClick={jovahagy} title="Jóváhagyás → Tervezett"
+      className={kicsi ? "rounded-full bg-[#0A84FF] px-2 py-px text-[10.5px] font-bold text-white hover:brightness-110 disabled:opacity-60" : FO_GOMB}>
+      {fut ? "Jóváhagyás…" : kicsi ? "Jóváhagy" : "Jóváhagyás → Tervezett"}
     </button>
   );
 }

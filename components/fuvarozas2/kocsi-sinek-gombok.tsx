@@ -61,7 +61,7 @@ export function HuzhatoJegy({ id, jelleg, nap, children }: { id: string; jelleg:
     <li
       draggable
       onDragStart={(e) => { e.dataTransfer.setData(HUZAS_TIPUS, JSON.stringify({ id, jelleg, nap })); e.dataTransfer.effectAllowed = "move"; }}
-      className="w-60 shrink-0 cursor-grab active:cursor-grabbing"
+      className="w-56 shrink-0 cursor-grab active:cursor-grabbing"
       title="Fogd meg és húzd a kocsi sínjére"
     >
       {children}
