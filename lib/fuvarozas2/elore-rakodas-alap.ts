@@ -15,8 +15,8 @@ function tavKm(a: { lat: number; lon: number }, b: { lat: number; lon: number })
 /** Rakodásnak látszó állás: legalább 15 perc, legfeljebb 5 óra (a hosszabb éjszakai / hétvégi parkolás). */
 export const RAKODAS_MIN_SEC = 15 * 60;
 export const RAKODAS_MAX_SEC = 5 * 3600;
-/** Ennyire közel kell állnia a felrakó koordinátájához. */
-export const FELRAKO_SUGAR_KM = 0.6;
+/** Ennyire közel kell állnia a felrakó koordinátájához — ugyanaz a 2 km, amivel a GPS-figyelő is egyeztet (idovonal.ts CIM_TAVOLSAG_KM); a 600 m élesben nem találta meg Gergő pénteki rakodását (#466). */
+export const FELRAKO_SUGAR_KM = 2;
 
 /** A kocsi legutóbbi, rakodásnak látszó állása a felrakónál `tol` óta — vagy null. */
 export function felrakonalAllt(szakaszok: AllasSzakasz[], felrako: { lat: number; lon: number }, tol: Date): { kezdet: Date; veg: Date } | null {

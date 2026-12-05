@@ -14,6 +14,7 @@ t("1 óra a felrakónál → találat", felrakonalAllt([allas("2026-12-04T11:00:
 t("5 perc megállás → nem", felrakonalAllt([allas("2026-12-04T11:00:00Z", "2026-12-04T11:05:00Z")], FEL, tol) === null);
 t("éjszakai parkolás (14 óra) → nem", felrakonalAllt([allas("2026-12-03T17:00:00Z", "2026-12-04T07:00:00Z")], FEL, tol) === null);
 t("3 km-rel arrébb → nem", felrakonalAllt([allas("2026-12-04T11:00:00Z", "2026-12-04T12:00:00Z", FEL.lat + 0.03)], FEL, tol) === null);
+t("1,5 km-re → találat", felrakonalAllt([allas("2026-12-04T11:00:00Z", "2026-12-04T12:00:00Z", FEL.lat + 0.0135)], FEL, tol) !== null);
 t("400 m-re → találat", felrakonalAllt([allas("2026-12-04T11:00:00Z", "2026-12-04T12:00:00Z", FEL.lat + 0.0035)], FEL, tol) !== null);
 t("a visszatekintés előtt → nem", felrakonalAllt([allas("2026-12-01T11:00:00Z", "2026-12-01T12:00:00Z")], FEL, tol) === null);
 t("vezetés-szakasz → nem", felrakonalAllt([{ ...allas("2026-12-04T11:00:00Z", "2026-12-04T12:00:00Z"), tipus: "vezetes" }], FEL, tol) === null);
