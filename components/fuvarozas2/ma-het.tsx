@@ -298,11 +298,12 @@ function FuvarKartya({ f, e, szerep, j }: { f: NapCella["fuvarok"][number]; e?: 
   }
   const t = e?.legszukebbTartalek ?? null;
   // Ha a becslés más napra esik, mint a megbízás napja, a nap is kiírva (2026-12-05: „fel 06:13” a hétfői kártyán keddi idő volt).
-  const napos = (t: string, terv: string) => (t.slice(0, 10) === terv ? hhmm(t) : `${napSzo(t)} ${hhmm(t)}`);
+  // A kártya a felrakás napján áll: ami nem arra a napra esik, annál a nap is kiírva (2026-12-05: „le 06:35” keddi idő volt a hétfői kártyán).
+  const napos = (t: string) => (t.slice(0, 10) === f.felNap ? hhmm(t) : `${napSzo(t)} ${hhmm(t)}`);
   const csuszik = !!fel && fel.kezdes.slice(0, 10) > f.felNap;
   const meta = [
-    fel ? `fel ${napos(fel.kezdes, f.felNap)}` : null,
-    le && le !== fel ? `le ${e?.becsles ? "várható " : ""}${napos(le.erkezes, f.leNap)}` : null,
+    fel ? `fel ${napos(fel.kezdes)}` : null,
+    le && le !== fel ? `le ${e?.becsles ? "várható " : ""}${napos(le.erkezes)}` : null,
     e ? `${km(e.rakottKm)} km${e.uresKmElotte > 0 ? ` · ${km(e.uresKmElotte)} üres` : ""}` : null,
   ].filter(Boolean).join(" · ");
   return (

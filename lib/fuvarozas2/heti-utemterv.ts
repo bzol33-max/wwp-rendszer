@@ -304,10 +304,12 @@ export async function szamoljUtemtervet(b: UtemBemenet, opciok: UtemOpciok = {})
         sor.map((f) => {
           const mind = megallokFuvar.get(f.id) ?? [];
           const bejegyzes = f.id.startsWith("bej:");
-          return { f, mind, keszFuvar: bejegyzes ? mind.every((x) => x.kesz) : fuvarJel(f.allapot) === "kesz", le: bejegyzes ? mind[0]?.pont ?? null : f.le };
+          return { f, mind, keszFuvar: bejegyzes ? mind.every((x) => x.kesz) : fuvarJel(f.allapot) === "kesz", le: bejegyzes ? mind[0]?.pont ?? null : f.le, leNap: f.leNap, felNap: f.felNap };
         }),
         l.elozoVeg ?? b.telephely,
-        maMod
+        maMod,
+        // GPS-hely mellett is: a menetidőt a GPS adja (gpsRaallas), a km-t ez a kiindulópont.
+        b.telephely
       ),
     };
   });

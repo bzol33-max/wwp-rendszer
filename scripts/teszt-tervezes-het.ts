@@ -1,7 +1,7 @@
 // Tervezés · A hét: rések, ajánlat-illesztés, kiket hívj (lib/fuvarozas2/tervezes-het-alap.ts).
 // Futtatás: npx tsx scripts/teszt-tervezes-het.ts
 
-import { ajanlatFrissesseg, fuvarJel, hetEltolva, hetiReszek, napBelulFuzve, ablakKezdet, elozoMunkanap, munkanapLepes, tervAblak, kovetkezoMunkanap, riasztandoResek, riasztasOsszerak, type Res, type RiasztasAjanlat, illeszt, kiketHivj, kiosztatlanCellak, legjobbRes, tervHetNapjai, utKm, type HetiFuvar } from "@/lib/fuvarozas2/tervezes-het-alap";
+import { induloHely, ajanlatFrissesseg, fuvarJel, hetEltolva, hetiReszek, napBelulFuzve, ablakKezdet, elozoMunkanap, munkanapLepes, tervAblak, kovetkezoMunkanap, riasztandoResek, riasztasOsszerak, type Res, type RiasztasAjanlat, illeszt, kiketHivj, kiosztatlanCellak, legjobbRes, tervHetNapjai, utKm, type HetiFuvar } from "@/lib/fuvarozas2/tervezes-het-alap";
 
 let ok = 0, bad = 0;
 function eq(nev: string, kapott: unknown, vart: unknown) {
@@ -159,6 +159,16 @@ if (P.nadudvar && P.szakoly) {
   // A helyes adattal mindkettő Nyírjákón rakodik: döntetlen az első láb, az aznapi megy előre.
   eq("napi sorrend: azonos felrakónál az aznapi előre", napBelulFuzve([g("467", "nyirjako", "bugyi", "2026-12-07", "2026-12-08"), g("468", "nyirjako", "mateszalka", "2026-12-07")], Q.debrecen).map((x) => x.id), ["468", "467"]);
   eq("napi sorrend: három fuvar lánca", napBelulFuzve([g("c", "bugyi", "debrecen", "2026-12-07"), g("a", "debrecen", "nyirjako", "2026-12-07"), g("b", "nyirjako", "bugyi", "2026-12-07")], Q.debrecen).map((x) => x.id), ["a", "b", "c"]);
+}
+
+// Honnan indul a kocsi GPS nélkül: másnapi felrakásnál az előző lerakótól, több nap szünet után a telephelyről.
+{
+  eq("induló: péntek → hétfő: telephely", induloHely({ leNap: "2026-12-04", veg: "Mezőkövesd" }, "2026-12-07"), null);
+  eq("induló: másnap rakodik: az előző lerakótól", induloHely({ leNap: "2026-12-07", veg: "Bugyi" }, "2026-12-08"), "Bugyi");
+  eq("induló: aznap rakodik: az előző lerakótól", induloHely({ leNap: "2026-12-07", veg: "Bugyi" }, "2026-12-07"), "Bugyi");
+  eq("induló: egy nap kimarad: telephely", induloHely({ leNap: "2026-12-07", veg: "Bugyi" }, "2026-12-09"), null);
+  eq("induló: nincs előző fuvar", induloHely(null, "2026-12-07"), null);
+  eq("induló: nincs következő fuvar: marad", induloHely({ leNap: "2026-12-04", veg: "Debrecen" }, null), "Debrecen");
 }
 
 // Visszfuvar-riasztás (2. hullám #3).

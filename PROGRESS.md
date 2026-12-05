@@ -4403,3 +4403,10 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
   - „Elfogadom”: a megbízáson álló kocsit ajánlja, nem dolgozó kocsit soha (eddig Micó megbízására „Jani hétfő” állt, és a gomb át is tette volna);
   - a bejövő megbízás nem szerepel „Élő eltérés”-ként is.
 - Ág: `claude/endo-beolvasas-es-hetfo`. tsc + eslint tiszta; tervezes-het 88, utemterv 80, excel 11, kocsi-sínek 37, navigáció 28, kiolvasás-képes 22.
+
+### 2026-12-05 (2) — Hétfői üres km: a kocsi nem a pénteki lerakótól indul
+- Zoltán: „111 km üres Gergőnél, Micónál 89 — ezek honnan jönnek?” → Mezőkövesd → Nyíregyháza, ill. Debrecen → Nyírjákó: a pénteki utolsó lerakótól, pedig mindkét kocsi a telephelyen állt.
+- Ok: a „nap végén hazamegy” szabály csak az ablak fuvarjai között élt; az ablak első (vagy az első még nem kész) fuvarja az előző lerakótól indult. A GPS-hely csak ≤ 3 órás jelnél számított, az álló kocsi hétvégén nem küld jelet.
+- Javítás: `induloHely` (ablak előtti lerakó), `lancKiindulasok(…, telephely)` és `hetiReszek` (ablakon belüli kész fuvar): ha a következő felrakás több mint egy nappal később van, a kocsi a telephelyről indul. Álló kocsinál az utolsó GPS-hely 96 óráig érvényes; a telephely 3 km-es körében = telephely.
+- Fuvar-kártya: a nap mindig kiírva, ha az idő nem a kártya (felrakás) napjára esik („le kedd 05:23”).
+- Ág: `claude/hetfoi-ures-km`. tsc + eslint tiszta; tervezes-het 94, utemterv 83, kocsi-sáv 113, ma-het-lap 35.

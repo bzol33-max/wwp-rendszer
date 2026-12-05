@@ -381,6 +381,16 @@ const kisvarda = (id: string, n: string, rakLe = 45): UtemFuvar =>
     ["A", P1, true, ["Budapest"]],
     ["B", P2, false, ["Budapest", "Győr"]],
   ]);
+  // Kész fuvar pénteken, a következő hétfőn: a kocsi közben hazament — a telephelyről indul (2026-12-05).
+  {
+    const TP = { lat: 47.77, lon: 21.93 };
+    const kesz = { f: "P", mind: A.mind.map((x) => ({ ...x, kesz: true })), keszFuvar: true, le: A.le, leNap: "2026-12-04", felNap: "2026-12-04" };
+    const hetfo = { ...B, mind: B.mind.map((x) => ({ ...x, kesz: false })), keszFuvar: false, leNap: "2026-12-07", felNap: "2026-12-07" };
+    const szombat = { ...hetfo, leNap: "2026-12-05", felNap: "2026-12-05" };
+    eq("11 péntek kész → hétfő: telephelyről", lancKiindulasok([kesz, hetfo], kezdo, true, { pont: TP, varos: "Szakoly" })[0].honnan.pont, TP);
+    eq("11 péntek kész → szombat: az előző lerakótól", lancKiindulasok([kesz, szombat], kezdo, true, { pont: TP, varos: "Szakoly" })[0].honnan.pont === TP, false);
+    eq("11 telephely megadása nélkül a régi viselkedés", lancKiindulasok([kesz, hetfo], kezdo, true)[0].honnan.pont === TP, false);
+  }
   eq("11 nem ma-mód: minden megálló, üres ráállás", ki(lancKiindulasok([A], kezdo, false)), [["A", P0, false, ["Nyírbátor", "Budapest"]]]);
   eq("11 semmi sem kész: a kezdőpontból, üres", ki(lancKiindulasok([B], kezdo, true)), [["B", P0, false, ["Budapest", "Győr"]]]);
   const tobb = { f: "T", mind: [m("felrako", "Nyírbátor", P1, true), m("lerako", "Budapest", P2, true), m("lerako", "Győr", P3, false)], keszFuvar: false, le: P3 };

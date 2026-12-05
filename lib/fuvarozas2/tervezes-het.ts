@@ -17,10 +17,10 @@ import { getFuvarBeallitasok } from "@/lib/beallitasok/fuvar";
 import { getTaroltKalkulaciok } from "@/lib/fuvarozas2/kalkulacio-tar";
 import { getTimocomAjanlatok } from "@/lib/fuvarozas2/timocom";
 import { getEurArfolyamok } from "@/lib/fuvarozas/arfolyam";
-import type { Pont } from "@/lib/fuvarozas2/tervezo-alap";
+import { legvonalKm, type Pont } from "@/lib/fuvarozas2/tervezo-alap";
 import { calculateToll, FIXED_VEHICLE } from "@/lib/fuvarozas/utdijkalkulacio";
 import {
-  ajanlatFrissesseg, hetiReszek, illeszt, kiketHivj, kiosztatlanCellak, legjobbRes, utKm,
+  ajanlatFrissesseg, hetiReszek, induloHely, illeszt, kiketHivj, kiosztatlanCellak, legjobbRes, utKm,
   riasztandoResek, riasztasOsszerak, szunetSavok, ablakKezdet, munkanapLepes, tervAblak, ABLAK_MUNKANAP, type RiasztasAjanlat, type VisszfuvarRiasztas,
   type AjanlatHely, type HetiFuvar, type HivandoPartner, type Illeszkedes, type MultFuvar, type NapCella, type Res,
 } from "@/lib/fuvarozas2/tervezes-het-alap";
@@ -274,7 +274,8 @@ export async function getTervezesHet(resKulcs?: string, het?: string): Promise<T
   const tachoMost = new Date();
   const tachok = kezdet === alapKezdet ? await legutobbiTacho().catch(() => new Map<string, never>()) : new Map<string, never>();
 
-  // A kocsik mostani GPS-helye (csak a mai nézetben, friss jel ≤ 3 óra).
+  // A kocsik mostani GPS-helye (csak a mai nézetben). Mozgó kocsinál friss jel kell (≤ 3 óra); az ÁLLÓ kocsi
+  // (gyújtás le, nem küld jelet) utolsó helye 4 napig érvényes — hétvégén így is tudjuk, hol parkol (2026-12-05).
   const mostHelyek = new Map<string, { pont: Pont; varos: string }>();
   if (kezdet === alapKezdet) {
     try {
@@ -283,8 +284,12 @@ export async function getTervezesHet(resKulcs?: string, het?: string): Promise<T
       for (const o of objok) {
         const p = o.obj ? poz.find((x) => x.objectId === o.obj) : undefined;
         const d = p ? parseEcofleetTimestamp(p.timestamp) : null;
-        if (p && d && Date.now() - d.getTime() <= 3 * 3600_000 && Number.isFinite(p.latitude) && Number.isFinite(p.longitude)) {
-          mostHelyek.set(o.kod, { pont: { lat: p.latitude, lon: p.longitude }, varos: "a mostani helye (GPS)" });
+        const kor = d ? Date.now() - d.getTime() : Infinity;
+        const all = p ? !(Number(p.speed) > 0) : false;
+        if (p && d && kor <= (all ? 96 : 3) * 3600_000 && Number.isFinite(p.latitude) && Number.isFinite(p.longitude)) {
+          const itt = { lat: p.latitude, lon: p.longitude };
+          // A telephelyen álló kocsi a telephelyről indul (ugyanaz a pont és név, mint a „haza” szakaszoknál).
+          mostHelyek.set(o.kod, legvonalKm(itt, telephely.pont) <= 3 ? telephely : { pont: itt, varos: "a mostani helye (GPS)" });
         }
       }
     } catch (e) {
@@ -297,7 +302,9 @@ export async function getTervezesHet(resKulcs?: string, het?: string): Promise<T
   const kocsikAlap = jarmuvek.map((j) => {
     const sajat = sorok.filter((s) => s.jarmu_kod === j.kod);
     const elozo = sajat.filter((s) => s.le_nap < napok[0] && s.le_lat != null).pop();
-    const elozoVeg = elozo ? { pont: pont(elozo.le_lat, elozo.le_lon)!, varos: varos(elozo.lerako) } : null;
+    // GPS nélkül: az előző lerakótól csak akkor indul, ha másnap rakodik; több nap szünet után a telephelyről (induloHely).
+    const elsoFelNap = sajat.filter((s) => s.le_nap >= napok[0] && !s.fel_teny).map((s) => s.fel_nap).sort()[0] ?? null;
+    const elozoVeg = induloHely(elozo ? { leNap: elozo.le_nap, veg: { pont: pont(elozo.le_lat, elozo.le_lon)!, varos: varos(elozo.lerako) } } : null, elsoFelNap);
     const r = hetiReszek(
       { kod: j.kod, sofor: j.sofor, fuvarok: sajat.map(hetiFuvar), elozoVeg, most: mostHelyek.get(j.kod) ?? null },
       napok, telephely, kmKoltseg, ma

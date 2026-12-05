@@ -364,15 +364,19 @@ export type LancHely = { pont: Pont | null; varos: string; cim: string | null };
  * már kész és az első hátralévő megálló lerakó — a ráállás valójában rakott menet.
  */
 export function lancKiindulasok<F, M extends LancMegalloBe>(
-  fuvarok: { f: F; mind: M[]; keszFuvar: boolean; le: Pont | null }[],
+  fuvarok: { f: F; mind: M[]; keszFuvar: boolean; le: Pont | null; /** A fuvar utolsó / első napja — a „közben hazament” döntéshez. */ leNap?: string; felNap?: string }[],
   kezdo: { pont: Pont; varos: string },
   maMod: boolean,
+  /** Ha meg van adva: a kész fuvar után több mint egy nappal induló első élő fuvar innen indul (a kocsi közben hazament — 2026-12-05). */
+  telephely?: { pont: Pont; varos: string },
 ): { f: F; megallok: M[]; honnan: LancHely; raallasRakott: boolean }[] {
   const hely = (m: M): LancHely => ({ pont: m.pont, varos: m.varos, cim: m.cim });
   let hol: LancHely = { pont: kezdo.pont, varos: kezdo.varos, cim: null };
   let vanMarElo = false;
+  let keszNap: string | null = null;
+  const napKul = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
   const ki: { f: F; megallok: M[]; honnan: LancHely; raallasRakott: boolean }[] = [];
-  for (const { f, mind, keszFuvar, le } of fuvarok) {
+  for (const { f, mind, keszFuvar, le, leNap, felNap } of fuvarok) {
     const hatra = maMod ? mind.filter((m) => !m.kesz) : mind;
     if (maMod && (keszFuvar || hatra.length === 0)) {
       // A már elvégzett fuvar csak a kiindulópontot adja (ha még nincs előtte élő fuvar).
@@ -381,6 +385,7 @@ export function lancKiindulasok<F, M extends LancMegalloBe>(
         const utolso = mind[mind.length - 1];
         if (u) hol = hely(u);
         else if (le) hol = { pont: le, varos: utolso?.varos ?? "", cim: utolso?.cim ?? null };
+        keszNap = leNap ?? null;
       }
       continue;
     }
@@ -390,6 +395,8 @@ export function lancKiindulasok<F, M extends LancMegalloBe>(
       if (kezdettKesz.length) {
         hol = hely(kezdettKesz[kezdettKesz.length - 1]);
         raallasRakott = hatra[0]?.tipus === "lerako" && mind.some((m) => m.kesz && m.tipus === "felrako");
+      } else if (telephely && keszNap && felNap && napKul(keszNap, felNap) > 1) {
+        hol = { pont: telephely.pont, varos: telephely.varos, cim: null };
       }
     }
     ki.push({ f, megallok: hatra, honnan: hol, raallasRakott });

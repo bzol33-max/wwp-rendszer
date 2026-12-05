@@ -74,6 +74,20 @@ export function utKm(a: Pont, b: Pont): number {
  * Budapest → Szakoly — nem fordítva (az 2 × 270 km hamis üres utat adott).
  * Koordináta nélküli fuvar a csoport végére kerül, a sorrendje megmarad.
  */
+/**
+ * Honnan indul a kocsi az ablak első fuvarjára, ha nincs friss GPS-jel: az előző lerakótól CSAK akkor,
+ * ha a következő felrakás legkésőbb másnap van (előreáll). Ha több nap telik el (hétvége, szabadnap),
+ * a kocsi közben hazament — a telephelyről indul (`null` = telephely). 2026-12-05: hétfőn Gergőnél
+ * „111 km üres Mezőkövesd → Nyíregyháza”, Micónál „89 km üres” (Debrecentől) állt, pedig mindkét kocsi
+ * péntek óta a telephelyen volt.
+ */
+export function induloHely<T>(elozo: { leNap: string; veg: T } | null, elsoFelNap: string | null): T | null {
+  if (!elozo) return null;
+  if (!elsoFelNap) return elozo.veg;
+  const napok = Math.round((Date.parse(`${elsoFelNap}T12:00:00Z`) - Date.parse(`${elozo.leNap}T12:00:00Z`)) / 86_400_000);
+  return napok > 1 ? null : elozo.veg;
+}
+
 export function napBelulFuzve(rendezett: HetiFuvar[], kezdo: Pont | null): HetiFuvar[] {
   const ki: HetiFuvar[] = [];
   let hol: Pont | null = kezdo;
@@ -151,7 +165,12 @@ export function hetiReszek(k: HetiKocsi, napok: string[], telephely: { pont: Pon
   let mostBeallitva = false;
   // Van-e úton lévő (felrakott, még le nem rakott) fuvar a sorban ez előtt.
   let rakottanUton = false;
+  // Az előző fuvar már kész, és a következő több mint egy nappal később rakodik: a kocsi közben hazament
+  // (GPS-hely nélkül ez a szabály; 2026-12-05: péntek Mezőkövesd → hétfő Nyíregyháza „111 km üres” volt).
+  let elozoKesz = false;
+  const napKul = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
   for (const f of heti) {
+    if (!k.most && elozoKesz && !f.felIdo && napKul(holNap, f.felNap) > 1) hol = telephely;
     // Az első még el nem kezdett mai/jövőbeli fuvar előtt a kocsi ott van, ahol a GPS mutatja —
     // KIVÉVE, ha épp rakottan visz egy fuvart: akkor a következő felrakóhoz annak a LERAKÓJÁTÓL
     // megy üresen, nem a pillanatnyi helyétől (2026-12-03: Micó Téglás → Budapest XXII rakottan,
@@ -171,6 +190,7 @@ export function hetiReszek(k: HetiKocsi, napok: string[], telephely: { pont: Pon
     }
     hol = f.le ? { pont: f.le, varos: f.leVaros } : null;
     holNap = f.leNap;
+    elozoKesz = fuvarJel(f.allapot) === "kesz";
   }
   if (heti.length && hol) {
     const km = utKm(hol.pont, telephely.pont);
