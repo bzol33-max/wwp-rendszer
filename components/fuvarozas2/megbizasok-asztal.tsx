@@ -28,7 +28,7 @@ import { elvinniSurgosseg } from "@/lib/megbizasok/elvinni-szabalyok";
 import { eletutOszlopok, type Fizetes } from "@/lib/fuvarozas2/eletut-tabla";
 
 /** Kocsi kódja → a kocsi színe és a sofőr neve (a Kocsik lap színei). */
-export type KocsiSzinek = Record<string, { c: string; nev: string }>;
+export type KocsiSzinek = Record<string, { c: string; l: string; nev: string }>;
 
 const NAPNEV = ["Vas", "Hét", "Kedd", "Sze", "Csüt", "Pén", "Szo"];
 

@@ -4434,3 +4434,9 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - Életút nézet: ugyanaz a fejléc és háttér; a szakasz-oszlopok sötét fejlécet kaptak a szakasz színével és a darabszámmal (`OszlopKeret`); tömör kártya a kocsi színével és a sofőr nevével, kattintható pecsétekkel (`AsztalKartya`); az 5 pénzes csempe egy vékony sor (`PenzCsempek vekony`); a „Saját fuvar” oszlop neve „Elvinni való”, a gyors rögzítő összecsukva.
 - Adat, szűrők, gombok (Számlázok, Jóváhagyás), mobil nézet változatlan. tsc + eslint tiszta, build lefut; navigáció, kocsi-sínek, munkaasztal, pénz-lista tesztek zöldek.
 - Ág: `claude/eletut-uj-stilus`.
+
+### 2026-12-05 (6) — A megbízás ablaka újratervezve („A · Széles ablak”)
+- Zoltán: „ha egy megbízásra nyomok, megjelenik egy ablak, ami elég gagyi, lapozni kell” — a 600 px-es oldalsáv 900 px magas képernyőn ~1640 px hosszú volt.
+- Asztalon (lg-től) középre nyíló, 1060 px széles ablak (`ReszletLap szeles`, `MegbizasReszlet ablak`): kocsi-színű fejléc (sofőr · #id megbízó · útvonal · díj · hivatkozás, Szerkesztés / Újraolvasás / ✕), életút-sáv pecsétekkel (a soron következő Felrakva / Lerakva ott kattintható), „Most: …” doboz a következő lépéssel és nagy gombbal, két hasáb; a Dokumentumok és a Napló összecsukva. 4 megbízáson mérve görgetés nélkül kifér (733–788 px).
+- A `MegbizasReszlet` kártyái névvel ellátott részekre bontva (fejKartya, megallokKartya, …) — a teljes oldal (`/megbizasok/[id]`) és a mobil ablak ugyanazt a sorrendet kapja, mint eddig.
+- tsc + eslint tiszta, build lefut; munkaasztal, kocsi-sínek, navigáció tesztek zöldek. Ág: `claude/megbizas-ablak`.

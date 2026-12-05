@@ -99,7 +99,7 @@ export default async function Page({ searchParams }: {
   // A kocsi-adat mindkét nézethez kell: a sínekhez, ill. az életút nézetben a kártyák kocsi-színéhez és pecsétjeihez.
   const kocsiAdat = await getKocsiSinekAdat([...asztal.ber, ...asztal.sajat], asztal.ma, !!q);
   const sinAdat = sinNezet ? kocsiAdat : null;
-  const kocsiSzin: KocsiSzinek = Object.fromEntries(kocsiAdat.sinek.map((s, i) => [s.kod, { c: OSZLOP_SZIN[i % OSZLOP_SZIN.length].c, nev: s.sofor && s.sofor !== "—" ? s.sofor : s.kod }]));
+  const kocsiSzin: KocsiSzinek = Object.fromEntries(kocsiAdat.sinek.map((s, i) => [s.kod, { c: OSZLOP_SZIN[i % OSZLOP_SZIN.length].c, l: OSZLOP_SZIN[i % OSZLOP_SZIN.length].l, nev: s.sofor && s.sofor !== "—" ? s.sofor : s.kod }]));
   const jegyPecsetek = Object.fromEntries([...kocsiAdat.sinek.flatMap((s) => s.jegyek), ...kocsiAdat.talca, ...kocsiAdat.kocsiNelkul].map((j) => [j.sor.id, j.pecsetek]));
   // Nézetkapcsoló (2026-12-05): mindig a kocsis nézet az alap; az életút a ?nezet=regi címen (és a pénz-szűrőknél).
   const nezetValto = (
@@ -261,7 +261,8 @@ export default async function Page({ searchParams }: {
           <BerFuvarUrlap kocsiLista={kocsiLista} id={lapon.sor.id} kezdo={berSzerk} megseHref={reszletLink(lapon.sor.id)} reszletHref={reszletLink(lapon.sor.id)} />
         </ReszletLap>
       ) : lapon ? (
-        <ReszletLap bezarHref={bezar} cim={`#${lapon.sor.id} · ${lapon.sor.partner_nev ?? (lapon.sor.jelleg === "sajat" ? "Saját fuvar" : "(nincs megbízó)")}`}>
+        <>
+        <ReszletLap className="flex lg:hidden" bezarHref={bezar} cim={`#${lapon.sor.id} · ${lapon.sor.partner_nev ?? (lapon.sor.jelleg === "sajat" ? "Saját fuvar" : "(nincs megbízó)")}`}>
           {szerkeszthet && lapon.sor.jelleg === "ber" && !lapon.sor.torolt ? (
             <div className="flex flex-wrap gap-2">
               <Link
@@ -283,6 +284,27 @@ export default async function Page({ searchParams }: {
             fuvarozasJog={jogok.szerkeszti}
           />
         </ReszletLap>
+        <ReszletLap szeles className="hidden lg:flex" bezarHref={bezar} cim={`#${lapon.sor.id} · ${lapon.sor.partner_nev ?? (lapon.sor.jelleg === "sajat" ? "Saját fuvar" : "(nincs megbízó)")}`}>
+          <MegbizasReszlet
+            {...lapon}
+            ablak
+            bezarHref={bezar}
+            kocsi={lapon.sor.jarmu_kod ? kocsiSzin[lapon.sor.jarmu_kod] : undefined}
+            fejlecGombok={
+              <>
+                {szerkeszthet && lapon.sor.jelleg === "ber" && !lapon.sor.torolt ? (
+                  <Link href={munkaasztalLink(szuro, { reszlet: lapon.sor.id, szerk: true })} scroll={false} className="rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">✎ Szerkesztés</Link>
+                ) : null}
+                {szerkeszthet && lapon.sor.jelleg === "ber" && !lapon.sor.torolt && lapon.sor.forras === "pdf_import" && lapon.sor.dokumentum_url ? <UjraolvasasGomb id={lapon.sor.id} utanaHref={bezar} /> : null}
+                {visszaveheto ? <VisszaveszemGomb id={lapon.sor.id} /> : null}
+              </>
+            }
+            szerkeszthet={jogok.elszamol}
+            elszamolasJog={jogok.elszamol}
+            fuvarozasJog={jogok.szerkeszti}
+          />
+        </ReszletLap>
+        </>
       ) : null}
       {szerkeszthet && uj && segedlet ? <div className="hidden lg:block"><ReszletLap bezarHref={bezar} cim="Új saját fuvar">{sajatFelso}</ReszletLap></div> : null}
     </div>

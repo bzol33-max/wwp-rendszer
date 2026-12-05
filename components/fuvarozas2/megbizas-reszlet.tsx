@@ -1,7 +1,8 @@
 "use client";
 
 import { ablakFelirat } from "@/lib/fuvarozas2/ablak-alap";
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,9 @@ import { irodaiMegalloKesz, visszavonMegalloKesz } from "@/lib/fuvarozas/sofor";
 import { SzamlazasiSegedGomb } from "@/components/fuvarozas2/szamlazasi-seged";
 import { PapirGomb } from "@/components/fuvarozas2/papir-gomb";
 import { PAPIR_HIANY_SZOVEG, PAPIR_NINCS_NYUGTAZVA } from "@/lib/megbizasok/papir-alap";
+import { megbizasCim, utolsoVaros, varos } from "@/lib/megbizasok/megjelenites";
+import { PecsetLejelento } from "@/components/fuvarozas2/pecset-lejelento";
+import { cn } from "@/lib/utils";
 
 const GOMB_CIMKE: Partial<Record<Allapot, string>> = {
   tervezett: "Jóváhagyás → Tervezett",
@@ -39,7 +43,16 @@ const VISSZA: Partial<Record<string, string>> = {
 
 export function MegbizasReszlet({
   sor, megallok, esemenyek, dokumentumok, celok, partnerJavaslatok = [], szerkeszthet, elszamolasJog, fuvarozasJog, egyOszlop = false,
+  ablak = false, kocsi, bezarHref, fejlecGombok,
 }: {
+  /** Széles ablak a listák fölött: kocsi-színű fejléc, életút-sáv, „Most:” doboz, két hasáb (2026-12-05). */
+  ablak?: boolean;
+  /** A kocsi színe és a sofőr neve a fejléchez. */
+  kocsi?: { c: string; l: string; nev: string };
+  /** Az ablak bezárása (✕) — csak ablak módban. */
+  bezarHref?: string;
+  /** A fejléc jobb oldalára kerülő gombok (Szerkesztés, Újraolvasás…). */
+  fejlecGombok?: React.ReactNode;
   sor: MegbizasSor; megallok: Megallo[]; esemenyek: Esemeny[]; dokumentumok: Dokumentum[]; celok: Allapot[];
   partnerJavaslatok?: PartnerAdatJavaslat[];
   szerkeszthet: boolean; elszamolasJog: boolean;
@@ -104,9 +117,8 @@ export function MegbizasReszlet({
   // Kézi kiskapu, amit az ellenőrző csak kontextussal enged:
   const keziLezaras = sor.allapot === "teljesitve" && sor.jelleg === "sajat" && !celok.includes("lezart");
 
-  return (
-    <div className={egyOszlop ? "flex flex-col gap-4" : "grid gap-4 lg:grid-cols-[2fr_1fr]"}>
-      <div className="flex flex-col gap-4">
+  const fejKartya = (
+    <>
         <Card>
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2 text-base">
@@ -138,6 +150,10 @@ export function MegbizasReszlet({
           </CardContent>
         </Card>
 
+    </>
+  );
+  const megallokKartya = (
+    <>
         <Card>
           <CardHeader><CardTitle className="text-base">Megállók</CardTitle></CardHeader>
           <CardContent className="flex flex-col gap-2 text-sm">
@@ -176,6 +192,10 @@ export function MegbizasReszlet({
           </CardContent>
         </Card>
 
+    </>
+  );
+  const naploKartya = (
+    <>
         <Card>
           <CardHeader><CardTitle className="text-base">Napló</CardTitle></CardHeader>
           <CardContent className="flex flex-col gap-1 text-sm">
@@ -189,9 +209,10 @@ export function MegbizasReszlet({
             ))}
           </CardContent>
         </Card>
-      </div>
-
-      <div className="flex flex-col gap-4">
+    </>
+  );
+  const muveletekKartya = (
+    <>
         <Card>
           <CardHeader><CardTitle className="text-base">Műveletek</CardTitle></CardHeader>
           <CardContent className="flex flex-col gap-2">
@@ -211,6 +232,10 @@ export function MegbizasReszlet({
           </CardContent>
         </Card>
 
+    </>
+  );
+  const elszamolasKartya = (
+    <>
         {sor.jelleg === "ber" ? (
           <Card>
             <CardHeader><CardTitle className="text-base">Elszámolás</CardTitle></CardHeader>
@@ -276,6 +301,10 @@ export function MegbizasReszlet({
           </Card>
         ) : null}
 
+    </>
+  );
+  const dokumentumKartya = (
+    <>
         <Card>
           <CardHeader><CardTitle className="text-base">Dokumentumok</CardTitle></CardHeader>
           <CardContent className="flex flex-col gap-1 text-sm">
@@ -324,6 +353,10 @@ export function MegbizasReszlet({
           </CardContent>
         </Card>
 
+    </>
+  );
+  const megjegyzesKartya = (
+    <>
         <Card>
           <CardHeader><CardTitle className="text-base">Megjegyzés</CardTitle></CardHeader>
           <CardContent className="flex flex-col gap-2">
@@ -337,6 +370,10 @@ export function MegbizasReszlet({
           </CardContent>
         </Card>
 
+    </>
+  );
+  const torlesResz = (
+    <>
         {fuvarozasJog && !sor.torolt ? (
           sor.szamla_szam || sor.kieg_szamla_szamok?.length ? (
             <p className="text-xs text-muted-foreground">Számlázott fuvar nem törölhető.</p>
@@ -381,6 +418,143 @@ export function MegbizasReszlet({
             </Button>
           </div>
         ) : null}
+    </>
+  );
+
+  if (ablak) {
+    // ── Széles ablak (2026-12-05, Zoltán: a régi oldalsó ablak „elég gagyi, lapozni kell” → „A” terv) ──
+    // Fejléc a kocsi színével, életút-sáv a pecsétekkel, „Most:” doboz a következő lépéssel, két hasáb; a ritkán
+    // kellő Napló és Dokumentumok összecsukva. Ugyanazok a kártyák, mint a teljes oldalon — csak más sorrendben.
+    const kesz = (m: Megallo) => m.sofor_kesz_at ?? m.gps_tavozas ?? null;
+    const felrakok = megallok.filter((m) => m.tipus === "felrako"), lerakok = megallok.filter((m) => m.tipus === "lerako");
+    const felKesz = felrakok.length > 0 && felrakok.every(kesz) ? kesz(felrakok[felrakok.length - 1]) : null;
+    const leKesz = lerakok.length > 0 && lerakok.every(kesz) ? kesz(lerakok[lerakok.length - 1]) : null;
+    const ber = sor.jelleg === "ber";
+    const lezart = sor.allapot === "lezart";
+    const lepesek: { nev: string; mikor: string | null; kesz: boolean }[] = [
+      { nev: "Beérkezett", mikor: sor.letrehozva_at, kesz: true },
+      { nev: "Felrakva", mikor: felKesz, kesz: !!felKesz },
+      { nev: "Lerakva", mikor: leKesz, kesz: !!leKesz },
+      ...(ber ? [
+        { nev: "Számla", mikor: null, kesz: !!sor.szamla_szam },
+        { nev: "Postázva", mikor: sor.postazva_at, kesz: !!sor.postazva_at },
+      ] : []),
+      { nev: "Lezárva", mikor: lezart ? sor.allapot_at : null, kesz: lezart },
+    ];
+    const most = lepesek.findIndex((l) => !l.kesz);
+    const elsoNyitott = megallok.findIndex((m) => !kesz(m));
+    const lejelenthet = szerkeszthet && fuvarozasJog && !["ellenorzesre_var", "lezart", "torolt"].includes(sor.allapot);
+    const foGomb = "h-10 px-4 text-sm font-bold";
+    // A következő lépés: cím, magyarázat, és ha van, egy nagy gomb.
+    const teendo: { cim: string; al?: string; gomb?: React.ReactNode } =
+      sor.torolt ? { cim: "Ez a fuvar törölve van" }
+      : sor.allapot === "ellenorzesre_var" ? { cim: "Most: jóvá kell hagyni", al: "Az import beolvasta — nézd át a megállókat és a díjat.", gomb: szerkeszthet && celok.includes("tervezett") ? <Button className={foGomb} disabled={pending} onClick={() => valt("tervezett")}>Jóváhagyás</Button> : undefined }
+      : elsoNyitott !== -1 ? {
+          cim: megallok[elsoNyitott].tipus === "felrako" ? "Most: felrakásra vár" : "Most: lerakásra vár",
+          al: `${megallok[elsoNyitott].cim_nyers} · terv ${formatNap(megallok[elsoNyitott].tervezett_nap)}`,
+          gomb: lejelenthet ? <Button className={foGomb} disabled={pending} onClick={() => setLejelent({ index: elsoNyitott, mikor: helyiMost() })}>{megallok[elsoNyitott].tipus === "felrako" ? "Felrakva…" : "Lerakva…"}</Button> : undefined,
+        }
+      : ber && !sor.szamla_szam ? { cim: "Most: számlázni kell", al: sor.papirok_beerkeztek_at ? "A papír megjött." : `${PAPIR_HIANY_SZOVEG} — számlázni így is lehet.`, gomb: <SzamlazasiSegedGomb megbizasId={sor.id} elszamolasJog={elszamolasJog} /> }
+      : ber && !sor.postazva_at ? { cim: "Most: postázni kell", al: `Számla: ${sor.szamla_szam}${sor.postazasi_cim ? ` · ${sor.postazasi_cim}` : " · postázási cím hiányzik"}`, gomb: szerkeszthet && celok.includes("postazva") ? <Button className={foGomb} disabled={pending} onClick={() => valt("postazva")}>Postázva ✓</Button> : undefined }
+      : lezart ? { cim: "Kész — lezárva" }
+      : elore.length > 0 ? { cim: `Most: ${ALLAPOT_CIMKE[sor.allapot]}`, gomb: szerkeszthet ? <Button className={foGomb} disabled={pending} onClick={() => valt(elore[0])}>{GOMB_CIMKE[elore[0]] ?? ALLAPOT_CIMKE[elore[0]]}</Button> : undefined }
+      : { cim: ALLAPOT_CIMKE[sor.allapot], al: ber && sor.postazva_at ? "Postázva — a fizetésre várunk." : undefined };
+    const rov = (iso: string | null) => (iso ? `${iso.slice(5, 7)}.${iso.slice(8, 10)}` : "✓");
+    const vanTovabbiLepes = szerkeszthet && (elore.length > 0 || vissza.length > 0 || keziLezaras);
+    const kc = kocsi?.c ?? (ber ? "#3a4656" : "#1d7a2a"), kl = kocsi?.l ?? (ber ? "#aab4c2" : "#8fd49a");
+    const tomor = "[&_[data-slot=card]]:gap-2 [&_[data-slot=card]]:rounded-xl [&_[data-slot=card]]:py-3 [&_[data-slot=card-header]]:px-3.5 [&_[data-slot=card-content]]:px-3.5 [&_[data-slot=card-title]]:text-[13px] [&_[data-slot=card-title]]:font-semibold [&_[data-slot=card-title]]:uppercase [&_[data-slot=card-title]]:tracking-wide [&_[data-slot=card-title]]:text-muted-foreground";
+    return (
+      <div className="flex min-h-0 flex-1 flex-col" style={{ "--kc": kc, "--kl": kl } as React.CSSProperties}>
+        <header className="flex shrink-0 border-b-4 border-[var(--kl)] text-white">
+          <div className="flex min-w-40 flex-col justify-center bg-[linear-gradient(180deg,var(--kc),color-mix(in_srgb,var(--kc)_62%,black))] px-4 py-2.5">
+            <b className="truncate text-lg font-extrabold leading-tight [text-shadow:0_1px_3px_rgba(0,0,0,.55)]">{kocsi?.nev ?? sor.jarmu_cimke ?? "kocsi nélkül"}</b>
+            <span className="truncate text-xs font-semibold opacity-90">{kocsi ? `${sor.jarmu_kod} · ` : ""}{ber ? "bérfuvar" : "saját fuvar"}</span>
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col justify-center bg-[linear-gradient(160deg,#1c2c3c,#0d1b24)] px-4 py-2.5">
+            <b className="truncate text-[17px] leading-tight">#{sor.id} · {megbizasCim(sor)}</b>
+            <span className="truncate text-[13px] text-[#cfe8ea]">
+              {varos(sor.felrako)} → {utolsoVaros(sor.lerako)}
+              {ber ? ` · ${formatFt(sor.fuvardij, sor.fuvardij_penznem)}` : sor.rakott_km != null ? ` · bérben kb. ${formatFt(Math.round(sor.rakott_km * SAJAT_FUVAR_KM_DIJ_FT))}` : ""}
+              {sor.hivatkozas ? ` · hiv. ${sor.hivatkozas}` : ""}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-2 bg-[#0d1b24] px-3">
+            {fejlecGombok}
+            {bezarHref ? <Link href={bezarHref} scroll={false} aria-label="Bezárás" title="Bezárás (Esc)" className="inline-flex size-9 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-base font-bold hover:bg-white/20">✕</Link> : null}
+          </div>
+        </header>
+
+        <div className="flex shrink-0 items-start bg-card px-4 py-2.5" aria-label="A fuvar életútja">
+          {lepesek.map((l, i) => (
+            <Fragment key={l.nev}>
+              {i > 0 ? <span className={cn("mt-[14px] h-[3px] flex-1", lepesek[i - 1].kesz && l.kesz ? "bg-[#1a8f5a]" : "bg-[#d6dce6]")} aria-hidden /> : null}
+              <span className={cn("flex min-w-16 flex-col items-center gap-0.5 text-[11px]", l.kesz ? "text-foreground" : i === most ? "font-bold text-[#0A84FF]" : "text-muted-foreground")}>
+                {i === most && lejelenthet && (l.nev === "Felrakva" || l.nev === "Lerakva")
+                  ? <PecsetLejelento fuvarId={sor.id} tipus={l.nev === "Felrakva" ? "felrako" : "lerako"} hely={l.nev === "Felrakva" ? varos(sor.felrako) : null} />
+                  : <span className={cn("inline-flex size-[30px] items-center justify-center rounded-full text-[9px] font-bold tabular-nums", l.kesz ? "bg-[#1a8f5a] text-white" : i === most ? "bg-white text-sm text-[#0A84FF] ring-[3px] ring-[#0A84FF]" : "bg-white text-[#b8c0cc] ring-1 ring-inset ring-[#d6dce6]")}>{l.kesz ? rov(l.mikor) : i === most ? "•" : "—"}</span>}
+                {l.nev}
+              </span>
+            </Fragment>
+          ))}
+        </div>
+
+        <div className={cn("grid min-h-0 flex-1 content-start gap-3 overflow-y-auto border-t border-foreground/10 p-3 lg:grid-cols-[1.15fr_1fr]", tomor)}>
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className={cn("flex items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2.5", teendo.gomb ? "border-[#0A84FF] bg-[#eaf3ff]" : "border-foreground/10 bg-card")}>
+              <div className="min-w-0">
+                <b className="block text-[15px]">{teendo.cim}</b>
+                {teendo.al ? <span className="block truncate text-xs text-muted-foreground" title={teendo.al}>{teendo.al}</span> : null}
+              </div>
+              <div className="shrink-0">{teendo.gomb}</div>
+            </div>
+            {megallokKartya}
+            <div className="flex flex-wrap gap-x-5 gap-y-1 rounded-xl bg-card px-3.5 py-2.5 text-[13px] shadow-[var(--shadow-card)]">
+              <span><span className="text-muted-foreground">Áru</span> <b className="font-semibold">{sor.aru ?? "—"}{sor.mennyiseg ? ` · ${sor.mennyiseg}` : ""}</b></span>
+              {sor.kitol ? <span><span className="text-muted-foreground">Kitől</span> <b className="font-semibold">{sor.kitol} → {sor.partner_nev ?? "?"}</b></span> : null}
+              {!ber ? <span><span className="text-muted-foreground">Szállítólevél</span> <b className="font-semibold">{sor.szallitolevel ?? "még nincs párosítva"}</b></span> : null}
+              <span><span className="text-muted-foreground">Forrás</span> <b className="font-semibold">{sor.forras}</b>{sor.dokumentum_url ? <> · <a className="underline" href={sor.dokumentum_url} target="_blank" rel="noreferrer">megbízás PDF</a></> : null}</span>
+              <span><span className="text-muted-foreground">Kocsi</span> <b className="font-semibold">{sor.jarmu_cimke ?? "kocsi nélkül"}</b></span>
+              {Array.isArray(sor.hianylista) && sor.hianylista.length > 0 ? <span className="w-full rounded-lg bg-[var(--f2-amb-l)] px-2 py-1 text-[var(--f2-amb)]">Hiánylista: {sor.hianylista.map(String).join(", ")}</span> : null}
+            </div>
+            {megjegyzesKartya}
+          </div>
+          <div className="flex min-w-0 flex-col gap-3">
+            {elszamolasKartya}
+            {vanTovabbiLepes ? muveletekKartya : null}
+            <details className="rounded-xl bg-card shadow-[var(--shadow-card)]" open={dokumentumok.length > 0 && dokumentumok.length <= 3}>
+              <summary className="cursor-pointer px-3.5 py-2 text-[13px] font-semibold text-muted-foreground">Dokumentumok · {dokumentumok.length}</summary>
+              <div className="[&_[data-slot=card]]:shadow-none [&_[data-slot=card-header]]:hidden">{dokumentumKartya}</div>
+            </details>
+            <details className="rounded-xl bg-card shadow-[var(--shadow-card)]">
+              <summary className="cursor-pointer px-3.5 py-2 text-[13px] font-semibold text-muted-foreground">Napló · {esemenyek.length} bejegyzés</summary>
+              <div className="[&_[data-slot=card]]:shadow-none [&_[data-slot=card-header]]:hidden">{naploKartya}</div>
+            </details>
+          </div>
+        </div>
+
+        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-foreground/10 bg-card px-4 py-2 text-xs text-muted-foreground">
+          <span>Létrehozva {formatIdo(sor.letrehozva_at)} · <LepesBadge allapot={sor.allapot} /></span>
+          <div className="flex items-center gap-3">{torlesResz}</div>
+        </footer>
+        {confirmDialog}
+      </div>
+    );
+  }
+
+  return (
+    <div className={egyOszlop ? "flex flex-col gap-4" : "grid gap-4 lg:grid-cols-[2fr_1fr]"}>
+      <div className="flex flex-col gap-4">
+        {fejKartya}
+        {megallokKartya}
+        {naploKartya}
+      </div>
+
+      <div className="flex flex-col gap-4">
+        {muveletekKartya}
+        {elszamolasKartya}
+        {dokumentumKartya}
+        {megjegyzesKartya}
+        {torlesResz}
       </div>
       {confirmDialog}
     </div>
