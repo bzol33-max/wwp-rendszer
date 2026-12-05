@@ -243,8 +243,7 @@ export function KocsiSinek({ adat, szuro, szerkesztheto, szamlazhat = false, ker
         );
       })}
       <p className="text-xs text-muted-foreground">
-        Pecsétek: {PECSET_NEVEK.join(" · ")} (saját fuvarnál az első három). A jegy a számla pecsétje után lekerül a sorról.{" "}
-        <Link href="/fuvarozas2/megbizasok?nezet=regi" className="text-primary hover:underline">Régi táblás nézet →</Link>
+        Pecsétek: {PECSET_NEVEK.join(" · ")} (saját fuvarnál az első három). A jegy a számla pecsétje után lekerül a sorról.
       </p>
     </div>
   );

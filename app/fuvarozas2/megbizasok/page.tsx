@@ -23,6 +23,8 @@ import { PENZ_SZUROK, type PenzSzuro } from "@/lib/fuvarozas2/penz-lista-alap";
 import { PenzCsempek, PenzSzuroSav, PenzTabla } from "@/components/fuvarozas2/penz-nezet";
 import { KocsiSinek } from "@/components/fuvarozas2/kocsi-sinek";
 import { getKocsiSinekAdat } from "@/lib/fuvarozas2/kocsi-sinek";
+import { OSZLOP_SZIN } from "@/lib/fuvarozas2/kocsi-szinek";
+import type { KocsiSzinek } from "@/components/fuvarozas2/megbizasok-asztal";
 import { cn } from "@/lib/utils";
 import st from "@/components/fuvarozas2/ma-het.module.css";
 
@@ -50,7 +52,7 @@ export default async function Page({ searchParams }: {
   const reszletId = sp.reszlet && /^\d+$/.test(sp.reszlet) ? sp.reszlet : undefined;
   const uj = sp.uj === "1";
   const szuro: MunkaasztalSzuro = { q, reszlet: reszletId, uj, szerk: sp.szerk === "1", ujBer: sp.ujber === "1", jelleg: sp.jelleg === "ber" || sp.jelleg === "sajat" ? sp.jelleg : undefined, elvinni: sp.elvinni && /^\d+$/.test(sp.elvinni) ? sp.elvinni : undefined, het: sp.het && /^\d{4}-\d{2}-\d{2}$/.test(sp.het) ? sp.het : undefined,
-    penz: PENZ_SZUROK.some((f) => f.k === sp.penz) ? sp.penz : undefined, sajatIs: sp.sajat === "1" };
+    penz: PENZ_SZUROK.some((f) => f.k === sp.penz) ? sp.penz : undefined, sajatIs: sp.sajat === "1", regi: sp.nezet === "regi" };
   // 2026-10-12 (Budaházi Zoltán): az asztali Megbízások egyetlen nézete a
   // munkafolyamat (szakasz-oszlopok); a pénz-nézet csempéi és szűrői fölötte.
   // Szűrő nélkül minden nyitott látszik; a pénz-adat a csempékhez és a kártyák
@@ -94,7 +96,22 @@ export default async function Page({ searchParams }: {
   // 2026-11-18 (Q5b-F terv): az asztali alapnézet a „Kocsi-sínek”; a régi
   // életút-tábla a ?nezet=regi címen és a pénz-szűrős linkeken marad elérhető.
   const sinNezet = sp.nezet !== "regi" && !penz;
-  const sinAdat = sinNezet ? await getKocsiSinekAdat([...asztal.ber, ...asztal.sajat], asztal.ma, !!q) : null;
+  // A kocsi-adat mindkét nézethez kell: a sínekhez, ill. az életút nézetben a kártyák kocsi-színéhez és pecsétjeihez.
+  const kocsiAdat = await getKocsiSinekAdat([...asztal.ber, ...asztal.sajat], asztal.ma, !!q);
+  const sinAdat = sinNezet ? kocsiAdat : null;
+  const kocsiSzin: KocsiSzinek = Object.fromEntries(kocsiAdat.sinek.map((s, i) => [s.kod, { c: OSZLOP_SZIN[i % OSZLOP_SZIN.length].c, nev: s.sofor && s.sofor !== "—" ? s.sofor : s.kod }]));
+  const jegyPecsetek = Object.fromEntries([...kocsiAdat.sinek.flatMap((s) => s.jegyek), ...kocsiAdat.talca, ...kocsiAdat.kocsiNelkul].map((j) => [j.sor.id, j.pecsetek]));
+  // Nézetkapcsoló (2026-12-05): mindig a kocsis nézet az alap; az életút a ?nezet=regi címen (és a pénz-szűrőknél).
+  const nezetValto = (
+    <div className="flex gap-0.5 rounded-lg bg-black/[0.07] p-0.5 text-[13px] font-semibold" role="group" aria-label="Nézet">
+      {([[true, "Kocsik szerint", munkaasztalLink({ q }, {})], [false, "Életút szerint", munkaasztalLink({ q, regi: true }, {})]] as const).map(([sin, cimke, href]) => (
+        <Link key={cimke} href={href} aria-current={sinNezet === sin ? "true" : undefined}
+          className={cn("rounded-md px-3 py-1 transition-colors", sinNezet === sin ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+          {cimke}
+        </Link>
+      ))}
+    </div>
+  );
   const reszletLink = (id: string) => munkaasztalLink(szuro, { reszlet: id, uj: false, szerk: false, ujBer: false });
 
   const sajatFelso = !szerkeszthet ? null : segedlet ? (
@@ -130,10 +147,10 @@ export default async function Page({ searchParams }: {
   return (
     <div className="flex flex-col gap-4">
       {/* Asztalon (sín-nézet) egysoros fejléc és a Kocsik lap háttere; mobilon és a régi táblás nézetben a megszokott fejléc. */}
-      <div className={sinAdat ? "lg:hidden" : undefined}><Fuvarozas2Fulek aktiv="/fuvarozas2/megbizasok" cim="Megbízások" /></div>
+      <div className="lg:hidden"><Fuvarozas2Fulek aktiv="/fuvarozas2/megbizasok" cim="Megbízások" /></div>
 
-      <div className={cn("hidden flex-col lg:flex", sinAdat ? cn("gap-3", st.lap) : "gap-4")}>
-        {sinAdat ? <Fuvarozas2Fulek aktiv="/fuvarozas2/megbizasok" cim="Fuvarozás" tomor /> : null}
+      <div className={cn("hidden flex-col gap-3 lg:flex", st.lap)}>
+        <Fuvarozas2Fulek aktiv="/fuvarozas2/megbizasok" cim="Fuvarozás" tomor jobb={nezetValto} />
         {sinAdat ? (
           <>
             {parositatlan.length > 0 ? (
@@ -158,6 +175,7 @@ export default async function Page({ searchParams }: {
         ) : (
           <>
         <PenzCsempek
+          vekony
           adat={penzLista}
           szuro={szuro}
           figyelmeztetes={parositatlan.length > 0 ? (
@@ -171,6 +189,7 @@ export default async function Page({ searchParams }: {
         <MegbizasokAsztal
           kereso={<div className="flex items-start gap-2"><div className="min-w-0 flex-1"><KeresoJavaslatok key={q ?? ""} index={asztal.kereso} kezdo={q ?? ""} /></div>{q ? <Link href="/fuvarozas2/megbizasok" className="mt-1 shrink-0 rounded-lg border bg-card px-3 py-1.5 text-sm">× törlés</Link> : null}</div>}
           szurok={<PenzSzuroSav adat={penzLista} szuro={szuro} />}
+          kocsiSzin={kocsiSzin} jegyek={jegyPecsetek}
           key={szuro.elvinni ?? "lista"} sorok={[...asztal.ber,...asztal.sajat]} nyitottak={nyitottak} szuro={szuro} het={elvinniHet} szerkesztheto={szerkeszthet} helyek={gyorsHelyek?.helyek} jarmuvek={gyorsHelyek?.jarmuvek} ma={asztal.ma} penzIdk={penz ? penzLista.idk : null} penzJelek={penzLista.jelek} szamlazhat={jogok.elszamol} archiv={asztal.archiv} fizetes={penzLista.fizetes} />
           </>
         )}

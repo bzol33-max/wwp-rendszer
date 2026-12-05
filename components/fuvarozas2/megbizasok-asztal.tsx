@@ -1,5 +1,6 @@
 "use client";
 
+import type { Pecset } from "@/lib/fuvarozas2/kocsi-sinek-alap";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -25,6 +26,9 @@ import type { PenzJel } from "@/lib/fuvarozas2/penz-lista-alap";
 import type { ElvinniHet, ElvinniHetCella } from "@/lib/megbizasok/elvinni-het";
 import { elvinniSurgosseg } from "@/lib/megbizasok/elvinni-szabalyok";
 import { eletutOszlopok, type Fizetes } from "@/lib/fuvarozas2/eletut-tabla";
+
+/** Kocsi kódja → a kocsi színe és a sofőr neve (a Kocsik lap színei). */
+export type KocsiSzinek = Record<string, { c: string; nev: string }>;
 
 const NAPNEV = ["Vas", "Hét", "Kedd", "Sze", "Csüt", "Pén", "Szo"];
 
@@ -284,16 +288,26 @@ const OSZLOP_SZIN: Record<string, { csik: string; szoveg: string }> = {
 };
 
 /** Egy oszlop kerete: színes csík, fejléc névvel és darabszámmal, belül görgethető tartalom. */
+// 2026-12-05 (Zoltán: „a régi táblás nézetet is tervezd meg az új stílusban”): ugyanaz a kép, mint a kocsis
+// nézetben — a szakasz színében világító oszlop, sötét „műszerfal” fejléc a darabszámmal.
 function OszlopKeret({ kulcs, cim, db, magas, children }: { kulcs: string; cim: string; db: number; magas: string; children: React.ReactNode }) {
   const szin = OSZLOP_SZIN[kulcs] ?? OSZLOP_SZIN.beerkezett;
+  // „Lerakva · számlázandó” → felül a szakasz, alatta kicsiben a teendő.
+  const [fo, ...al] = cim.split(" · ");
   return (
-    <section className={`flex min-w-0 flex-col overflow-hidden rounded-xl bg-[#F2F5FA] ring-1 ring-foreground/5 ${magas}`} aria-label={cim}>
-      <div className="h-[3px] shrink-0" style={{ background: szin.csik }} />
-      <header className="flex items-baseline justify-between gap-2 px-3 py-2.5" style={{ color: szin.szoveg }}>
-        <h3 className="truncate text-sm font-semibold">{cim}</h3>
-        <span className="text-sm font-semibold tabular-nums">{db}</span>
+    <section aria-label={cim} style={{ "--kc": szin.szoveg, "--kl": szin.csik } as React.CSSProperties}
+      className={`flex min-w-0 flex-col rounded-2xl border-l-[6px] border-[var(--kc)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--kc)_7%,white),color-mix(in_srgb,var(--kc)_3%,white))] shadow-[0_22px_30px_-22px_color-mix(in_srgb,var(--kc)_70%,transparent),0_10px_20px_rgba(30,50,90,.1)] ${magas}`}>
+      <header className="-ml-2 -mr-1 -mt-1.5 flex shrink-0 overflow-hidden rounded-xl border-b-[3px] border-[var(--kl)] text-white shadow-[0_14px_22px_-10px_rgba(8,18,34,.55)]">
+        <div className="min-w-0 flex-1 bg-[linear-gradient(180deg,var(--kc),color-mix(in_srgb,var(--kc)_62%,black))] px-2.5 py-1.5">
+          <h3 className="truncate text-sm font-extrabold leading-tight [text-shadow:0_1px_3px_rgba(0,0,0,.55)]">{fo}</h3>
+          <div className="truncate text-[11px] leading-tight opacity-90">{al.join(" · ") || "\u00a0"}</div>
+        </div>
+        <div className="flex min-w-11 flex-col items-center justify-center bg-[linear-gradient(160deg,#1c2c3c,#0d1b24)] px-2">
+          <b className="text-lg leading-none tabular-nums text-[var(--kl)]">{db}</b>
+          <span className="text-[10px] opacity-80">db</span>
+        </div>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2 pt-1">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-2 pt-2">{children}</div>
     </section>
   );
 }
@@ -305,7 +319,15 @@ function SzakaszOszlop({
   jelek,
   szamlazhat,
   magas,
+  kocsiSzin,
+  jegyek,
+  szerkesztheto = false,
 }: {
+  /** Kocsi kódja → szín és sofőr (a kártya bal éle és címkéje). */
+  kocsiSzin?: KocsiSzinek;
+  /** A megbízás pecsétjei (csak a számla előtti fuvaroknál van). */
+  jegyek?: Record<string, Pecset[]>;
+  szerkesztheto?: boolean;
   oszlop: Oszlop;
   ma: string;
   szuro: MunkaasztalSzuro;
@@ -316,9 +338,9 @@ function SzakaszOszlop({
   return (
     <OszlopKeret kulcs={oszlop.kulcs} cim={oszlop.cim} db={oszlop.osszes ?? oszlop.sorok.length} magas={magas}>
       {oszlop.sorok.length === 0 ? (
-        <p className="px-1 py-6 text-center text-sm text-muted-foreground">{oszlop.ures ?? "Nincs fuvar ebben a szakaszban."}</p>
+        <p className="rounded-lg border border-dashed border-[color-mix(in_srgb,var(--kc)_45%,white)] bg-white/60 px-1 py-3 text-center text-xs text-muted-foreground">{oszlop.ures ?? "Nincs fuvar ebben a szakaszban."}</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-1.5">
           {oszlop.sorok.map((sor) => (
             <li key={sor.id}>
               <AsztalKartya
@@ -326,6 +348,9 @@ function SzakaszOszlop({
                 ma={ma}
                 penzJel={jelek[sor.id] ?? null}
                 href={munkaasztalLink(szuro, { reszlet: sor.id, elvinni: undefined, uj: false, ujBer: false, szerk: false })}
+                kocsi={sor.jarmu_kod ? kocsiSzin?.[sor.jarmu_kod] : undefined}
+                pecsetek={jegyek?.[sor.id]}
+                szerkesztheto={szerkesztheto}
               />
               {/* Számlázandó bérfuvarnál a Számlázási segéd közvetlenül a kártya alatt
                   (a kártya linkjén kívül). A számlaszám írását a setSzamlaSzam
@@ -521,7 +546,11 @@ export function MegbizasokAsztal({
   fizetes = {},
   kereso,
   szurok,
+  kocsiSzin,
+  jegyek,
 }: {
+  kocsiSzin?: KocsiSzinek;
+  jegyek?: Record<string, Pecset[]>;
   /** Az eszközsor bal oldali kereső-mezője (szerver oldalon összerakva). */
   kereso?: React.ReactNode;
   /** A pénz-szűrők szegmentált sávja (PenzSzuroSav). */
@@ -598,8 +627,8 @@ export function MegbizasokAsztal({
     : undefined;
 
   return (
-    <div className="hidden flex-col gap-4 lg:flex">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="hidden flex-col gap-3 lg:flex">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="w-full min-w-64 max-w-md flex-1 basis-1/3">{kereso}</div>
         {szurok}
         <div className="flex gap-0.5 rounded-lg bg-black/[0.06] p-0.5">
@@ -618,8 +647,8 @@ export function MegbizasokAsztal({
           {szerkesztheto ? <DriveFrissitesGomb /> : null}
           {szerkesztheto ? (
             <>
-              <Link href={munkaasztalLink(szuro, { ujBer: true, reszlet: undefined, elvinni: undefined })} className="flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground shadow-[var(--glow-primary)] [background-image:var(--grad-primary)]">+ Új bérfuvar</Link>
-              <Link href={munkaasztalLink(szuro, { uj: true, reszlet: undefined, elvinni: undefined })} className="flex min-h-11 items-center rounded-lg bg-success px-4 text-sm font-bold text-success-foreground">+ Új saját fuvar</Link>
+              <Link href={munkaasztalLink(szuro, { ujBer: true, reszlet: undefined, elvinni: undefined })} className="flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-bold text-primary-foreground hover:opacity-90">＋ Bérfuvar</Link>
+              <Link href={munkaasztalLink(szuro, { uj: true, reszlet: undefined, elvinni: undefined })} className="flex h-9 items-center rounded-lg bg-[#1d7a2a] px-3 text-sm font-bold text-white hover:opacity-90">＋ Saját fuvar</Link>
             </>
           ) : null}
         </div>
@@ -627,11 +656,11 @@ export function MegbizasokAsztal({
 
       {szuro.jelleg !== "sajat" ? (
         <div className="flex flex-col gap-2">
-          <h2 className="flex items-baseline gap-2 text-lg font-semibold">Bérfuvarok <span className="text-sm font-normal text-muted-foreground">beérkezéstől a pénzig — a kész fuvar a fizetésig a táblán marad</span></h2>
-          <div className="overflow-x-auto pb-1">
-            <div className="grid min-w-[1180px] grid-cols-7 gap-3">
+          <h2 className="flex items-baseline gap-2 text-[15px] font-semibold">Bérfuvarok <span className="text-xs font-normal text-muted-foreground">beérkezéstől a pénzig — a kész fuvar a fizetésig a táblán marad</span></h2>
+          <div className="overflow-x-auto px-2 pb-3 pt-2">
+            <div className="grid min-w-[1180px] grid-cols-7 gap-2.5">
               {savok.ber.map((oszlop) => (
-                <SzakaszOszlop key={oszlop.kulcs} oszlop={oszlop} ma={ma} szuro={szuro} jelek={penzJelek} szamlazhat={szamlazhat} magas="h-[380px]" />
+                <SzakaszOszlop key={oszlop.kulcs} oszlop={oszlop} ma={ma} szuro={szuro} jelek={penzJelek} szamlazhat={szamlazhat} magas="h-[360px]" kocsiSzin={kocsiSzin} jegyek={jegyek} szerkesztheto={szerkesztheto} />
               ))}
             </div>
           </div>
@@ -640,12 +669,18 @@ export function MegbizasokAsztal({
 
       {szuro.jelleg !== "ber" ? (
       <div className="flex flex-col gap-2">
-      <h2 className="flex items-baseline gap-2 text-lg font-semibold">Saját fuvarok <span className="text-sm font-normal text-muted-foreground">nem számlázandó, a megbízó mindig a Well-Worn Pallet</span></h2>
-      <div className="overflow-x-auto pb-1">
-      <div className="grid min-w-[1000px] grid-cols-5 gap-3">
-        <OszlopKeret kulcs="s-sajat" cim="Saját fuvar" db={elvinniSorok.length} magas="h-[300px]">
+      <h2 className="flex items-baseline gap-2 text-[15px] font-semibold">Saját fuvarok <span className="text-xs font-normal text-muted-foreground">nem számlázandó, a megbízó mindig a Well-Worn Pallet</span></h2>
+      <div className="overflow-x-auto px-2 pb-3 pt-2">
+      <div className="grid min-w-[1000px] grid-cols-5 gap-2.5">
+        <OszlopKeret kulcs="s-sajat" cim="Elvinni való · kocsira vár" db={elvinniSorok.length} magas="h-[280px]">
           <div className="space-y-2">
-            {szerkesztheto ? <Rögzítő helyek={helyek} /> : null}
+            {/* A gyors rögzítő összecsukva: ne az űrlap töltse ki az oszlopot (2026-12-05). */}
+            {szerkesztheto ? (
+              <details className="rounded-lg bg-white/70 ring-1 ring-foreground/10">
+                <summary className="cursor-pointer px-2.5 py-1.5 text-xs font-bold text-[#1d7a2a]">＋ Új elvinni való</summary>
+                <div className="px-1 pb-1"><Rögzítő helyek={helyek} /></div>
+              </details>
+            ) : null}
             <ul className="space-y-2">
               {elvinniSorok.map((sor) => (
                 <li key={sor.id}>
@@ -663,7 +698,7 @@ export function MegbizasokAsztal({
           </div>
         </OszlopKeret>
         {savok.sajat.map((oszlop) => (
-          <SzakaszOszlop key={oszlop.kulcs} oszlop={oszlop} ma={ma} szuro={szuro} jelek={penzJelek} szamlazhat={szamlazhat} magas="h-[300px]" />
+          <SzakaszOszlop key={oszlop.kulcs} oszlop={oszlop} ma={ma} szuro={szuro} jelek={penzJelek} szamlazhat={szamlazhat} magas="h-[280px]" kocsiSzin={kocsiSzin} jegyek={jegyek} szerkesztheto={szerkesztheto} />
         ))}
       </div>
       </div>

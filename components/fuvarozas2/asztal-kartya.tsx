@@ -1,3 +1,5 @@
+import type { Pecset } from "@/lib/fuvarozas2/kocsi-sinek-alap";
+import { PecsetSor } from "@/components/fuvarozas2/kocsi-sinek";
 import Link from "next/link";
 import { formatFt, formatNap } from "@/components/fuvarozas2/kozos";
 import { megbizasCim, utolsoVaros, varos } from "@/lib/megbizasok/megjelenites";
@@ -14,7 +16,15 @@ export function AsztalKartya({
   ma,
   href,
   penzJel = null,
+  kocsi: kocsiJel,
+  pecsetek,
+  szerkesztheto = false,
 }: {
+  /** A kocsi színe és a sofőr neve: a kártya bal éle és címkéje (2026-12-05, életút nézet új stílusban). */
+  kocsi?: { c: string; nev: string };
+  /** Pecsétek (a számla előtti fuvaroknál); szerkesztési joggal az első üres kattintható. */
+  pecsetek?: Pecset[];
+  szerkesztheto?: boolean;
   sor: MunkaasztalSor;
   ma: string;
   href: string;
@@ -40,28 +50,25 @@ export function AsztalKartya({
     <Link
       href={href}
       scroll={false}
-      className="lift block rounded-xl bg-card p-3 text-sm shadow-[var(--shadow-card)] focus-visible:outline-2 focus-visible:outline-ring"
+      title={[kocsi, sor.hivatkozas].filter(Boolean).join(" · ") || undefined}
+      style={{ borderLeftColor: kocsiJel?.c ?? (ber ? "#9aa3ae" : "#1d7a2a") }}
+      className={cn("block rounded-lg border border-foreground/10 border-l-4 px-2 py-1.5 text-[13px] shadow-[0_3px_8px_-4px_rgba(30,50,90,.35)] focus-visible:outline-2 focus-visible:outline-ring", ber ? "bg-white" : "bg-[#eaf6ec]")}
     >
-      <div className="flex items-center gap-2 text-xs">
-        <span className="tabular-nums text-muted-foreground">#{sor.id}</span>
-        <span
-          className={cn(
-            "rounded-full px-2 py-0.5 text-xs font-semibold",
-            ber ? "bg-secondary text-secondary-foreground" : "bg-success/15 text-success"
-          )}
-        >
-          {ber ? "Bér" : "Saját"}
-        </span>
-        <span className="ml-auto tabular-nums text-muted-foreground">{formatNap(sor.felrakas_nap)}</span>
+      <div className="flex items-baseline justify-between gap-1.5">
+        <strong className="min-w-0 truncate font-semibold">{megbizasCim(sor)}</strong>
+        {kocsiJel
+          ? <span className="shrink-0 rounded px-1.5 py-px text-[10px] font-extrabold text-white" style={{ background: kocsiJel.c }}>{kocsiJel.nev}</span>
+          : <span className="shrink-0 text-[10px] text-muted-foreground">{kocsi ?? "nincs kocsi"}</span>}
       </div>
-      <strong className="mt-1.5 block truncate text-sm font-semibold">{megbizasCim(sor)}</strong>
-      <span className="mt-0.5 block truncate text-muted-foreground">{utvonal}</span>
-      <div className="mt-1.5 flex items-baseline gap-x-2 text-xs">
-        <span className={cn("shrink-0", !kocsi && "text-muted-foreground")}>{kocsi ?? "nincs kocsi"}</span>
-        {ber ? <span className="shrink-0 font-semibold tabular-nums">{formatFt(sor.fuvardij, sor.fuvardij_penznem)}</span> : null}
-        {sor.hivatkozas ? <span className="min-w-0 truncate font-mono text-muted-foreground">{sor.hivatkozas}</span> : null}
+      <div className="truncate text-xs">
+        {utvonal} <span className="text-muted-foreground">#{sor.id}</span>
+        {ber ? <b className="tabular-nums"> · {formatFt(sor.fuvardij, sor.fuvardij_penznem)}</b> : <span className="font-semibold text-[#1d7a2a]"> · saját</span>}
       </div>
-      <div className={cn("mt-1.5 text-xs font-medium", allapot.osztaly)}>{allapot.szoveg}</div>
+      <div className="mt-0.5 flex items-center justify-between gap-1.5">
+        {pecsetek ? <PecsetSor pecsetek={pecsetek} kicsi lejelent={szerkesztheto && sor.allapot !== "ellenorzesre_var" ? { fuvarId: sor.id, felrako: varos(sor.felrako), lerako: utolsoVaros(sor.lerako) } : undefined} /> : <span className="text-[11px] tabular-nums text-muted-foreground">{formatNap(sor.felrakas_nap)}</span>}
+        {pecsetek ? <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{formatNap(sor.felrakas_nap)}</span> : <span className={cn("min-w-0 truncate text-right text-[11px] font-medium", allapot.osztaly)}>{allapot.szoveg}</span>}
+      </div>
+      {pecsetek ? <div className={cn("truncate text-[11px] font-medium", allapot.osztaly)}>{allapot.szoveg}</div> : null}
     </Link>
   );
 }

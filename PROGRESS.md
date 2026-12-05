@@ -4427,3 +4427,10 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - Pecsét: a kártyákon (Kocsik oszlopok, Megbízások sorok) az első üres Felvétel / Lerakás pecsét kattintható „＋” — kis ablak nappal és órával, „Rögzítem” (`components/fuvarozas2/pecset-lejelento.tsx`, portál; `irodaiKovetkezoKesz`: a fuvar első le nem jelentett felrakója / lerakója). Csak szerkesztési joggal, jóváhagyásra váró megbízáson nem.
 - Becslés: a rakottan álló kocsi szabálya hétvégén / munkaszüneti napon a MA felrakott kocsira is érvényes (nem indul „azonnal”).
 - Ág: `claude/lejelentes-egyszeruen`. tsc + eslint tiszta.
+
+### 2026-12-05 (5) — Megbízások: életút (régi táblás) nézet az új stílusban + nézetkapcsoló
+- Zoltán: „A régi táblás nézetet is tervezd meg az új stílusban és kapcsolható legyen a két nézet” → „A · Oszlopok”, alapnézet: mindig „Kocsik szerint”.
+- Nézetkapcsoló a tömör fejléc jobb oldalán: „Kocsik szerint | Életút szerint” (`?nezet=regi`; a `MunkaasztalSzuro.regi` miatt az életút nézet linkjei megtartják). A sín-nézet aljáról a „Régi táblás nézet →” link megszűnt.
+- Életút nézet: ugyanaz a fejléc és háttér; a szakasz-oszlopok sötét fejlécet kaptak a szakasz színével és a darabszámmal (`OszlopKeret`); tömör kártya a kocsi színével és a sofőr nevével, kattintható pecsétekkel (`AsztalKartya`); az 5 pénzes csempe egy vékony sor (`PenzCsempek vekony`); a „Saját fuvar” oszlop neve „Elvinni való”, a gyors rögzítő összecsukva.
+- Adat, szűrők, gombok (Számlázok, Jóváhagyás), mobil nézet változatlan. tsc + eslint tiszta, build lefut; navigáció, kocsi-sínek, munkaasztal, pénz-lista tesztek zöldek.
+- Ág: `claude/eletut-uj-stilus`.

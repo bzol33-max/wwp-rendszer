@@ -17,6 +17,8 @@ export type MunkaasztalSzuro = {
   /** Pénz-szűrő (lib/fuvarozas2/penz-lista-alap.ts PENZ_SZUROK); nincs = minden nyitott (2026-10-12). */
   penz?: string;
   sajatIs?: boolean;
+  /** Életút (szakasz-oszlopos) nézet — a ?nezet=regi cím; a linkek megtartják (2026-12-05, nézetkapcsoló). */
+  regi?: boolean;
 };
 
 export function munkaasztalLink(alap: MunkaasztalSzuro, valtozas: Partial<MunkaasztalSzuro>): string {
@@ -32,6 +34,7 @@ export function munkaasztalLink(alap: MunkaasztalSzuro, valtozas: Partial<Munkaa
   if (e.het) p.set("het", e.het);
   if (e.penz) p.set("penz", e.penz);
   if (e.sajatIs) p.set("sajat", "1");
+  if (e.regi) p.set("nezet", "regi");
   const q = p.toString();
   return `/fuvarozas2/megbizasok${q ? `?${q}` : ""}`;
 }

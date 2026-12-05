@@ -31,10 +31,30 @@ function Csempe({ cim, ertek, al, szin, href }: { cim: string; ertek: string; al
  * Megbízások egyetlen asztali nézete a munkafolyamat; redesign 4: egy sorban
  * a figyelmeztetés-kártyával). Kattintásra a megfelelő pénz-szűrő nyílik.
  */
-export function PenzCsempek({ adat, szuro, figyelmeztetes }: { adat: PenzLista; szuro: MunkaasztalSzuro; figyelmeztetes?: React.ReactNode }) {
+export function PenzCsempek({ adat, szuro, figyelmeztetes, vekony = false }: { adat: PenzLista; szuro: MunkaasztalSzuro; figyelmeztetes?: React.ReactNode; /** Egy vékony sor az 5 csempe helyett (asztali életút nézet, 2026-12-05). */ vekony?: boolean }) {
   const o = adat.ossz;
   const link = (v: Partial<MunkaasztalSzuro>) => munkaasztalLink(szuro, { reszlet: undefined, elvinni: undefined, ...v });
   const kintSavok = o.kintlevo.savok.map(osszegSzoveg);
+  if (vekony) {
+    const Szam = ({ cim, ertek, al, szin, penz }: { cim: string; ertek: string; al?: string; szin?: string; penz: string }) => (
+      <Link href={link({ penz })} className="whitespace-nowrap hover:underline" title={al}>
+        <span className="text-muted-foreground">{cim}</span> <b className={cn("text-[15px] font-semibold tabular-nums", szin)}>{ertek}</b>{al ? <span className="text-xs text-muted-foreground"> {al}</span> : null}
+      </Link>
+    );
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl bg-card px-4 py-1.5 text-[13px] shadow-[var(--shadow-card)]">
+          {Szam({ cim: "Számlázatlan", ertek: String(o.szamlazatlan.db), al: o.szamlazatlan.db ? osszegSzoveg(o.szamlazatlan.osszeg) : undefined, szin: o.szamlazatlan.db ? "text-warning" : "text-success", penz: "szamlazatlan" })}
+          {Szam({ cim: "Papír hiányzik", ertek: String(o.papir.db), al: o.papir.db ? `legrégebbi ${o.papir.legregebbi} napos` : undefined, szin: o.papir.db ? "text-warning" : "text-success", penz: "papir" })}
+          {Szam({ cim: "Kintlévőség", ertek: osszegSzoveg(o.kintlevo.osszeg), penz: "kikuldve" })}
+          {Szam({ cim: "Lejárt", ertek: osszegSzoveg(o.lejart.osszeg), al: o.lejart.db ? `${o.lejart.db} számla` : undefined, szin: o.lejart.db ? "text-destructive" : undefined, penz: "lejart" })}
+          {Szam({ cim: `Befolyt · ${HONAPOK[+adat.ma.slice(5, 7) - 1]}`, ertek: osszegSzoveg(o.befolyt.osszeg), szin: "text-success", penz: "fizetve" })}
+          <span className="hidden text-xs text-muted-foreground xl:inline" title={`0–30 nap: ${kintSavok[0]} · 31–60: ${kintSavok[1]} · 60+: ${kintSavok[2]}`}>kintlévő kor szerint ⓘ</span>
+        </div>
+        {figyelmeztetes}
+      </div>
+    );
+  }
   return (
     <div className={cn("grid gap-3 sm:grid-cols-3", figyelmeztetes ? "xl:grid-cols-[repeat(5,minmax(0,1fr))_minmax(0,1.4fr)]" : "xl:grid-cols-5")}>
       <Csempe cim="Számlázatlan" ertek={String(o.szamlazatlan.db)} al={o.szamlazatlan.db ? osszegSzoveg(o.szamlazatlan.osszeg) : "minden kész fuvar számlázva"} szin={o.szamlazatlan.db ? "text-warning" : "text-success"} href={link({ penz: "szamlazatlan" })} />
