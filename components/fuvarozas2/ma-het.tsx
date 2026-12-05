@@ -532,7 +532,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
           <div className="flex min-h-[84px] w-[38%] flex-col justify-center gap-0.5 whitespace-nowrap bg-[linear-gradient(180deg,var(--kc),color-mix(in_srgb,var(--kc)_62%,black))] py-2 pl-2.5 pr-[42px] shadow-[inset_-8px_0_12px_rgba(0,0,0,.25)]">
             <span className={cn("truncate font-extrabold leading-tight tracking-tight [text-shadow:0_1px_3px_rgba(0,0,0,.55)]", k.sofor ? "text-[17px]" : "text-sm")}>{k.sofor ?? (nemDolgozik ? k.cimke : "sofőr: —")}</span>
             {k.kod && !nemDolgozik ? (
-              <Link href={kocsiLapHref(k.kod)} className="truncate text-xs font-semibold opacity-90 [text-shadow:0_1px_2px_rgba(0,0,0,.45)] hover:underline" title={k.cimke}>{k.kod}</Link>
+              <Link href={kocsiLapHref(k.kod)} className="truncate text-xs font-semibold opacity-90 [text-shadow:0_1px_2px_rgba(0,0,0,.45)] hover:underline" title={k.cimke}>{k.rendszam ?? k.kod}</Link>
             ) : k.sofor ? <span className="truncate text-xs font-semibold opacity-90">{k.cimke}</span> : null}
           </div>
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 bg-[linear-gradient(160deg,#1c2c3c,#0d1b24)] py-2 pl-[42px] pr-2 shadow-[inset_0_1px_0_rgba(255,255,255,.14)]">

@@ -105,6 +105,8 @@ export type { TukorSor, TukorAllas } from "@/lib/fuvarozas2/ma-tukor";
 export type MaKocsi = {
   kod: string | null;
   cimke: string;
+  /** A vontató rendszáma — a kocsikártyán ez áll a kód helyett, mind a 4 kocsinál (2026-12-05). */
+  rendszam?: string | null;
   sofor: string | null;
   /** Ha a kocsi még nem üzemel („gyártás alatt”, „még nincs beállítva”). */
   helykitolto: string | null;
@@ -870,7 +872,9 @@ export async function getMaVaszon(): Promise<MaVaszon> {
     return {
       kod: j.kod,
       cimke: varakozo ? (j.vontato_rendszam ?? jarmuNev(j)) : jarmuNev(j),
-      sofor: varakozo ? null : becenev ?? j.sofor,
+      rendszam: j.vontato_rendszam?.trim() || null,
+      // Sofőrnév csak a Járművek oldalon hozzárendelt sofőrnél (2026-12-05: a 3. kocsi januárig rendszámmal, sofőr nélkül).
+      sofor: varakozo || !j.sofor ? null : becenev ?? j.sofor,
       helykitolto,
       varakozo,
       szin: torzs?.szin ?? null,
