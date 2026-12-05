@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { FelraktaGombok } from "@/components/fuvarozas2/pecset-lejelento";
 import type { EloreRakodas } from "@/lib/fuvarozas2/elore-rakodas";
 import type { MaVaszon } from "@/lib/fuvarozas2/ma-vaszon";
 import type { TervezesHet } from "@/lib/fuvarozas2/tervezes-het";
@@ -94,7 +95,7 @@ export function RamVar({ adat, het, bejovo, jegyek, szerk, fuvarozas, eloreRakod
         kulcs: `elore:${r.id}`, szin: "amber", cimke: "Felrakta?",
         cim: `${r.sofor ? `${r.sofor} · ` : ""}#${r.id} ${r.partner ?? ""}`.trim(), href: `/fuvarozas2/megbizasok/${r.id}`,
         also: <>{r.utvonal} · a felrakás terv szerint {hoNap(r.tervNap)}, de {r.jelek.join(", és ")}.</>,
-        gombok: <Link href={`/fuvarozas2/megbizasok/${r.id}`} className="rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:opacity-90">Lejelentem</Link>,
+        gombok: <FelraktaGombok fuvarId={r.id} javasoltIdo={r.javasoltIdo} />,
       });
     }
   }

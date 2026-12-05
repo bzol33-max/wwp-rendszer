@@ -28,6 +28,7 @@ import { dijFtban } from "@/lib/fuvarozas2/kalkulacio-tar";
 import { tilalmiAblakok } from "@/lib/fuvarozas2/kamionstop";
 import { legvonalKm, type Pont } from "@/lib/fuvarozas2/tervezo-alap";
 import { fuvarJel, napBelulFuzve, type HetiFuvar } from "@/lib/fuvarozas2/tervezes-het-alap";
+import { ledolgozosSzombat, munkaszunetiNap } from "@/lib/jelenlet/shared";
 import {
   lancKiindulasok, raallasSzakasz, utemterv,
   type KocsiUtemterv, type LancHely, type UtemFuvar, type UtemKezdes, type UtemMegallo, type UtemParam,
@@ -375,6 +376,8 @@ export async function szamoljUtemtervet(b: UtemBemenet, opciok: UtemOpciok = {})
     hazaVaros: b.telephely.varos,
   };
   const mostDate = new Date();
+  // Hétvége / munkaszüneti nap (ledolgozós szombat nélkül): ilyenkor a ma felrakott, álló kocsi sem indul el „azonnal”.
+  const maNemMunkanap = !ledolgozosSzombat(b.ma) && (munkaszunetiNap(b.ma) || [0, 6].includes(new Date(`${b.ma}T12:00:00Z`).getUTCDay()));
 
   for (const l of lancLista) {
     try {
@@ -394,9 +397,9 @@ export async function szamoljUtemtervet(b: UtemBemenet, opciok: UtemOpciok = {})
         szakaszok: megallok.slice(1).map((m, i) => szakaszKi(megallok[i].pont, m.pont, ISMERETLEN_SZAKASZ_PERC)),
         raallas: gpsRaallas(raallasSzakasz(honnan, megallok[0], ismertSzakasz, ISMERETLEN_SZAKASZ_PERC), megallok[0].pont, idx),
         ...(raallasRakott ? { raallasRakott: true } : {}),
-        // Rakottan áll: a felrakás korábbi napon volt, a kocsi nem megy, és az első hátralévő megálló későbbi napra szól.
+        // Rakottan áll: a felrakás korábbi napon volt (vagy ma pihenőnap van), a kocsi nem megy, és az első hátralévő megálló későbbi napra szól.
         ...(raallasRakott && idx === 0 && !l.mozog && megallok[0].nap > b.ma
-          && ((k) => !!k && k < b.ma)((megallokFuvar.get(f.id) ?? []).filter((x) => x.kesz && x.keszNap).map((x) => x.keszNap!).sort().pop()) ? { rakottanAll: true } : {}),
+          && ((k) => !!k && (k < b.ma || maNemMunkanap))((megallokFuvar.get(f.id) ?? []).filter((x) => x.kesz && x.keszNap).map((x) => x.keszNap!).sort().pop()) ? { rakottanAll: true } : {}),
         ...(hazaKell.has(f.id) && megallok[megallok.length - 1].pont ? { haza: ismertSzakasz(megallok[megallok.length - 1].pont!, b.telephely.pont) } : {}),
         ...(otthonrolKell.has(f.id) && megallok[0].pont ? { raallasOtthonrol: ismertSzakasz(b.telephely.pont, megallok[0].pont!) } : {}),
       }));

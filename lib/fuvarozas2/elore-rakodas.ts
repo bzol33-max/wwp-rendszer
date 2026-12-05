@@ -16,6 +16,8 @@ export type EloreRakodas = {
   tervNap: string;
   /** Mit láttunk: GPS-állás a felrakónál és/vagy a terv napja előtt kelt szállítólevél. */
   jelek: string[];
+  /** A jelből vett időpont az egy kattintásos lejelentéshez: a GPS-állás vége, különben a szállítólevél elkészülte — ISO. */
+  javasoltIdo: string;
 };
 
 const VISSZA_NAP = 3;
@@ -43,11 +45,11 @@ export async function getEloreRakodasGyanuk(ma: string): Promise<EloreRakodas[]>
   try {
     const sorok = await query<{
       id: string; sofor: string | null; obj: string | null; partner: string | null; fel: string | null; le: string | null;
-      lat: number | null; lon: number | null; terv: string; szl: string | null; szl_kelt: string | null;
+      lat: number | null; lon: number | null; terv: string; szl: string | null; szl_kelt: string | null; szl_at: Date | string | null;
     }>(
       `select m.id::text, a.name as sofor, j.ecofleet_object_id as obj, coalesce(p.nev, m.megrendelo) as partner,
               f.cim_nyers as fel, l.cim_nyers as le, f.lat, f.lon, to_char(f.tervezett_nap, 'YYYY-MM-DD') as terv,
-              s.bizonylatszam as szl, to_char(s.mikor, 'YYYY-MM-DD') as szl_kelt
+              s.bizonylatszam as szl, to_char(s.mikor, 'YYYY-MM-DD') as szl_kelt, s.kesz_at as szl_at
          from fuvar_megbizasok m
          join fuvar_jarmuvek j on j.id = m.jarmu_id
          left join alkalmazottak a on a.id = j.sofor_id
@@ -56,7 +58,8 @@ export async function getEloreRakodasGyanuk(ma: string): Promise<EloreRakodas[]>
          left join lateral (select g.cim_nyers from fuvar_megallok g where g.megbizas_id = m.id and g.tipus = 'lerako' order by g.sorszam desc limit 1) l on true
          -- A szállítólevél „kelt” napja sokszor maga a szállítás napja (élesben a #466-nál így nem jelzett):
          -- az számít, MIKOR készült el — a behúzás napja (importalva_at) vagy a kelt, amelyik korábbi.
-         left join lateral (select x.bizonylatszam, least(x.kelt::date, (x.importalva_at at time zone 'Europe/Budapest')::date) as mikor
+         left join lateral (select x.bizonylatszam, least(x.kelt::date, (x.importalva_at at time zone 'Europe/Budapest')::date) as mikor,
+                                    least(x.importalva_at, now()) as kesz_at
                               from szallitolevel_import x
                              where x.megbizas_id = m.id and x.parositas_allapot = 'parositva'
                                and least(x.kelt::date, (x.importalva_at at time zone 'Europe/Budapest')::date) < f.tervezett_nap
@@ -86,7 +89,8 @@ export async function getEloreRakodasGyanuk(ma: string): Promise<EloreRakodas[]>
       if (allt) jelek.push(`a kocsi ${idoHu(allt.kezdet)}–${oraHu(allt.veg)} a felrakónál állt`);
       if (s.szl) jelek.push(`a szállítólevél (${s.szl}) már ${s.szl_kelt?.slice(5).replace("-", ".")}.-én elkészült`);
       if (jelek.length === 0) continue;
-      ki.push({ id: s.id, sofor: s.sofor, partner: s.partner, utvonal: `${varosNev(s.fel ?? "") || "?"} → ${varosNev(s.le ?? "") || "?"}`, tervNap: s.terv, jelek });
+      const javasoltIdo = (allt?.veg ?? (s.szl_at ? new Date(s.szl_at) : new Date())).toISOString();
+      ki.push({ javasoltIdo, id: s.id, sofor: s.sofor, partner: s.partner, utvonal: `${varosNev(s.fel ?? "") || "?"} → ${varosNev(s.le ?? "") || "?"}`, tervNap: s.terv, jelek });
     }
     return ki;
   } catch (e) {

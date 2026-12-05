@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Lock } from "lucide-react";
 import { OSZLOP_SZIN } from "@/lib/fuvarozas2/kocsi-szinek";
+import { varosNev } from "@/lib/fuvarozas/varos";
 import { cn } from "@/lib/utils";
 import type { Elteres, MaKocsi, MaVaszon, TukorAllas, TukorSor } from "@/lib/fuvarozas2/ma-vaszon";
 import type { TervezesHet } from "@/lib/fuvarozas2/tervezes-het";
@@ -186,7 +187,7 @@ function FajtaCimke({ sajat }: { sajat: boolean }) {
   return <span className={cn("shrink-0 rounded px-1.5 py-px text-xs font-bold tracking-wide text-white", sajat ? "bg-[#1d7a2a]" : "bg-foreground")}>{sajat ? "SAJÁT" : "BÉR"}</span>;
 }
 
-function MaMegallok({ sorok, jegyek, eredmeny, ma }: { sorok: TukorSor[]; jegyek?: JegyTerkep; eredmeny?: Map<string, FuvarEredmeny>; ma?: string }) {
+function MaMegallok({ sorok, jegyek, eredmeny, ma, szerk = false }: { sorok: TukorSor[]; jegyek?: JegyTerkep; eredmeny?: Map<string, FuvarEredmeny>; ma?: string; szerk?: boolean }) {
   return (
     <div className="flex flex-col gap-1.5">
       {fuvarCsoportok(sorok).map((cs, i) => {
@@ -219,7 +220,7 @@ function MaMegallok({ sorok, jegyek, eredmeny, ma }: { sorok: TukorSor[]; jegyek
               {j && f.jelleg !== "sajat" ? <span className="shrink-0"><Dij j={j} tomor /></span> : null}
             </div>
             <CsoportSorok sorok={cs.sorok} e={eredmeny?.get(String(f.fuvarId))} ma={ma} />
-            {j ? <div className="flex items-center justify-between gap-2"><span className={cn("truncate text-xs", MEDDO)}>#{f.fuvarId}{f.hivatkozas ? ` · ${f.hivatkozas}` : ""}</span><PecsetSor pecsetek={j.pecsetek} kicsi /></div> : null}
+            {j ? <div className="flex items-center justify-between gap-2"><span className={cn("truncate text-xs", MEDDO)}>#{f.fuvarId}{f.hivatkozas ? ` · ${f.hivatkozas}` : ""}</span><PecsetSor pecsetek={j.pecsetek} kicsi lejelent={szerk && j.sor.allapot !== "ellenorzesre_var" ? { fuvarId: j.sor.id, felrako: varosNev(j.sor.felrako ?? "") || null, lerako: varosNev(j.sor.lerako ?? "") || null } : undefined} /></div> : null}
           </div>
         );
       })}
@@ -281,7 +282,7 @@ function ResKartya({ r }: { r: Res }) {
   );
 }
 
-function FuvarKartya({ f, e, szerep, j }: { f: NapCella["fuvarok"][number]; e?: FuvarEredmeny; szerep: "teljes" | "utolso" | "kozep"; j?: Jegy }) {
+function FuvarKartya({ f, e, szerep, j, szerk = false }: { f: NapCella["fuvarok"][number]; e?: FuvarEredmeny; szerep: "teljes" | "utolso" | "kozep"; j?: Jegy; /** Szerkesztési jog: az üres pecsét kattintható (lejelentés). */ szerk?: boolean }) {
   const jel = fuvarJel(f.allapot);
   // A már felrakott fuvarnál (ma-mód) a lánc a lerakóval kezd: ott nincs „fel” (#373, 2026-11-13: „fel 09:21” a lerakó volt).
   const fel = e?.megallok.find((m) => m.tipus === "felrako");
@@ -327,7 +328,7 @@ function FuvarKartya({ f, e, szerep, j }: { f: NapCella["fuvarok"][number]; e?: 
       </div>
       <div className="flex items-center justify-between gap-2">
         <span className={cn("min-w-0 truncate text-xs tabular-nums", csuszik ? "font-semibold text-[var(--f2-red)]" : MEDDO)} title={csuszik ? "A becslés szerint a felrakás nem fér bele a megbízás napjába" : undefined}>{csuszik ? "csúszik · " : ""}{meta}</span>
-        {j ? <PecsetSor pecsetek={j.pecsetek} kicsi /> : null}
+        {j ? <PecsetSor pecsetek={j.pecsetek} kicsi lejelent={szerk && j.sor.allapot !== "ellenorzesre_var" ? { fuvarId: j.sor.id, felrako: varosNev(j.sor.felrako ?? "") || null, lerako: varosNev(j.sor.lerako ?? "") || null } : undefined} /> : null}
       </div>
     </Link>
   );
@@ -392,7 +393,7 @@ function NapTartalom({ kocsi, c, szerk, jegyek, lathato, maMutatja }: { kocsi: H
       {c.fuvarok.map((f) => (
         <div key={f.id} className="flex flex-col gap-1.5">
           {c.resek.filter((r) => !r.haza && r.elott === f.id).map((r) => <ResKartya key={r.kulcs} r={r} />)}
-          <FuvarKartya f={f} e={eredmeny.get(f.id)} szerep={szerep(f.id)} j={jegyek?.get(f.id)} />
+          <FuvarKartya f={f} e={eredmeny.get(f.id)} szerep={szerep(f.id)} j={jegyek?.get(f.id)} szerk={szerk} />
         </div>
       ))}
       {bej.map((b) => <BejegyzesSor key={`${b.id}-${b.alkalom}`} b={b} szerk={szerk} e={eredmeny.get(bejegyzesFuvarId(b))} />)}
@@ -430,10 +431,10 @@ function MaBlokk({ k, kocsi, adat, piheno, szerk, jegyek }: { k: MaKocsi; kocsi:
             </div>
           ))}
       {k.sorok.length > 0 ? (
-        <MaMegallok sorok={k.sorok} jegyek={jegyek} eredmeny={eredmeny} ma={adat.ma} />
+        <MaMegallok sorok={k.sorok} jegyek={jegyek} eredmeny={eredmeny} ma={adat.ma} szerk={szerk} />
       ) : cellaFuvar ? (
         <div className="flex flex-col gap-1.5">
-          {cella.fuvarok.map((f) => <FuvarKartya key={f.id} f={f} e={eredmeny.get(f.id)} szerep="teljes" j={jegyek?.get(f.id)} />)}
+          {cella.fuvarok.map((f) => <FuvarKartya key={f.id} f={f} e={eredmeny.get(f.id)} szerep="teljes" j={jegyek?.get(f.id)} szerk={szerk} />)}
         </div>
       ) : piheno ? (
         <div className={cn("text-[13px]", MEDDO)}>Pihenőnap (hétvége / ünnep)</div>

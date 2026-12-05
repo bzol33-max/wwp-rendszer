@@ -4420,3 +4420,10 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - Ág: `claude/elore-rakodas`. tsc + eslint tiszta; utemterv 86, előre-rakodás 8, tervezes-het 94.
 - Nem ellenőrizhető helyben: az Ecofleet trip-előzmény valódi adatai (nincs kulcs) — élesben kell megnézni.
 - (3b) Élesben a #466-ra a „Felrakta?” nem jött fel: a szállítólevél-jel a `kelt` napot nézte, ami jó eséllyel maga a szállítás napja. Javítás: az számít, mikor készült el (a `kelt` és a behúzás napja közül a korábbi). A GPS-jel sem adott találatot — az okát éles napló nélkül nem tudtuk megállapítani (ág: `claude/elore-rakodas-szl`).
+
+### 2026-12-05 (4) — Lejelentés egyszerűen („1 + 2” terv)
+- Zoltán: a „Lejelentem” „valami más ablakba visz, ahol nehezen találtam meg a felrakást” → 5 terv közül az 1 + 2-t választotta.
+- „Rám vár” → „Felrakta?”: `✓ Igen, pénteken felrakta` egy kattintás (az időpont a jelből: GPS-állás vége, különben a szállítólevél elkészülte), mellette „Más időpont…” helyben. A megbízás lapjára vivő „Lejelentem” megszűnt.
+- Pecsét: a kártyákon (Kocsik oszlopok, Megbízások sorok) az első üres Felvétel / Lerakás pecsét kattintható „＋” — kis ablak nappal és órával, „Rögzítem” (`components/fuvarozas2/pecset-lejelento.tsx`, portál; `irodaiKovetkezoKesz`: a fuvar első le nem jelentett felrakója / lerakója). Csak szerkesztési joggal, jóváhagyásra váró megbízáson nem.
+- Becslés: a rakottan álló kocsi szabálya hétvégén / munkaszüneti napon a MA felrakott kocsira is érvényes (nem indul „azonnal”).
+- Ág: `claude/lejelentes-egyszeruen`. tsc + eslint tiszta.

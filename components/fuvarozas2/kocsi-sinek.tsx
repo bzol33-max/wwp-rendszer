@@ -10,6 +10,7 @@ import { PECSET_NEVEK, eFt, type Pecset } from "@/lib/fuvarozas2/kocsi-sinek-ala
 import type { Jegy, KocsiSinekAdat, Sin } from "@/lib/fuvarozas2/kocsi-sinek";
 import { OSZLOP_SZIN } from "@/lib/fuvarozas2/kocsi-szinek";
 import { cn } from "@/lib/utils";
+import { PecsetLejelento } from "./pecset-lejelento";
 import st from "./ma-het.module.css";
 
 // Megbízások asztali nézete: „Kocsi-sínek” (2026-11-18, Budaházi Zoltán, Q5b-F
@@ -22,12 +23,22 @@ const SZIN: Record<Jegy["szin"], string> = {
   lerakas: "var(--f2-blue)", szamla: "#6a3bc4", kesz: "var(--f2-mint)",
 };
 
-export function PecsetSor({ pecsetek, kicsi = false }: { pecsetek: Pecset[]; /** Tömör kártyán: 22 px-es pecsét. */ kicsi?: boolean }) {
+export function PecsetSor({ pecsetek, kicsi = false, lejelent }: {
+  pecsetek: Pecset[];
+  /** Tömör kártyán: 22 px-es pecsét. */
+  kicsi?: boolean;
+  /** Ha meg van adva (szerkesztési joggal): az első üres Felvétel / Lerakás pecsét kattintható, ott jelenthető le. */
+  lejelent?: { fuvarId: string; felrako?: string | null; lerako?: string | null };
+}) {
+  const elsoUres = lejelent ? pecsetek.find((p) => (p.kulcs === "felvetel" || p.kulcs === "lerakas") && !p.nap)?.kulcs : undefined;
   return (
     <span className="flex gap-1">
       {pecsetek.map((p, i) => {
         const cim = `${PECSET_NEVEK[i]}${p.nap ? ` · ${p.nap}` : p.keso !== "nem" ? " · késik" : ""}`;
         const alap = cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold tabular-nums", kicsi ? "size-[22px] text-[8px] tracking-tighter" : "size-7 text-[9px]");
+        if (lejelent && p.kulcs === elsoUres) {
+          return <PecsetLejelento key={p.kulcs} fuvarId={lejelent.fuvarId} tipus={p.kulcs === "felvetel" ? "felrako" : "lerako"} hely={p.kulcs === "felvetel" ? lejelent.felrako : lejelent.lerako} kicsi={kicsi} keso={p.keso} />;
+        }
         if (p.nap) return <span key={p.kulcs} title={cim} className={cn(alap, "-rotate-6 bg-[var(--f2-mint)] text-white")}>{p.nap.slice(5).replace("-", ".")}</span>;
         if (p.keso === "piros") return <span key={p.kulcs} title={cim} className={cn(alap, "text-[var(--f2-red)] ring-2 ring-inset ring-[var(--f2-red)]")}>!</span>;
         if (p.keso === "sarga") return <span key={p.kulcs} title={cim} className={cn(alap, "text-[var(--f2-amb)] ring-2 ring-inset ring-[var(--f2-amb)]")}>…</span>;
@@ -79,7 +90,7 @@ function JegyKartya({ j, szuro, huzhatoNap, szerkesztheto, szamlazhat = false }:
         </span>
         <span className="block truncate text-[13px]">{varos(s.felrako)} → {utolsoVaros(s.lerako)} <span className="text-xs text-muted-foreground">#{s.id}</span></span>
         <span className="mt-0.5 flex items-center justify-between gap-2">
-          <PecsetSor pecsetek={j.pecsetek} kicsi />
+          <PecsetSor pecsetek={j.pecsetek} kicsi lejelent={szerkesztheto && !["ellenorzesre_var", "lezart"].includes(s.allapot ?? "") ? { fuvarId: s.id, felrako: varos(s.felrako), lerako: utolsoVaros(s.lerako) } : undefined} />
           <span className={cn("whitespace-nowrap text-xs tabular-nums", j.szin === "piros" ? "font-semibold text-[var(--f2-red)]" : "text-muted-foreground")}>{j.lepesbenNap} nap</span>
         </span>
       </Link>

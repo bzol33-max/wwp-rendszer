@@ -96,6 +96,28 @@ export async function markMegalloKesz(fuvarId: string, megalloIndex: number): Pr
  */
 export async function irodaiMegalloKesz(fuvarId: string, megalloIndex: number, mikorIso: string): Promise<{ fuvarLezarva: boolean }> {
   await requireEditPermission("fuvarozas");
+  return irodaiKeszBelso(fuvarId, megalloIndex, mikorIso);
+}
+
+/**
+ * Ugyanez a megálló kiválasztása nélkül: a fuvar ELSŐ még le nem jelentett felrakója / lerakója
+ * (2026-12-05, „1 + 2” terv: egy gomb a „Rám vár” sorban és a pecsétre kattintva — a megbízás lapján
+ * a megállót megkeresni nehézkes volt). Visszaadja, melyik címet jelölte.
+ */
+export async function irodaiKovetkezoKesz(fuvarId: string, tipus: "felrako" | "lerako", mikorIso: string): Promise<{ fuvarLezarva: boolean; cim: string }> {
+  await requireEditPermission("fuvarozas");
+  const [m] = await query<{ sorszam: number; cim: string }>(
+    `select sorszam, cim_nyers as cim from fuvar_megallok
+      where megbizas_id = $1 and tipus = $2 and sofor_kesz_at is null and gps_tavozas is null
+      order by sorszam limit 1`,
+    [fuvarId, tipus]
+  );
+  if (!m) throw new Error(tipus === "felrako" ? "Nincs lejelentetlen felrakó ezen a fuvaron." : "Nincs lejelentetlen lerakó ezen a fuvaron.");
+  const r = await irodaiKeszBelso(fuvarId, m.sorszam - 1, mikorIso);
+  return { ...r, cim: m.cim };
+}
+
+async function irodaiKeszBelso(fuvarId: string, megalloIndex: number, mikorIso: string): Promise<{ fuvarLezarva: boolean }> {
   const mikor = new Date(mikorIso);
   if (Number.isNaN(mikor.getTime())) throw new Error("Hibás időpont.");
   const most = Date.now();
