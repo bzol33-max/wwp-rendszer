@@ -26,11 +26,43 @@ async function munkalapok(buffer: Buffer): Promise<{ nev: string; sorok: string[
   }).filter((l) => l.sorok.length > 0);
 }
 
-/** Munkalaponként, soronként a nem üres cellák „ | ”-vel — a nyelvi modell ugyanúgy olvassa, mint a PDF szövegét. */
+const OSZLOP = (i: number) => (i < 26 ? String.fromCharCode(65 + i) : `${String.fromCharCode(64 + Math.floor(i / 26))}${String.fromCharCode(65 + (i % 26))}`);
+
+/**
+ * Munkalaponként, soronként a nem üres cellák „ | ”-vel — a nyelvi modell ugyanúgy olvassa, mint a PDF szövegét.
+ * Utána UGYANEZ még egyszer, az oszlop betűjelével (2026-12-05, Endo-Star #453/#468): a kéthasábos sablonban
+ * a bal hasáb a felrakó, a jobb a rendeltetési hely; az üres cellák elhagyásával ez elveszett, és a jobb
+ * hasáb első címe („Szamosszeg”) a „Felrakóhely” fejléc alá csúszva felrakónak látszott.
+ */
 export async function excelSzovege(buffer: Buffer): Promise<string> {
-  return (await munkalapok(buffer))
-    .map((l) => l.sorok.map((sor) => sor.filter(Boolean).join(" | ")).join("\n"))
+  const lapok = await munkalapok(buffer);
+  const sima = lapok.map((l) => l.sorok.map((sor) => sor.filter(Boolean).join(" | ")).join("\n")).join("\n\n");
+  const oszlopos = lapok
+    .map((l) => l.sorok.map((sor) => sor.map((c, i) => (c ? `[${OSZLOP(i)}] ${c}` : "")).filter(Boolean).join(" | ")).join("\n"))
     .join("\n\n");
+  return oszlopos ? `${sima}\n\n${EXCEL_OSZLOP_FEJ}\n${oszlopos}` : sima;
+}
+
+/** Az oszlopos rész fejléce — a kiolvasási utasítás erre hivatkozik. */
+export const EXCEL_OSZLOP_FEJ = "=== UGYANEZ A TÁBLÁZAT OSZLOPONKÉNT ([betű] = oszlop) ===";
+
+/**
+ * „Ua.” a felrakóhelynél = ugyanaz, mint a feladó. Ha a táblázat így jelöli, a feladó blokkjának
+ * települése kell legyen a kiolvasott felrakóban — ha nincs benne, kifogást adunk vissza (a sor ellenőrzésre megy).
+ */
+export function excelUaKifogas(szoveg: string, felrako: string | null | undefined): string | null {
+  const sorok = szoveg.split(EXCEL_OSZLOP_FEJ)[0].split("\n");
+  const fel = sorok.findIndex((x) => /felrak[oó]hely/i.test(x));
+  if (fel === -1 || !/\|\s*ua\.?\s*(\||$)/i.test(sorok[fel])) return null;
+  const felado = sorok.findIndex((x) => /felad[oó] neve/i.test(x));
+  if (felado === -1 || felado >= fel) return null;
+  // A feladó blokk bal hasábja: a sor első cellája; a település az irányítószám utáni szó.
+  const blokk = sorok.slice(felado + 1, fel).map((x) => x.split(" | ")[0].trim());
+  const cimSor = blokk.find((x) => /^\d{4}\s+\p{L}/u.test(x));
+  const telepules = cimSor?.match(/^\d{4}\s+([\p{L}-]+)/u)?.[1];
+  if (!telepules) return null;
+  if (normal(felrako ?? "").includes(normal(telepules))) return null;
+  return `A megbízáson a felrakóhely „Ua.” (ugyanaz, mint a feladó: ${cimSor}), a kiolvasott felrakó viszont „${felrako ?? "—"}” — ellenőrizd a felrakót és a lerakókat.`;
 }
 
 function normal(s: string): string {

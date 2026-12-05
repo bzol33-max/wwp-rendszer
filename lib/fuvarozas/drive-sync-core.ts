@@ -48,7 +48,7 @@ import { regiMegalloHivatkozasokTorlese } from "@/lib/megbizasok/megallo";
 import { pdfSzovegElemek } from "@/lib/fuvarozas/import/pdf-elemek";
 import { importModellek, oldalKepek } from "@/lib/fuvarozas/import/oldal-kepek";
 import { importGyanu, kiolvasottIgazolas } from "@/lib/fuvarozas/kiolvasas-kepes-alap";
-import { EXCEL_MIME_TIPUSOK, excelMegbizasnakLatszik, excelSzovege } from "@/lib/fuvarozas/import/excel";
+import { EXCEL_MIME_TIPUSOK, excelMegbizasnakLatszik, excelSzovege, excelUaKifogas } from "@/lib/fuvarozas/import/excel";
 import { felismerPartner, PARTNEREK, partnerKodSzerint } from "@/lib/fuvarozas/import/partnerek";
 import { frissitsdFuvarozas2Modellt } from "@/lib/fuvarozas2/modell-szinkron";
 import { ellenorizKivontFuvart, type KivontFuvar } from "@/lib/fuvarozas/import/ellenorzes";
@@ -362,6 +362,23 @@ HÁROM DOLOG, AMIT EZEK A SABLONOK RENDRE ELRONTANAK — figyelj rájuk:
    határ (pl. 50 000 EUR). EGYIK SEM fuvardíj. A fuvardíj a megbízás
    ellenértéke, jellemzően "Fuvardíj", "Fuvardíj (nettó)", "Fuvar *" vagy
    "Fuvardíj EU-s" megjelöléssel.
+
+HA A SZÖVEGBEN "=== UGYANEZ A TÁBLÁZAT OSZLOPONKÉNT ([betű] = oszlop) ===" RÉSZ
+IS VAN (Excel-megbízás): ott minden cella előtt az oszlopa áll, pl. "[A] …" és
+"[F] …". A táblázat KÉTHASÁBOS: az egymás alatti, AZONOS betűjelű cellák
+tartoznak össze. A megállókat EBBŐL a részből olvasd:
+- A "Felrakóhely neve, címe" fejléc ALATTI, vele azonos hasábban álló cím a
+  felrakó. Ha a fejléc mellett "Ua." áll, a felrakó UGYANAZ, MINT A FELADÓ: a
+  "Feladó neve:" alatti cég a "ceg", az alatta álló cím a "cim", az ott álló
+  név és telefonszám a "kontakt".
+- A "Rendeltetési hely neve, címe" fejléc hasábjában (ugyanaz a betűjel, vagy
+  az attól jobbra eső cellák) álló címek MIND LERAKÓK — soha nem felrakók —,
+  fentről lefelé, útvonal-sorrendben; ha több van, mind külön megálló. A cím
+  mellett vagy alatta álló név és telefonszám annak a lerakónak a "kontakt"-ja.
+- A "Fogadási időpont" rovat (pl. "Hétfő-Péntek 6.00-15.30") a lerakók
+  "ido"-ja; ez NEM lerakási nap.
+- A rendeltetési hely hasábjában álló megjegyzés (pl. "Hétfőn hívni, hogy kedd
+  reggel ott a kocsi!") kerüljön a "megjegyzes" mezőbe, szó szerint.
 
 Csak akkor hagyj mezőt üresen (null), ha tényleg nem található a szövegben — ne találj ki adatot. Ha egy mezőben bizonytalan vagy, a null a JÓ válasz: a hiányzó mezőt ember pótolja, a kitalált adat viszont rossz számlát eredményez.`;
 
@@ -848,6 +865,12 @@ async function ujFajlokFeldolgozasa(
       // A lerakás napja: "meg van adva (akár aznap)" vs. "nincs a megbízáson".
       // Az utóbbit eddig csendben aznapinak vettük (Endo-Star #300/#301,
       // 2026-10-06) — most javaslatot teszünk, és a sor ellenőrzésre megy.
+      // Excel-sablon „Ua.” felrakóval: a feladó települése legyen a felrakóban (2026-12-05, Endo-Star #453/#468).
+      const uaKifogas = EXCEL_MIME_TIPUSOK.has(file.mimeType) ? excelUaKifogas(nyersSzoveg, felrakoMezo) : null;
+      if (uaKifogas) {
+        kifogasok.push(uaKifogas);
+        if (verdikt === "biztos") verdikt = "ellenorizendo";
+      }
       const lerakasNap = await lerakasNapDontes(kivont, llm, nyersDeterminisztikus, soforAdatok, felrakoMezo, lerakoMezo);
       if (lerakasNap.kifogas) {
         kifogasok.push(lerakasNap.kifogas);
