@@ -4440,3 +4440,8 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - Asztalon (lg-től) középre nyíló, 1060 px széles ablak (`ReszletLap szeles`, `MegbizasReszlet ablak`): kocsi-színű fejléc (sofőr · #id megbízó · útvonal · díj · hivatkozás, Szerkesztés / Újraolvasás / ✕), életút-sáv pecsétekkel (a soron következő Felrakva / Lerakva ott kattintható), „Most: …” doboz a következő lépéssel és nagy gombbal, két hasáb; a Dokumentumok és a Napló összecsukva. 4 megbízáson mérve görgetés nélkül kifér (733–788 px).
 - A `MegbizasReszlet` kártyái névvel ellátott részekre bontva (fejKartya, megallokKartya, …) — a teljes oldal (`/megbizasok/[id]`) és a mobil ablak ugyanazt a sorrendet kapja, mint eddig.
 - tsc + eslint tiszta, build lefut; munkaasztal, kocsi-sínek, navigáció tesztek zöldek. Ág: `claude/megbizas-ablak`.
+
+### 2026-12-05 (7) — Megbízás ablaka: 3 megjelenési hiba javítása (éles ellenőrzés után)
+- Élesben (#455, #462, #466, #467) kiderült: az „Újraolvasás az iratból” gomb a sötét fejlécen fehér a fehéren; az első megálló címe szavanként tört és rácsúszott a „terv / kész” sorra (régi hiba, a mobil fiókban is); 3 megállónál ~100 px-t görgetni kellett.
+- `UjraolvasasGomb` `sotet` prop (csak az ablak fejlécében); megálló-sor: „1. FEL / 2. LE” jel + cím + alatta egy apró adatsor, a gomb „Visszavonás” (asztalon a cím egy sorba vágva, mobilon törik). Adat és művelet változatlan.
+- tsc + eslint tiszta; helyben 3 megállós megbízásnál nincs görgetés (573/573). Ág: `claude/ablak-javitas`.

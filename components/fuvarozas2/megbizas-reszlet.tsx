@@ -159,17 +159,22 @@ export function MegbizasReszlet({
           <CardContent className="flex flex-col gap-2 text-sm">
             {megallok.length === 0 ? <p className="text-muted-foreground">Nincs megálló rögzítve — {sor.felrako ?? "—"} → {sor.lerako ?? "—"}</p> : null}
             {megallok.map((m, i) => (
-              <div key={m.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg bg-muted/40 px-3 py-2">
-                <span className="w-16 shrink-0 text-xs font-medium uppercase text-muted-foreground">{m.sorszam}. {m.tipus === "felrako" ? "felrakó" : "lerakó"}</span>
-                <span className="min-w-0 flex-1">{m.cim_nyers}</span>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  terv {formatNap(m.tervezett_nap)}{((f) => (f ? ` ${f}` : ""))(ablakFelirat(m.ablak_tol, m.ablak_ig))}
-                  {m.gps_erkezes ? ` · GPS érk ${formatIdo(m.gps_erkezes)}` : ""}{m.gps_tavozas ? ` táv ${formatIdo(m.gps_tavozas)}` : ""}
-                  {m.sofor_kesz_at ? ` · kész ${formatIdo(m.sofor_kesz_at)} (${m.sofor_kesz_by ?? "sofőr"})` : ""}
+              <div key={m.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg bg-muted/40 px-2.5 py-1.5">
+                {/* 2026-12-05: jel + cím + alatta egy apró sor; a cím többé nem zsugorodik szavanként törő hasábbá. */}
+                <span className={cn("w-12 shrink-0 rounded-md py-0.5 text-center text-[11px] font-bold tabular-nums", m.tipus === "felrako" ? "bg-emerald-100 text-emerald-800" : "bg-sky-100 text-sky-800")} title={m.tipus === "felrako" ? "felrakó" : "lerakó"}>
+                  {m.sorszam}. {m.tipus === "felrako" ? "FEL" : "LE"}
+                </span>
+                <span className="min-w-0 flex-1 basis-40">
+                  <span className="block font-medium lg:truncate" title={m.cim_nyers ?? undefined}>{m.cim_nyers}</span>
+                  <span className="block text-xs text-muted-foreground tabular-nums">
+                    terv {formatNap(m.tervezett_nap)}{((f) => (f ? ` ${f}` : ""))(ablakFelirat(m.ablak_tol, m.ablak_ig))}
+                    {m.gps_erkezes ? ` · GPS érk ${formatIdo(m.gps_erkezes)}` : ""}{m.gps_tavozas ? ` táv ${formatIdo(m.gps_tavozas)}` : ""}
+                    {m.sofor_kesz_at ? ` · kész ${formatIdo(m.sofor_kesz_at)} (${m.sofor_kesz_by ?? "sofőr"})` : ""}
+                  </span>
                 </span>
                 {m.sofor_kesz_at && szerkeszthet && fuvarozasJog ? (
-                  <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={pending} onClick={() => keszVisszavon(m, i)}>
-                    Kész visszavonása
+                  <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2 text-xs" disabled={pending} onClick={() => keszVisszavon(m, i)} title="Kész jelölés visszavonása">
+                    Visszavonás
                   </Button>
                 ) : null}
                 {/* Az iroda is lejelentheti (2026-12-05: előre rakodás pénteken a hétfői fuvarra) — nappal és órával. */}

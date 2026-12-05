@@ -295,7 +295,7 @@ export default async function Page({ searchParams }: {
                 {szerkeszthet && lapon.sor.jelleg === "ber" && !lapon.sor.torolt ? (
                   <Link href={munkaasztalLink(szuro, { reszlet: lapon.sor.id, szerk: true })} scroll={false} className="rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">✎ Szerkesztés</Link>
                 ) : null}
-                {szerkeszthet && lapon.sor.jelleg === "ber" && !lapon.sor.torolt && lapon.sor.forras === "pdf_import" && lapon.sor.dokumentum_url ? <UjraolvasasGomb id={lapon.sor.id} utanaHref={bezar} /> : null}
+                {szerkeszthet && lapon.sor.jelleg === "ber" && !lapon.sor.torolt && lapon.sor.forras === "pdf_import" && lapon.sor.dokumentum_url ? <UjraolvasasGomb sotet id={lapon.sor.id} utanaHref={bezar} /> : null}
                 {visszaveheto ? <VisszaveszemGomb id={lapon.sor.id} /> : null}
               </>
             }

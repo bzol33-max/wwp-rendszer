@@ -62,7 +62,8 @@ export function DriveFrissitesGomb() {
 }
 
 /** Hibás beolvasásnál: a sor törlődik, és a Drive-iratot a jelenlegi olvasó újra beolvassa. */
-export function UjraolvasasGomb({ id, utanaHref }: { id: string; utanaHref: string }) {
+/** `sotet`: sötét fejlécen (megbízás-ablak) áttetsző fehér gomb — különben a felirat fehér a fehéren. */
+export function UjraolvasasGomb({ id, utanaHref, sotet = false }: { id: string; utanaHref: string; sotet?: boolean }) {
   const router = useRouter();
   const [fut, setFut] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
@@ -95,7 +96,9 @@ export function UjraolvasasGomb({ id, utanaHref }: { id: string; utanaHref: stri
         onClick={ujraolvas}
         disabled={fut}
         title="Újraolvasás a Drive-iratból (a sor törlődik, és újra beolvassuk)"
-        className="rounded-lg border border-foreground/15 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-60"
+        className={sotet
+          ? "rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 disabled:opacity-60"
+          : "rounded-lg border border-foreground/15 bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-60"}
       >
         {fut ? "Újraolvasás…" : "↻ Újraolvasás az iratból"}
       </button>
