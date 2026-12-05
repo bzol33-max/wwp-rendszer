@@ -1,5 +1,11 @@
 # PROGRESS
 
+## 2026-12-05 — Kocsik lap: egységes háttér, „1 · Erős színsávok” (Zoltán választása, élő lapon mutatott 5 tervből)
+- A lap keretét adó rácsos háttér + színfoltok lekerültek a Kocsik lapról (új `.lapSima` osztály; a `.lap` marad, mert a Megbízások lap még azt használja).
+- A tartalomterület szélső paddingjából visszavesz (32→12 px oldalt, 28→10 px fent/lent); a 4 oszlop közti rés 16→2 px; az oszlopmagasság `100dvh-64px`.
+- Oszlop: szögletes, 20%-os kocsiszín, nincs árnyék és vastag bal szegély; az alsó heti sor 30%-os kocsiszín; a kocsikártya nem lóg ki az oszlopból. A „bajban” piros keret befelé rajzolódik (ring-inset).
+- Teszt: eslint tiszta, build rendben (a `tsc` egyetlen `LayoutProps` hibája a változtatás előtt is megvolt — Next típusgenerálás nélkül).
+
 ## 2026-12-03 (10) — Ma + hét: „világos műszerfal” — mélység és finom mozgás (Zoltán választása; ág: `claude/muszerfal-mozgas`)
 - Új `components/fuvarozas2/ma-het.module.css` (CSS Modules — csak ezen a lapon él, a globális téma érintetlen):
   halvány rácsos háttér két álló színfolttal; üveges oszlop a kocsi színében világító árnyékkal, belépő animációval, egérre kiemelkedik;

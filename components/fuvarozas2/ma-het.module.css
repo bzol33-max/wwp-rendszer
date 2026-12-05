@@ -10,7 +10,7 @@
 @keyframes csillan { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(340%) skewX(-20deg); } }
 @keyframes radar { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--kl) 80%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
 
-/* A lap háttere: halvány rács + két álló színfolt. */
+/* A Megbízások lap háttere (Kocsik lapon már nem): halvány rács + két álló színfolt. */
 .lap {
   margin: -12px;
   padding: 12px;
@@ -22,20 +22,16 @@
     radial-gradient(700px 420px at 92% 100%, rgba(138, 142, 234, .2), transparent 65%);
 }
 
-/* Kocsi-oszlop: üveges fehér, a kocsi színében világító árnyék. Mozgás NINCS rajta (Zoltán, 2026-12-03: „az oszlopok nem kell motion, elég a kocsikártya”). */
-.oszlop {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--kc) 6%, white), color-mix(in srgb, var(--kc) 3%, white));
-  box-shadow: 0 30px 40px -24px color-mix(in srgb, var(--kc) 70%, transparent), 0 14px 28px rgba(30, 50, 90, .12), inset 0 1px 0 #fff;
-}
-.nemDolgozik { opacity: .82; }
+/* A Kocsik lap: nincs saját háttere/kerete (Zoltán, 2026-12-05, „1 · Erős színsávok”) — a modul hátterén áll,
+   és a tartalomterület szélső paddingjából visszavesz, hogy a 4 oszlop a lehető legtöbb helyet kapja. */
+.lapSima { margin: -18px -20px; }
 
-/* Fejléc: kiemelkedik az oszlopból. */
-.fejlec {
-  margin: -9px -6px 0 -10px;
-  border-radius: 15px;
-  overflow: hidden;
-  box-shadow: 0 20px 30px -10px rgba(8, 18, 34, .55), inset 0 0 0 1px rgba(255, 255, 255, .16);
-}
+/* Kocsi-oszlop: szögletes sáv erős kocsiszínnel, árnyék és szegély nélkül — a kocsikat csak a szín választja el (2026-12-05). */
+.oszlop { background: color-mix(in srgb, var(--kc) 20%, white); }
+.lab { background: color-mix(in srgb, var(--kc) 30%, white); }
+
+/* Fejléc: az oszlop teljes szélességében, szögletesen. */
+.fejlec { overflow: hidden; }
 .uton::after {
   content: "";
   position: absolute; top: 0; bottom: 0; left: 0; width: 30%;

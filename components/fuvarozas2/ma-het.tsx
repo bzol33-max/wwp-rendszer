@@ -522,7 +522,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
 
   return (
     <article
-      className={cn("flex min-h-0 flex-col rounded-2xl border-l-[7px] border-[var(--kc)] xl:h-full", st.oszlop, nemDolgozik && st.nemDolgozik, bajban && "ring-2 ring-[var(--f2-red)]")}
+      className={cn("flex min-h-0 flex-col xl:h-full", st.oszlop, bajban && "ring-2 ring-inset ring-[var(--f2-red)]")}
       style={{ "--kc": szin.c, "--kl": szin.l } as CSSProperties}
       aria-label={k.sofor ?? k.cimke}
     >
@@ -612,7 +612,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
         )}
       </div>
 
-      <footer className="flex shrink-0 flex-col gap-0.5 rounded-b-2xl border-t border-foreground/10 bg-white/70 px-2.5 py-1.5">
+      <footer className={cn("flex shrink-0 flex-col gap-0.5 border-t border-foreground/10 px-2.5 py-1.5", st.lab)}>
         <HetSor s={heti} />
         {sav?.szabad && !nemDolgozik ? (
           <div className={cn("truncate text-xs", MEDDO)}>
