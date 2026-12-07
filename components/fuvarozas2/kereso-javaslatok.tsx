@@ -22,7 +22,9 @@ function formatNap(iso: string | null): string {
   return iso ? `${iso.slice(5, 7)}.${iso.slice(8, 10)}.` : "";
 }
 
-export function KeresoJavaslatok({ index, kezdo, jelleg }: { index: KeresoIndex; kezdo: string; jelleg?: "ber" | "sajat" }) {
+export function KeresoJavaslatok({ index, kezdo, jelleg, tomor = false }: { index: KeresoIndex; kezdo: string; jelleg?: "ber" | "sajat";
+  /** Asztali Megbízások fejléc (2026-12-07): kerek, alacsony mező nagyító jellel, a „cég · város …” súgósor nélkül (a súgó a mező címében). */
+  tomor?: boolean }) {
   const router = useRouter();
   const [q, setQ] = useState(kezdo);
   const [nyitva, setNyitva] = useState(false);
@@ -86,6 +88,7 @@ export function KeresoJavaslatok({ index, kezdo, jelleg }: { index: KeresoIndex;
 
   return (
     <form ref={formRef} action="/fuvarozas2/megbizasok" className="relative flex flex-col gap-1">
+      {tomor ? <span aria-hidden className="pointer-events-none absolute left-3 top-[7px] z-[1] text-base leading-none text-muted-foreground">⌕</span> : null}
       <input
         type="search"
         name="q"
@@ -100,10 +103,13 @@ export function KeresoJavaslatok({ index, kezdo, jelleg }: { index: KeresoIndex;
         aria-expanded={lathato}
         aria-controls="munkaasztal-javaslatok"
         aria-label="Keresés: cég, város, rendszám, sofőr, hivatkozás, számlaszám, hónap"
-        className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+        title={tomor ? "Keresés: cég, város, rendszám, sofőr, hivatkozás, számlaszám, hónap" : undefined}
+        className={tomor
+          ? "h-9 w-full rounded-full bg-card pl-8 pr-3 text-sm ring-1 ring-foreground/15 focus-visible:outline-2 focus-visible:outline-ring"
+          : "w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"}
       />
       {jelleg ? <input type="hidden" name="jelleg" value={jelleg} /> : null}
-      <span className="px-1 text-[11px] text-muted-foreground">cég · város · rendszám · sofőr · hivatkozás · számlaszám · hónap</span>
+      {tomor ? null : <span className="px-1 text-[11px] text-muted-foreground">cég · város · rendszám · sofőr · hivatkozás · számlaszám · hónap</span>}
       {lathato ? (
         <ul
           id="munkaasztal-javaslatok"

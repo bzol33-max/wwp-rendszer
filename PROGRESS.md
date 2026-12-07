@@ -1,5 +1,10 @@
 # PROGRESS
 
+## 2026-12-07 — Megbízások fejléc: kapcsoló + kisebb kereső egy sorban („3” terv, a „4” ikonos frissítésével; élő oldalon mutatott 5 tervből)
+- A Kocsik / Életút kapcsoló a fülsorból a kereső elé került (kerek), a kereső 420 px, kerek, nagyító jellel, a „cég · város …” súgósor nélkül (`KeresoJavaslatok tomor`, a súgó a mező címében).
+- Jobbra: ikonos ↻ frissítés (`DriveFrissitesGomb ikon`) és a Kocsik lappal egyező kék „＋ Saját fuvar”. Az életút nézetben ugyanez a sor-eleje; ott a „＋ Bérfuvar” fehér, kerek gomb, a „＋ Saját fuvar” kék.
+- Teszt: teljes sor 0 hiba, eslint tiszta, build rendben.
+
 ## 2026-12-05 — Egységes megbízás-kártya: „9 · Partner-fejsáv” (Zoltán választása 10 élő terv közül)
 - EGY kártya négy helyen: Kocsik lap (mai és heti kártya, `ma-het.tsx`), Megbízások kocsis nézet (`kocsi-sinek.tsx` `JegyKartya`), életút nézet (`asztal-kartya.tsx`).
 - Felül halvány, kocsiszínű fejsáv: partner (saját fuvarnál a másik fél, `fejsavNev`) és #szám; alatta útvonal + rövid díj (`RovidDij`: „178 e Ft” / „300 €”, a pontos összeg az egér alatt); legalul a pecsétek betűvel (B · F · L · Sz, `PecsetSor`) — zöld kész, kék keret a lejelenthető következő lépés (`PecsetLejelento betu`), piros/sárga késik.

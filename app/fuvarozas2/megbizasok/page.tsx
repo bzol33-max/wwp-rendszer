@@ -102,14 +102,23 @@ export default async function Page({ searchParams }: {
   const kocsiSzin: KocsiSzinek = Object.fromEntries(kocsiAdat.sinek.map((s, i) => [s.kod, { c: OSZLOP_SZIN[i % OSZLOP_SZIN.length].c, l: OSZLOP_SZIN[i % OSZLOP_SZIN.length].l, nev: s.sofor && s.sofor !== "—" ? s.sofor : s.kod }]));
   const jegyPecsetek = Object.fromEntries([...kocsiAdat.sinek.flatMap((s) => s.jegyek), ...kocsiAdat.talca, ...kocsiAdat.kocsiNelkul].map((j) => [j.sor.id, j.pecsetek]));
   // Nézetkapcsoló (2026-12-05): mindig a kocsis nézet az alap; az életút a ?nezet=regi címen (és a pénz-szűrőknél).
+  // 2026-12-07 („3” terv, ikonos frissítéssel): a kapcsoló a kereső elé, egy sorba került — kerek, mint a Kocsik lap gombjai.
   const nezetValto = (
-    <div className="flex gap-0.5 rounded-lg bg-black/[0.07] p-0.5 text-[13px] font-semibold" role="group" aria-label="Nézet">
+    <div className="flex shrink-0 gap-0.5 rounded-full bg-black/[0.07] p-0.5 text-[13px] font-semibold" role="group" aria-label="Nézet">
       {([[true, "Kocsik szerint", munkaasztalLink({ q }, {})], [false, "Életút szerint", munkaasztalLink({ q, regi: true }, {})]] as const).map(([sin, cimke, href]) => (
         <Link key={cimke} href={href} aria-current={sinNezet === sin ? "true" : undefined}
-          className={cn("rounded-md px-3 py-1 transition-colors", sinNezet === sin ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+          className={cn("rounded-full px-3 py-1.5 transition-colors", sinNezet === sin ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
           {cimke}
         </Link>
       ))}
+    </div>
+  );
+  // Asztali kereső-sor eleje mindkét nézetben: kapcsoló + kisebb, kerek kereső (+ törlés, ha van keresés).
+  const keresoSor = (
+    <div className="flex min-w-0 items-center gap-2">
+      {nezetValto}
+      <div className="w-[420px] min-w-0"><KeresoJavaslatok key={q ?? ""} index={asztal.kereso} kezdo={q ?? ""} tomor /></div>
+      {q ? <Link href={sinNezet ? "/fuvarozas2/megbizasok" : "/fuvarozas2/megbizasok?nezet=regi"} className="inline-flex h-9 shrink-0 items-center rounded-full bg-card px-3 text-sm ring-1 ring-foreground/15 hover:bg-muted">× törlés</Link> : null}
     </div>
   );
   const reszletLink = (id: string) => munkaasztalLink(szuro, { reszlet: id, uj: false, szerk: false, ujBer: false });
@@ -150,7 +159,7 @@ export default async function Page({ searchParams }: {
       <div className="lg:hidden"><Fuvarozas2Fulek aktiv="/fuvarozas2/megbizasok" cim="Megbízások" /></div>
 
       <div className={cn("hidden flex-col gap-2 lg:flex", st.lapSima)}>
-        <Fuvarozas2Fulek aktiv="/fuvarozas2/megbizasok" cim="Fuvarozás" tomor jobb={nezetValto} />
+        <Fuvarozas2Fulek aktiv="/fuvarozas2/megbizasok" cim="Fuvarozás" tomor />
         {sinAdat ? (
           <>
             {parositatlan.length > 0 ? (
@@ -164,12 +173,8 @@ export default async function Page({ searchParams }: {
               szuro={szuro}
               szerkesztheto={szerkeszthet}
               szamlazhat={jogok.elszamol}
-              kereso={<div className="flex items-start gap-2"><div className="min-w-0 flex-1"><KeresoJavaslatok key={q ?? ""} index={asztal.kereso} kezdo={q ?? ""} /></div>{q ? <Link href="/fuvarozas2/megbizasok" className="mt-1 shrink-0 rounded-lg border bg-card px-3 py-1.5 text-sm">× törlés</Link> : null}</div>}
-              fejlecJobb={szerkeszthet ? (
-                <div className="flex shrink-0 items-center gap-2">
-                  <DriveFrissitesGomb />
-                </div>
-              ) : null}
+              kereso={keresoSor}
+              fejlecJobb={szerkeszthet ? <DriveFrissitesGomb ikon /> : null}
             />
           </>
         ) : (
@@ -187,7 +192,7 @@ export default async function Page({ searchParams }: {
           ) : null}
         />
         <MegbizasokAsztal
-          kereso={<div className="flex items-start gap-2"><div className="min-w-0 flex-1"><KeresoJavaslatok key={q ?? ""} index={asztal.kereso} kezdo={q ?? ""} /></div>{q ? <Link href="/fuvarozas2/megbizasok" className="mt-1 shrink-0 rounded-lg border bg-card px-3 py-1.5 text-sm">× törlés</Link> : null}</div>}
+          kereso={keresoSor}
           szurok={<PenzSzuroSav adat={penzLista} szuro={szuro} />}
           kocsiSzin={kocsiSzin} jegyek={jegyPecsetek}
           key={szuro.elvinni ?? "lista"} sorok={[...asztal.ber,...asztal.sajat]} nyitottak={nyitottak} szuro={szuro} het={elvinniHet} szerkesztheto={szerkeszthet} helyek={gyorsHelyek?.helyek} jarmuvek={gyorsHelyek?.jarmuvek} ma={asztal.ma} penzIdk={penz ? penzLista.idk : null} penzJelek={penzLista.jelek} szamlazhat={jogok.elszamol} archiv={asztal.archiv} fizetes={penzLista.fizetes} />

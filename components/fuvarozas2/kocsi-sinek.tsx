@@ -240,10 +240,11 @@ export function KocsiSinek({ adat, szuro, szerkesztheto, szamlazhat = false, ker
   const helykitoltok = Math.max(0, 4 - adat.sinek.length);
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-start gap-2">
+      {/* Egy sor (2026-12-07): nézetkapcsoló + kereső balra, ikonos frissítés és a Kocsik lappal egyező „＋ Saját fuvar” jobbra. */}
+      <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">{kereso}</div>
         {fejlecJobb}
-        {szerkesztheto ? <Link href={munkaasztalLink(szuro, { uj: true, reszlet: undefined })} scroll={false} className="shrink-0 rounded-lg bg-[#1d7a2a] px-3 py-1.5 text-sm font-bold text-white hover:opacity-90">＋ Saját fuvar</Link> : null}
+        {szerkesztheto ? <Link href={munkaasztalLink(szuro, { uj: true, reszlet: undefined })} scroll={false} className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[var(--glow-primary)] [background-image:var(--grad-primary)] hover:brightness-110">＋ Saját fuvar</Link> : null}
       </div>
       <HaviSav adat={adat} szerkesztheto={szerkesztheto} />
       {/* A sávok között 2 px, mint a Kocsik lap oszlopai között. */}

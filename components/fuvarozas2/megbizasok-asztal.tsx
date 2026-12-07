@@ -619,7 +619,8 @@ export function MegbizasokAsztal({
   return (
     <div className="hidden flex-col gap-3 lg:flex">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="w-full min-w-64 max-w-md flex-1 basis-1/3">{kereso}</div>
+        {/* Nézetkapcsoló + kereső (2026-12-07): ugyanaz a sor-eleje, mint a kocsis nézetben. */}
+        <div className="min-w-0">{kereso}</div>
         {szurok}
         <div className="flex gap-0.5 rounded-lg bg-black/[0.06] p-0.5">
           {([[undefined, "Mind"], ["ber", "Bér"], ["sajat", "Saját"]] as const).map(([jelleg, cimke]) => (
@@ -634,11 +635,11 @@ export function MegbizasokAsztal({
         </div>
         <div className="ml-auto flex items-center gap-2">
           {/* Drive-ból az új megbízások (2026-10-07: az asztali nézetből kimaradt). */}
-          {szerkesztheto ? <DriveFrissitesGomb /> : null}
+          {szerkesztheto ? <DriveFrissitesGomb ikon /> : null}
           {szerkesztheto ? (
             <>
-              <Link href={munkaasztalLink(szuro, { ujBer: true, reszlet: undefined, elvinni: undefined })} className="flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-bold text-primary-foreground hover:opacity-90">＋ Bérfuvar</Link>
-              <Link href={munkaasztalLink(szuro, { uj: true, reszlet: undefined, elvinni: undefined })} className="flex h-9 items-center rounded-lg bg-[#1d7a2a] px-3 text-sm font-bold text-white hover:opacity-90">＋ Saját fuvar</Link>
+              <Link href={munkaasztalLink(szuro, { ujBer: true, reszlet: undefined, elvinni: undefined })} className="inline-flex h-9 items-center whitespace-nowrap rounded-full bg-card px-4 text-sm font-semibold ring-1 ring-foreground/15 hover:bg-muted">＋ Bérfuvar</Link>
+              <Link href={munkaasztalLink(szuro, { uj: true, reszlet: undefined, elvinni: undefined })} className="inline-flex h-9 items-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[var(--glow-primary)] [background-image:var(--grad-primary)] hover:brightness-110">＋ Saját fuvar</Link>
             </>
           ) : null}
         </div>

@@ -16,7 +16,7 @@ import { SAJAT_JARMUVEK, jarmuLabel } from "@/lib/fuvarozas/vehicles";
 // minden mezőjének szerkesztése, újraolvasás a Drive-iratból.
 
 /** Azonnal átnézi a Drive-mappát új fuvarmegbízásokért (az óránkénti automatika helyett). */
-export function DriveFrissitesGomb() {
+export function DriveFrissitesGomb({ ikon = false }: { /** Csak a ↻ jel kerek gombon (Megbízások fejléc, 2026-12-07). */ ikon?: boolean } = {}) {
   const router = useRouter();
   const [fut, setFut] = useState(false);
 
@@ -52,11 +52,14 @@ export function DriveFrissitesGomb() {
       type="button"
       onClick={frissit}
       disabled={fut}
-      title="Azonnal megnézi a Drive-mappát új fuvarmegbízásokért, ahelyett hogy az óránkénti automatikára várnánk."
-      className="inline-flex items-center gap-1.5 rounded-lg border border-foreground/15 bg-card px-2.5 py-1 text-xs font-semibold hover:bg-muted disabled:opacity-60"
+      title="Frissítés: azonnal megnézi a Drive-mappát új fuvarmegbízásokért, ahelyett hogy az óránkénti automatikára várnánk."
+      aria-label={ikon ? "Frissítés a Drive-ból" : undefined}
+      className={ikon
+        ? "inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-base font-bold ring-1 ring-foreground/15 hover:bg-muted disabled:opacity-60"
+        : "inline-flex items-center gap-1.5 rounded-lg border border-foreground/15 bg-card px-2.5 py-1 text-xs font-semibold hover:bg-muted disabled:opacity-60"}
     >
       <span aria-hidden className={fut ? "inline-block animate-spin" : "inline-block"}>↻</span>
-      {fut ? "Frissítés…" : "Frissítés"}
+      {ikon ? null : fut ? "Frissítés…" : "Frissítés"}
     </button>
   );
 }
