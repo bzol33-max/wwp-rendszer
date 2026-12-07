@@ -4,6 +4,7 @@
 // külön sorban. Tiszta függvények, a böngésző és a teszt is használja.
 
 import type { PartnerMegbizas } from "@/lib/fuvarozas2/partnerek";
+import { rovidCim } from "@/lib/megbizasok/megjelenites";
 
 export type InfoMegbizas = Pick<PartnerMegbizas, "id" | "datum" | "felrako" | "lerako" | "rakott_km" | "fuvardij" | "penznem" | "szamla_szam" | "fizetve">;
 
@@ -11,6 +12,8 @@ export type ViszonylatCsoport = {
   kulcs: string;
   felrako: string;
   lerako: string;
+  /** A legutóbbi megbízás teljes felrakó/lerakó címe (súgónak). */
+  cim: string;
   fuvardij: number | null;
   penznem: string;
   /** Az első ismert rakott km a csoportban (a legutóbbi megbízásé, ha van). */
@@ -24,16 +27,21 @@ export type ViszonylatCsoport = {
 
 const normal = (s: string | null | undefined) => (s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 
-/** Csoportosítás viszonylat (felrakó → lerakó) és díj szerint; a nagyobb csoport, azon belül a frissebb elöl. */
+/**
+ * Csoportosítás viszonylat (felrakó → lerakó VÁROS, a teljes címből a közös
+ * rovidCim/varosNev-vel — „9463 Sopronhorpács, Fő u. 68.” = „Sopronhorpács”)
+ * és díj szerint; a nagyobb csoport, azon belül a frissebb elöl. */
 export function viszonylatCsoportok(sorok: InfoMegbizas[]): ViszonylatCsoport[] {
   const map = new Map<string, ViszonylatCsoport>();
   const rendezett = [...sorok].sort((a, b) => (b.datum ?? "").localeCompare(a.datum ?? "") || Number(b.id) - Number(a.id));
   for (const s of rendezett) {
     const penznem = s.penznem || "Ft";
-    const kulcs = `${normal(s.felrako)}→${normal(s.lerako)}|${s.fuvardij ?? "-"}|${penznem}`;
+    const fel = s.felrako?.trim() ? rovidCim(s.felrako) : "?";
+    const le = s.lerako?.trim() ? rovidCim(s.lerako) : "?";
+    const kulcs = `${normal(fel)}→${normal(le)}|${s.fuvardij ?? "-"}|${penznem}`;
     let cs = map.get(kulcs);
     if (!cs) {
-      cs = { kulcs, felrako: s.felrako?.trim() || "?", lerako: s.lerako?.trim() || "?", fuvardij: s.fuvardij, penznem, km: null, perKm: null, utolso: s.datum, megbizasok: [] };
+      cs = { kulcs, felrako: fel, lerako: le, cim: `${s.felrako?.trim() || "?"} → ${s.lerako?.trim() || "?"}`, fuvardij: s.fuvardij, penznem, km: null, perKm: null, utolso: s.datum, megbizasok: [] };
       map.set(kulcs, cs);
     }
     cs.megbizasok.push(s);

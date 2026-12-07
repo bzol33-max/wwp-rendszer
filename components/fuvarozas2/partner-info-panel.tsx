@@ -235,7 +235,7 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
               <tbody>
                 {lathato.map((c: ViszonylatCsoport) => (
                   <tr key={c.kulcs} className="bg-white/55">
-                    <td className="rounded-l-lg px-2 py-1.5 font-bold">{c.felrako} → {c.lerako}</td>
+                    <td className="rounded-l-lg px-2 py-1.5 font-bold" title={c.cim}>{c.felrako} → {c.lerako}</td>
                     <td><DbJel n={c.megbizasok.length} /></td>
                     <td className="whitespace-nowrap pr-2 text-right font-extrabold tabular-nums">{c.fuvardij != null ? penz(c.fuvardij, c.penznem) : "—"}</td>
                     <td className="pr-2 text-right tabular-nums">{c.km ?? "—"}</td>

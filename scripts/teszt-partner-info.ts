@@ -32,6 +32,13 @@ eq("egyedi sor a végén", cs[2].megbizasok.map((x) => x.id), ["305"]);
 eq("km nélkül nincs Ft/km", viszonylatCsoportok([m("1", "2026-01-01", "A", "B", 1000)])[0].perKm, null);
 eq("díj nélküli sor is csoport", viszonylatCsoportok([m("1", "2026-01-01", "A", "B", null), m("2", "2026-01-02", "A", "B", null)]).length, 1);
 
+const cim = viszonylatCsoportok([
+  m("1", "2026-09-01", "9463 Sopronhorpács,Fő u.68 2 sz porta", "1186 Budapest,Közdűlő u.1-3", 125000),
+  m("2", "2026-09-02", "PPF Kft, 9463 Sopronhorpács, Fő u. 68., 2. sz. porta", "Budapest", 125000),
+]);
+eq("teljes cím városra vonva, összevonva", [cim.length, cim[0].felrako, cim[0].lerako], [1, "Sopronhorpács", "Budapest"]);
+eq("súgóban a legutóbbi teljes cím", cim[0].cim, "PPF Kft, 9463 Sopronhorpács, Fő u. 68., 2. sz. porta → Budapest");
+
 eq("tel: nemzetközi", telHref("+36 20 275 0191"), "tel:+36202750191");
 eq("tel: 06-os alak", telHref("06 20 355-8797"), "tel:+36203558797");
 

@@ -2,7 +2,7 @@
 
 ## 2026-12-07 — Megbízások kereső: partner info-panel („05 · Sötét fejsáv”)
 - A Megbízások asztali keresőjében a Cég-javaslat („adatlap ›”) a partner info-paneljét nyitja szűrés helyett: balra kereső (másik cég, viszonylat-szűrő, megbízás-találatok), középen a cég sötét fejsávval, kapcsolattartók hívható (`tel:`) és másolható számmal/e-maillel, mutatók; jobbra az eddigi megbízások viszonylat + díj szerint összevonva, „N×” jelöléssel, a #szám az eredeti megbízást nyitja. Üveghatású (áttetsző, elmosott) panelek.
-- Új: `components/fuvarozas2/partner-info-panel.tsx`, `lib/fuvarozas2/partner-info.ts` (csoportosítás, tel-link), `app/api/fuvarozas2/partner-info` (csak olvas, `fuvarozas` megtekintési jog; a Partnerek oldal getPartnerek/getPartnerMegbizasok adatai), `scripts/teszt-partner-info.ts` (12 ok, a `teszt`-be felvéve). A KeresoIndex `cegPartner` térképet kapott.
+- Új: `components/fuvarozas2/partner-info-panel.tsx`, `lib/fuvarozas2/partner-info.ts` (csoportosítás, tel-link), `app/api/fuvarozas2/partner-info` (csak olvas, `fuvarozas` megtekintési jog; a Partnerek oldal getPartnerek/getPartnerMegbizasok adatai), `scripts/teszt-partner-info.ts` (14 ok, a `teszt`-be felvéve); a viszonylat a cím városából (rovidCim), hogy a teljes címes megbízások is összevonódjanak. A KeresoIndex `cegPartner` térképet kapott.
 - Mobil keresőben (nem `tomor`) a régi viselkedés maradt.
 
 ## 2026-12-07 — Megbízások életút: átnézés, 8 egyszerűsítés (Zoltán mind a nyolcat jóváhagyta)
