@@ -179,20 +179,20 @@ export default async function Page({ searchParams }: {
           </>
         ) : (
           <>
-        <PenzCsempek
-          vekony
-          adat={penzLista}
-          szuro={szuro}
-          figyelmeztetes={parositatlan.length > 0 ? (
-            <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/25">
-              <b className="text-foreground">{parositatlan.length} fuvarszámla nincs fuvarhoz párosítva</b>
-              <span className="truncate text-warning">{parositatlan.slice(0, 3).map((p) => `${p.szamlaszam} · ${p.vevo_nev} · ${formatFt(p.netto)}`).join(" | ")}{parositatlan.length > 3 ? " …" : ""}</span>
-              <span className="text-xs text-muted-foreground">A számlaszámot a fuvar részleteinél lehet beírni.</span>
-            </div>
-          ) : null}
-        />
         <MegbizasokAsztal
           kereso={keresoSor}
+          penzSor={<PenzCsempek
+            vekony
+            adat={penzLista}
+            szuro={szuro}
+            figyelmeztetes={parositatlan.length > 0 ? (
+              <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/25">
+                <b className="text-foreground">{parositatlan.length} fuvarszámla nincs fuvarhoz párosítva</b>
+                <span className="truncate text-warning">{parositatlan.slice(0, 3).map((p) => `${p.szamlaszam} · ${p.vevo_nev} · ${formatFt(p.netto)}`).join(" | ")}{parositatlan.length > 3 ? " …" : ""}</span>
+                <span className="text-xs text-muted-foreground">A számlaszámot a fuvar részleteinél lehet beírni.</span>
+              </div>
+            ) : null}
+          />}
           szurok={<PenzSzuroSav adat={penzLista} szuro={szuro} />}
           kocsiSzin={kocsiSzin} jegyek={jegyPecsetek}
           key={szuro.elvinni ?? "lista"} sorok={[...asztal.ber,...asztal.sajat]} nyitottak={nyitottak} szuro={szuro} het={elvinniHet} szerkesztheto={szerkeszthet} helyek={gyorsHelyek?.helyek} jarmuvek={gyorsHelyek?.jarmuvek} ma={asztal.ma} penzIdk={penz ? penzLista.idk : null} penzJelek={penzLista.jelek} szamlazhat={jogok.elszamol} archiv={asztal.archiv} fizetes={penzLista.fizetes} />

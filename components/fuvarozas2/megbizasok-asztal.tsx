@@ -536,6 +536,7 @@ export function MegbizasokAsztal({
   fizetes = {},
   kereso,
   szurok,
+  penzSor,
   kocsiSzin,
   jegyek,
 }: {
@@ -543,6 +544,8 @@ export function MegbizasokAsztal({
   jegyek?: Record<string, Pecset[]>;
   /** Az eszközsor bal oldali kereső-mezője (szerver oldalon összerakva). */
   kereso?: React.ReactNode;
+  /** A pénz-összegző sor: a kereső sora ALATT, hogy a nézetkapcsoló a két nézetben ugyanott álljon (2026-12-07). */
+  penzSor?: React.ReactNode;
   /** A pénz-szűrők szegmentált sávja (PenzSzuroSav). */
   szurok?: React.ReactNode;
   sorok: MunkaasztalSor[];
@@ -631,6 +634,7 @@ export function MegbizasokAsztal({
             </>
           ) : null}
         </div>
+        {penzSor ? <div className="basis-full">{penzSor}</div> : null}
         {/* A szűrők a kereső sora alatt, egy sorban. */}
         <div className="flex basis-full flex-wrap items-center gap-2">
         {szurok}

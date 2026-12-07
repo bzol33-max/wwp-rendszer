@@ -1,5 +1,9 @@
 # PROGRESS
 
+## 2026-12-07 — Megbízások életút: a nézetkapcsoló nem ugrik
+- Az életút nézetben a pénz-összegző sor (`PenzCsempek`) a kereső sora fölött volt, ezért a Kocsik / Életút kapcsoló átváltáskor egy sorral lejjebb ugrott. Most a kereső sora alatt van (`MegbizasokAsztal penzSor`), a kapcsoló mindkét nézetben a fülsor alatt áll.
+- Teszt: teljes sor 0 hiba, eslint tiszta, build rendben.
+
 ## 2026-12-07 — Megbízások fejléc: kapcsoló + kisebb kereső egy sorban („3” terv, a „4” ikonos frissítésével; élő oldalon mutatott 5 tervből)
 - A Kocsik / Életút kapcsoló a fülsorból a kereső elé került (kerek), a kereső 420 px, kerek, nagyító jellel, a „cég · város …” súgósor nélkül (`KeresoJavaslatok tomor`, a súgó a mező címében).
 - Jobbra: ikonos ↻ frissítés (`DriveFrissitesGomb ikon`) és a Kocsik lappal egyező kék „＋ Saját fuvar”. Az életút nézetben ugyanez a sor-eleje; ott a „＋ Bérfuvar” fehér, kerek gomb, a „＋ Saját fuvar” kék.
