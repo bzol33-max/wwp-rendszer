@@ -1,5 +1,12 @@
 # PROGRESS
 
+## 2026-12-07 — Megbízások életút: átnézés, 8 egyszerűsítés (Zoltán mind a nyolcat jóváhagyta)
+- A pénz-összegző sor megszűnt: a darab mellett az összeg a szűrő-pirulákon van (`PenzSzuroSav`, rövid alak, a pontos összeg és a kintlévőség kor szerinti bontása az egér alatt); a `PenzCsempek` törölve. A párosítatlan fuvarszámla-figyelmeztetés maradt.
+- „＋ Bérfuvar” gomb ki (2026-11-18: a bérfuvar mindig megbízásként érkezik). Szakasz-alcímek ki.
+- `eletut-tabla.ts`: a „Fizetve” oszlop ki (a Pénz fülön van); saját fuvar a lerakással kész — a „Lerakva · fotóra vár” és a „Kész · 7 nap” oszlop ki; az „Előkészítés” oszlop az „Elvinni való” oszlopba került („Előre beírt” cím alatt). Teszt frissítve (14 ok).
+- Üres oszlop: 48 px-es csík darabszámmal és függőleges címmel (`OszlopKeret szuk`), a többi kitölti a helyet; a saját „Tervezett / úton” széles, a kártyák rácsban.
+- Teszt: teljes sor 0 hiba, eslint tiszta, build rendben.
+
 ## 2026-12-07 — Megbízások életút: a nézetkapcsoló nem ugrik
 - Az életút nézetben a pénz-összegző sor (`PenzCsempek`) a kereső sora fölött volt, ezért a Kocsik / Életút kapcsoló átváltáskor egy sorral lejjebb ugrott. Most a kereső sora alatt van (`MegbizasokAsztal penzSor`), a kapcsoló mindkét nézetben a fülsor alatt áll.
 - Teszt: teljes sor 0 hiba, eslint tiszta, build rendben.

@@ -20,7 +20,7 @@ import { getElvinniHet } from "@/lib/megbizasok/elvinni-het";
 import { elvinniOszlop } from "@/lib/megbizasok/elvinni-szabalyok";
 import { getPenzLista } from "@/lib/fuvarozas2/penz-lista";
 import { PENZ_SZUROK, type PenzSzuro } from "@/lib/fuvarozas2/penz-lista-alap";
-import { PenzCsempek, PenzSzuroSav, PenzTabla } from "@/components/fuvarozas2/penz-nezet";
+import { PenzSzuroSav, PenzTabla } from "@/components/fuvarozas2/penz-nezet";
 import { KocsiSinek } from "@/components/fuvarozas2/kocsi-sinek";
 import { getKocsiSinekAdat } from "@/lib/fuvarozas2/kocsi-sinek";
 import { OSZLOP_SZIN } from "@/lib/fuvarozas2/kocsi-szinek";
@@ -181,18 +181,13 @@ export default async function Page({ searchParams }: {
           <>
         <MegbizasokAsztal
           kereso={keresoSor}
-          penzSor={<PenzCsempek
-            vekony
-            adat={penzLista}
-            szuro={szuro}
-            figyelmeztetes={parositatlan.length > 0 ? (
-              <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/25">
-                <b className="text-foreground">{parositatlan.length} fuvarszámla nincs fuvarhoz párosítva</b>
-                <span className="truncate text-warning">{parositatlan.slice(0, 3).map((p) => `${p.szamlaszam} · ${p.vevo_nev} · ${formatFt(p.netto)}`).join(" | ")}{parositatlan.length > 3 ? " …" : ""}</span>
-                <span className="text-xs text-muted-foreground">A számlaszámot a fuvar részleteinél lehet beírni.</span>
-              </div>
-            ) : null}
-          />}
+          penzSor={parositatlan.length > 0 ? (
+            <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/25">
+              <b className="text-foreground">{parositatlan.length} fuvarszámla nincs fuvarhoz párosítva</b>
+              <span className="truncate text-warning">{parositatlan.slice(0, 3).map((p) => `${p.szamlaszam} · ${p.vevo_nev} · ${formatFt(p.netto)}`).join(" | ")}{parositatlan.length > 3 ? " …" : ""}</span>
+              <span className="text-xs text-muted-foreground">A számlaszámot a fuvar részleteinél lehet beírni.</span>
+            </div>
+          ) : null}
           szurok={<PenzSzuroSav adat={penzLista} szuro={szuro} />}
           kocsiSzin={kocsiSzin} jegyek={jegyPecsetek}
           key={szuro.elvinni ?? "lista"} sorok={[...asztal.ber,...asztal.sajat]} nyitottak={nyitottak} szuro={szuro} het={elvinniHet} szerkesztheto={szerkeszthet} helyek={gyorsHelyek?.helyek} jarmuvek={gyorsHelyek?.jarmuvek} ma={asztal.ma} penzIdk={penz ? penzLista.idk : null} penzJelek={penzLista.jelek} szamlazhat={jogok.elszamol} archiv={asztal.archiv} fizetes={penzLista.fizetes} />

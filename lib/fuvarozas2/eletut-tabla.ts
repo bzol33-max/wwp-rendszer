@@ -1,8 +1,10 @@
 // Megbízások · teljes életút tábla (Budaházi Zoltán, 2026-10-21: az „1-es
 // terv” a 10 TMS összevetéséből — Truckpedia-minta). A bérfuvar a
-// beérkezéstől a fizetésig a táblán marad (Kiküldve → Lejárt → Fizetve), a
-// saját fuvar külön sávban, a kész saját fuvar az utolsó 7 napból nem tűnik
-// el. Tiszta besorolás; teszt: scripts/teszt-eletut-tabla.ts.
+// beérkezéstől a fizetésre várásig a táblán marad (Kiküldve → Lejárt); a
+// kifizetett a Pénz fülön van (2026-12-07: a Fizetve oszlop megszűnt). A saját
+// fuvar a lerakással kész: a táblán csak az előre beírt és a tervezett / úton
+// lévő marad (2026-12-07: a „fotóra vár” és a „Kész · 7 nap” oszlop megszűnt).
+// Tiszta besorolás; teszt: scripts/teszt-eletut-tabla.ts.
 
 import type { MunkaasztalSor } from "@/lib/fuvarozas2/megbizasok";
 import type { PenzSzuro } from "@/lib/fuvarozas2/penz-lista-alap";
@@ -26,12 +28,6 @@ export type EletutOszlop = {
 /** Egy oszlopban legfeljebb ennyi kártya; a többi a pénz-szűrővel (lista a tábla alatt). */
 export const OSZLOP_MAX = 8;
 
-const HONAP = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
-
-function napKul(a: string, b: string) {
-  return Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
-}
-
 function oszlop(kulcs: string, cim: string, mind: MunkaasztalSor[], ures: string, penzSzuro?: PenzSzuro): EletutOszlop {
   return { kulcs, cim, sorok: mind.slice(0, OSZLOP_MAX), osszes: mind.length, penzSzuro, ures };
 }
@@ -46,15 +42,12 @@ export function eletutOszlopok(be: {
   archiv: MunkaasztalSor[];
   fizetes: Record<string, Fizetes>;
   ma: string;
-}): { ber: EletutOszlop[]; sajat: EletutOszlop[] } {
-  const { sorok, archiv, fizetes, ma } = be;
+}): { ber: EletutOszlop[]; sajat: EletutOszlop[]; /** Előre beírt saját fuvarok — az „Elvinni való” oszlopban, jelölve. */ sajatElokeszites: MunkaasztalSor[] } {
+  const { sorok, archiv, fizetes } = be;
   const ber = sorok.filter((s) => s.jelleg === "ber");
   const sajat = sorok.filter((s) => s.jelleg === "sajat");
   const berArchiv = archiv.filter((s) => s.jelleg === "ber" && s.szakasz === "archiv");
-  const sajatArchiv = archiv.filter((s) => s.jelleg === "sajat" && s.szakasz === "archiv");
   const fiz = (s: MunkaasztalSor) => fizetes[s.id];
-  const honap = ma.slice(0, 7);
-  const nap = (s: MunkaasztalSor) => s.lerakas_nap ?? s.felrakas_nap ?? ma;
 
   const lejart = berArchiv
     .filter((s) => fiz(s)?.all === "lejart")
@@ -68,31 +61,10 @@ export function eletutOszlopok(be: {
       oszlop("postara", "Számlázva · postára", ber.filter((s) => s.szakasz === "postara"), "Nincs postázandó"),
       oszlop("kikuldve", "Kiküldve · fizetésre vár", berArchiv.filter((s) => fiz(s)?.all === "kikuldve"), "Nincs kint lévő számla", "kikuldve"),
       oszlop("lejart", "Lejárt", lejart, "Nincs lejárt számla", "lejart"),
-      oszlop(
-        "fizetve",
-        `Fizetve · ${HONAP[Number(honap.slice(5, 7)) - 1]}`,
-        berArchiv.filter((s) => fiz(s)?.all === "fizetve" && fiz(s)?.fizetveNap?.slice(0, 7) === honap),
-        "Ebben a hónapban még nem fizettek",
-        "fizetve"
-      ),
     ],
     sajat: [
-      oszlop("s-elokeszites", "Előkészítés", sajat.filter((s) => beerkElokeszitesOszlopba(s)), "Nincs előkészítés alatt"),
       oszlop("s-folyamatban", "Tervezett / úton", sajat.filter((s) => s.szakasz === "folyamatban"), "Nincs tervezett saját fuvar"),
-      // Lerakva, de a sofőr még nem fotózta a szállítólevelet (a fotó zárja le, 019);
-      // 60 napnál régebbit nem kérünk számon (a pénz-nézet papír-szabálya).
-      oszlop(
-        "s-fotora",
-        "Lerakva · fotóra vár",
-        sajatArchiv.filter((s) => s.allapot === "teljesitve" && napKul(nap(s), ma) <= 60),
-        "Minden szállítólevél megvan"
-      ),
-      oszlop(
-        "s-kesz",
-        "Kész · utolsó 7 nap",
-        sajatArchiv.filter((s) => s.allapot === "lezart" && napKul(nap(s), ma) <= 7),
-        "Az elmúlt héten nem zárult saját fuvar"
-      ),
     ],
+    sajatElokeszites: sajat.filter((s) => beerkElokeszitesOszlopba(s)),
   };
 }

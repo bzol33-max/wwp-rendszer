@@ -3,68 +3,19 @@ import { cn } from "@/lib/utils";
 import { SzamlazasiSegedGomb } from "@/components/fuvarozas2/szamlazasi-seged";
 import { PapirGomb } from "@/components/fuvarozas2/papir-gomb";
 import { munkaasztalLink, type MunkaasztalSzuro } from "@/components/fuvarozas2/munkaasztal";
-import { osszegSzoveg, PENZ_SZUROK, type PenzSzuro } from "@/lib/fuvarozas2/penz-lista-alap";
+import { osszegSzoveg, PENZ_SZUROK, type Osszegek, type PenzSzuro } from "@/lib/fuvarozas2/penz-lista-alap";
+import { eFt } from "@/lib/fuvarozas2/kocsi-sinek-alap";
 import type { PenzLista, PenzSor } from "@/lib/fuvarozas2/penz-lista";
 
-// Megbízások · pénz-sáv és a postázott / lezárt találatok táblája: összesítő
-// csempék, szűrők, és megbízásonként papír → számla → esedékes → fizetve.
+// Megbízások · pénz-szűrők (a darabszám mellett az összeg is, 2026-12-07: a
+// külön összesítő sor megszűnt) és a postázott / lezárt találatok táblája.
 
 const datum = (iso: string | null) => (iso ? `${iso.slice(5, 7)}.${iso.slice(8, 10)}.` : "—");
-const HONAPOK = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
 
-function Csempe({ cim, ertek, al, szin, href }: { cim: string; ertek: string; al?: string; szin?: string; href?: string }) {
-  const tartalom = (
-    <>
-      <div className="text-xs text-muted-foreground">{cim}</div>
-      <div className={cn("truncate text-2xl font-bold tabular-nums", szin)}>{ertek}</div>
-      {al ? <div className="text-xs text-muted-foreground">{al}</div> : null}
-    </>
-  );
-  const kozos = "min-w-0 rounded-xl bg-card px-4 py-3 shadow-[var(--shadow-card)]";
-  return href
-    ? <Link href={href} className={cn(kozos, "lift")}>{tartalom}</Link>
-    : <div className={kozos}>{tartalom}</div>;
-}
-
-/**
- * A szám-csempék a szakasz-oszlopok fölött (2026-10-12, Budaházi Zoltán: a
- * Megbízások egyetlen asztali nézete a munkafolyamat; redesign 4: egy sorban
- * a figyelmeztetés-kártyával). Kattintásra a megfelelő pénz-szűrő nyílik.
- */
-export function PenzCsempek({ adat, szuro, figyelmeztetes, vekony = false }: { adat: PenzLista; szuro: MunkaasztalSzuro; figyelmeztetes?: React.ReactNode; /** Egy vékony sor az 5 csempe helyett (asztali életút nézet, 2026-12-05). */ vekony?: boolean }) {
-  const o = adat.ossz;
-  const link = (v: Partial<MunkaasztalSzuro>) => munkaasztalLink(szuro, { reszlet: undefined, elvinni: undefined, ...v });
-  const kintSavok = o.kintlevo.savok.map(osszegSzoveg);
-  if (vekony) {
-    const Szam = ({ cim, ertek, al, szin, penz }: { cim: string; ertek: string; al?: string; szin?: string; penz: string }) => (
-      <Link href={link({ penz })} className="whitespace-nowrap hover:underline" title={al}>
-        <span className="text-muted-foreground">{cim}</span> <b className={cn("text-[15px] font-semibold tabular-nums", szin)}>{ertek}</b>{al ? <span className="text-xs text-muted-foreground"> {al}</span> : null}
-      </Link>
-    );
-    return (
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl bg-card px-4 py-1.5 text-[13px] shadow-[var(--shadow-card)]">
-          {Szam({ cim: "Számlázatlan", ertek: String(o.szamlazatlan.db), al: o.szamlazatlan.db ? osszegSzoveg(o.szamlazatlan.osszeg) : undefined, szin: o.szamlazatlan.db ? "text-warning" : "text-success", penz: "szamlazatlan" })}
-          {Szam({ cim: "Papír hiányzik", ertek: String(o.papir.db), al: o.papir.db ? `legrégebbi ${o.papir.legregebbi} napos` : undefined, szin: o.papir.db ? "text-warning" : "text-success", penz: "papir" })}
-          {Szam({ cim: "Kintlévőség", ertek: osszegSzoveg(o.kintlevo.osszeg), penz: "kikuldve" })}
-          {Szam({ cim: "Lejárt", ertek: osszegSzoveg(o.lejart.osszeg), al: o.lejart.db ? `${o.lejart.db} számla` : undefined, szin: o.lejart.db ? "text-destructive" : undefined, penz: "lejart" })}
-          {Szam({ cim: `Befolyt · ${HONAPOK[+adat.ma.slice(5, 7) - 1]}`, ertek: osszegSzoveg(o.befolyt.osszeg), szin: "text-success", penz: "fizetve" })}
-          <span className="hidden text-xs text-muted-foreground xl:inline" title={`0–30 nap: ${kintSavok[0]} · 31–60: ${kintSavok[1]} · 60+: ${kintSavok[2]}`}>kintlévő kor szerint ⓘ</span>
-        </div>
-        {figyelmeztetes}
-      </div>
-    );
-  }
-  return (
-    <div className={cn("grid gap-3 sm:grid-cols-3", figyelmeztetes ? "xl:grid-cols-[repeat(5,minmax(0,1fr))_minmax(0,1.4fr)]" : "xl:grid-cols-5")}>
-      <Csempe cim="Számlázatlan" ertek={String(o.szamlazatlan.db)} al={o.szamlazatlan.db ? osszegSzoveg(o.szamlazatlan.osszeg) : "minden kész fuvar számlázva"} szin={o.szamlazatlan.db ? "text-warning" : "text-success"} href={link({ penz: "szamlazatlan" })} />
-      <Csempe cim="Papír hiányzik" ertek={String(o.papir.db)} al={o.papir.db ? `a legrégebbi ${o.papir.legregebbi} napos` : "minden papír megvan"} szin={o.papir.db ? "text-warning" : "text-success"} href={link({ penz: "papir" })} />
-      <Csempe cim="Kintlévőség" ertek={osszegSzoveg(o.kintlevo.osszeg)} al={`0–30 nap: ${kintSavok[0]} · 31–60: ${kintSavok[1]} · 60+: ${kintSavok[2]}`} href={link({ penz: "kikuldve" })} />
-      <Csempe cim="Lejárt" ertek={osszegSzoveg(o.lejart.osszeg)} al={`${o.lejart.db} számla`} szin={o.lejart.db ? "text-destructive" : undefined} href={link({ penz: "lejart" })} />
-      <Csempe cim={`Befolyt · ${HONAPOK[+adat.ma.slice(5, 7) - 1]}`} ertek={osszegSzoveg(o.befolyt.osszeg)} al={`${o.befolyt.db} számla`} szin="text-success" href={link({ penz: "fizetve" })} />
-      {figyelmeztetes}
-    </div>
-  );
+/** Rövid összeg a szűrő-pirulára: forint „845 e Ft” / „10,0 M Ft”, deviza egészre kerekítve; a pontos összeg az egér alatt. */
+function rovidOsszeg(o: Osszegek): string {
+  const r = Object.entries(o).filter(([, v]) => Math.round(v) !== 0).sort(([x], [y]) => (x === "Ft" ? 1 : y === "Ft" ? -1 : x.localeCompare(y)));
+  return r.map(([k, v]) => (k === "Ft" ? eFt(v) : `${Math.round(v).toLocaleString("hu-HU")} ${k}`)).join(" + ");
 }
 
 /**
@@ -77,18 +28,33 @@ export function PenzSzuroSav({ adat, szuro }: { adat: PenzLista; szuro: Munkaasz
   const penz = szuro.penz as PenzSzuro | undefined;
   const link = (v: Partial<MunkaasztalSzuro>) => munkaasztalLink(szuro, { reszlet: undefined, elvinni: undefined, ...v });
   const pirula = (aktiv: boolean) =>
-    cn("whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium", aktiv ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground");
+    cn("whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium", aktiv ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground");
+  const kor = o.kintlevo.savok.map(osszegSzoveg);
+  // A korábbi összesítő sor adatai a pirulákon: darab · rövid összeg (a pontos összeg és a részlet az egér alatt).
+  const extra: Partial<Record<PenzSzuro, { osszeg?: Osszegek; cim: string; szin?: string }>> = {
+    szamlazatlan: { osszeg: o.szamlazatlan.osszeg, cim: `Számlázatlan: ${osszegSzoveg(o.szamlazatlan.osszeg)}`, szin: o.szamlazatlan.db ? "text-warning" : undefined },
+    papir: { cim: o.papir.db ? `A legrégebbi ${o.papir.legregebbi} napos` : "Minden papír megvan", szin: o.papir.db ? "text-warning" : undefined },
+    kikuldve: { osszeg: o.kintlevo.osszeg, cim: `Kintlévőség: ${osszegSzoveg(o.kintlevo.osszeg)} · 0–30 nap: ${kor[0]} · 31–60: ${kor[1]} · 60+: ${kor[2]}` },
+    lejart: { osszeg: o.lejart.osszeg, cim: `Lejárt: ${osszegSzoveg(o.lejart.osszeg)} · ${o.lejart.db} számla`, szin: o.lejart.db ? "text-destructive" : undefined },
+    fizetve: { osszeg: o.befolyt.osszeg, cim: `Befolyt ebben a hónapban: ${osszegSzoveg(o.befolyt.osszeg)} · ${o.befolyt.db} számla`, szin: "text-success" },
+  };
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <div className="flex flex-wrap items-center gap-0.5 rounded-lg bg-black/[0.06] p-0.5">
+      <div className="flex flex-wrap items-center gap-0.5 rounded-full bg-black/[0.06] p-0.5">
         <Link href={link({ penz: undefined })} scroll={false} className={pirula(!penz)}>
           Minden nyitott
         </Link>
-        {PENZ_SZUROK.map((f) => (
-          <Link key={f.k} href={link({ penz: f.k })} scroll={false} className={pirula(penz === f.k)}>
-            {f.c}{f.k !== "mind" && f.k !== "fizetve" && o.szamok[f.k] ? ` · ${o.szamok[f.k]}` : ""}
-          </Link>
-        ))}
+        {PENZ_SZUROK.map((f) => {
+          const x = extra[f.k];
+          const db = f.k !== "mind" && f.k !== "fizetve" && o.szamok[f.k] ? o.szamok[f.k] : 0;
+          const osszeg = x?.osszeg ? rovidOsszeg(x.osszeg) : "";
+          return (
+            <Link key={f.k} href={link({ penz: f.k })} scroll={false} className={pirula(penz === f.k)} title={x?.cim}>
+              {f.c}{db ? <> · <b className={cn("font-semibold", x?.szin)}>{db}</b></> : null}
+              {osszeg ? <span className={cn("ml-1 text-xs tabular-nums", x?.szin ?? "text-muted-foreground")}>{osszeg}</span> : null}
+            </Link>
+          );
+        })}
       </div>
       {penz ? (
         <Link href={link({ sajatIs: !szuro.sajatIs })} scroll={false} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">

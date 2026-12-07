@@ -49,21 +49,20 @@ const idk = (o: { sorok: MunkaasztalSor[] }) => o.sorok.map((s) => s.id);
 const B = Object.fromEntries(t.ber.map((o) => [o.kulcs, o]));
 const S = Object.fromEntries(t.sajat.map((o) => [o.kulcs, o]));
 
-eq("bér oszlopok sorrendje", t.ber.map((o) => o.kulcs), ["beerkezett", "folyamatban", "szamlazasra", "postara", "kikuldve", "lejart", "fizetve"]);
+eq("bér oszlopok sorrendje (Fizetve nélkül, 2026-12-07)", t.ber.map((o) => o.kulcs), ["beerkezett", "folyamatban", "szamlazasra", "postara", "kikuldve", "lejart"]);
 eq("beérkezett", idk(B.beerkezett), ["1"]);
 eq("úton: csak bér", idk(B.folyamatban), ["2"]);
 eq("számlázásra", idk(B.szamlazasra), ["3"]);
 eq("postára", idk(B.postara), ["4"]);
 eq("kiküldve", idk(B.kikuldve), ["10"]);
 eq("lejárt: a legrégebben lejárt elöl", idk(B.lejart), ["12", "11"]);
-eq("fizetve: csak az aktuális hónap", idk(B.fizetve), ["13"]);
-eq("fizetve oszlop címe a hónappal", B.fizetve.cim, "Fizetve · október");
-eq("pénz-szűrő a további linkhez", [B.kikuldve.penzSzuro, B.lejart.penzSzuro, B.fizetve.penzSzuro, B.postara.penzSzuro], ["kikuldve", "lejart", "fizetve", undefined]);
+eq("a kifizetett nincs a táblán", t.ber.some((o) => o.sorok.some((s) => s.id === "13" || s.id === "14")), false);
+eq("pénz-szűrő a további linkhez", [B.kikuldve.penzSzuro, B.lejart.penzSzuro, B.postara.penzSzuro], ["kikuldve", "lejart", undefined]);
 
-eq("saját előkészítés (elvinni való nélkül)", idk(S["s-elokeszites"]), ["5"]);
+eq("saját előre beírt (elvinni való nélkül) — az Elvinni való oszlopba", t.sajatElokeszites.map((s) => s.id), ["5"]);
+eq("saját oszlopok: csak tervezett / úton", t.sajat.map((o) => o.kulcs), ["s-folyamatban"]);
 eq("saját tervezett / úton", idk(S["s-folyamatban"]), ["6"]);
-eq("saját fotóra vár (60 napon belül)", idk(S["s-fotora"]), ["20"]);
-eq("saját kész az utolsó 7 napból", idk(S["s-kesz"]), ["22"]);
+eq("a lerakott saját fuvar (teljesítve / lezárt) nincs a táblán", t.sajat.some((o) => o.sorok.some((s) => ["20", "21", "22", "23"].includes(s.id))), false);
 
 // Levágás: legfeljebb OSZLOP_MAX kártya, az összes szám megmarad.
 const sok = Array.from({ length: OSZLOP_MAX + 5 }, (_, i) => sor(`k${i}`, { szakasz: "archiv", allapot: "postazva" }));
