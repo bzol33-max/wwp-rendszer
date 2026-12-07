@@ -639,31 +639,28 @@ export function MegbizasokAsztal({
       <div className="flex flex-wrap items-center gap-2">
         {/* Nézetkapcsoló + kereső (2026-12-07): ugyanaz a sor-eleje, mint a kocsis nézetben. */}
         <div className="min-w-0">{kereso}</div>
-        <div className="ml-auto flex items-center gap-2">
-          {/* Drive-ból az új megbízások (2026-10-07: az asztali nézetből kimaradt). */}
-          {szerkesztheto ? <DriveFrissitesGomb ikon /> : null}
-          {szerkesztheto ? (
-            <>
-              <Link href={munkaasztalLink(szuro, { uj: true, reszlet: undefined, elvinni: undefined })} className="inline-flex h-9 items-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[var(--glow-primary)] [background-image:var(--grad-primary)] hover:brightness-110">＋ Saját fuvar</Link>
-            </>
-          ) : null}
-        </div>
-        {penzSor ? <div className="basis-full">{penzSor}</div> : null}
-        {/* A szűrők a kereső sora alatt, egy sorban. */}
-        <div className="flex basis-full flex-wrap items-center gap-2">
-        {szurok}
-        <div className="flex gap-0.5 rounded-lg bg-black/[0.06] p-0.5">
+        {/* Mind / Bér / Saját a kereső sorában (2026-12-07), hogy a pénz-szűrők egy sorba férjenek. */}
+        <div className="flex gap-0.5 rounded-full bg-black/[0.06] p-0.5">
           {([[undefined, "Mind"], ["ber", "Bér"], ["sajat", "Saját"]] as const).map(([jelleg, cimke]) => (
             <Link
               key={cimke}
               href={munkaasztalLink(szuro, { jelleg })}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${szuro.jelleg === jelleg ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              className={`rounded-full px-3 py-1.5 text-sm font-medium ${szuro.jelleg === jelleg ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
               {cimke}
             </Link>
           ))}
         </div>
+        <div className="ml-auto flex items-center gap-2">
+          {/* Drive-ból az új megbízások (2026-10-07: az asztali nézetből kimaradt). */}
+          {szerkesztheto ? <DriveFrissitesGomb ikon /> : null}
+          {szerkesztheto ? (
+            <Link href={munkaasztalLink(szuro, { uj: true, reszlet: undefined, elvinni: undefined })} className="inline-flex h-9 items-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[var(--glow-primary)] [background-image:var(--grad-primary)] hover:brightness-110">＋ Saját fuvar</Link>
+          ) : null}
         </div>
+        {penzSor ? <div className="basis-full">{penzSor}</div> : null}
+        {/* A pénz-szűrők a kereső sora alatt, egy sorban. */}
+        <div className="basis-full">{szurok}</div>
       </div>
 
       {szuro.jelleg !== "sajat" ? (

@@ -28,7 +28,7 @@ export function PenzSzuroSav({ adat, szuro }: { adat: PenzLista; szuro: Munkaasz
   const penz = szuro.penz as PenzSzuro | undefined;
   const link = (v: Partial<MunkaasztalSzuro>) => munkaasztalLink(szuro, { reszlet: undefined, elvinni: undefined, ...v });
   const pirula = (aktiv: boolean) =>
-    cn("whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium", aktiv ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground");
+    cn("whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-medium", aktiv ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground");
   const kor = o.kintlevo.savok.map(osszegSzoveg);
   // A korábbi összesítő sor adatai a pirulákon: darab · rövid összeg (a pontos összeg és a részlet az egér alatt).
   const extra: Partial<Record<PenzSzuro, { osszeg?: Osszegek; cim: string; szin?: string }>> = {
@@ -51,7 +51,7 @@ export function PenzSzuroSav({ adat, szuro }: { adat: PenzLista; szuro: Munkaasz
           return (
             <Link key={f.k} href={link({ penz: f.k })} scroll={false} className={pirula(penz === f.k)} title={x?.cim}>
               {f.c}{db ? <> · <b className={cn("font-semibold", x?.szin)}>{db}</b></> : null}
-              {osszeg ? <span className={cn("ml-1 text-xs tabular-nums", x?.szin ?? "text-muted-foreground")}>{osszeg}</span> : null}
+              {osszeg ? <span className={cn("ml-1 text-[11px] tabular-nums", x?.szin ?? "text-muted-foreground")}>{osszeg}</span> : null}
             </Link>
           );
         })}
