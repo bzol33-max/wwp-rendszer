@@ -1,7 +1,7 @@
 // Megbízások kereső → partner info-panel csoportosítás (lib/fuvarozas2/partner-info.ts).
 // Futtatás: npx tsx scripts/teszt-partner-info.ts
 
-import { fopenznem, telHref, viszonylatCsoportok, type InfoMegbizas } from "@/lib/fuvarozas2/partner-info";
+import { celFuvarbol, celJavaslatbol, celSorai, cegOsszesito, fopenznem, telHref, viszonylatCsoportok, type InfoMegbizas } from "@/lib/fuvarozas2/partner-info";
 
 let ok = 0, bad = 0;
 function eq(nev: string, kapott: unknown, vart: unknown) {
@@ -47,6 +47,35 @@ eq("fő pénznem: díj nélkül forint", fopenznem([]), "Ft");
 
 eq("tel: nemzetközi", telHref("+36 20 275 0191"), "tel:+36202750191");
 eq("tel: 06-os alak", telHref("06 20 355-8797"), "tel:+36203558797");
+
+// --- Adatlap minden javaslatra (2026-12-07)
+const index = {
+  fuvarok: [{ id: "314", cim: "", ut: "", nap: null, szakasz: "archiv", szoveg: "", napok: [], partnerId: "10" }, { id: "88", cim: "", ut: "", nap: null, szakasz: "archiv", szoveg: "", napok: [], ceg: "Solinvest" }],
+  cegek: [], varosok: [], kocsik: [], szamok: [],
+  szamFuvar: { "wllwr-2026-360": "314", "sl-1": "88" },
+} as never;
+eq("cég partnerrel → partner", celJavaslatbol(index, "Cég", { cimke: "ÁB", q: "ÁB", partnerId: "10" }), { tipus: "partner", id: "10" });
+eq("cég partner nélkül → név", celJavaslatbol(index, "Cég", { cimke: "Huncargo", q: "Huncargo" }), { tipus: "nev", nev: "Huncargo" });
+eq("város", celJavaslatbol(index, "Város", { cimke: "Debrecen", q: "Debrecen" }), { tipus: "varos", nev: "Debrecen" });
+eq("kocsi", celJavaslatbol(index, "Kocsi", { cimke: "Gergő · AOPU-427", q: "AOPU-427" }), { tipus: "kocsi", kod: "AOPU-427", cimke: "Gergő · AOPU-427" });
+eq("szám → a fuvar partnere, kiemelve", celJavaslatbol(index, "Szám", { cimke: "WLLWR-2026-360", q: "WLLWR-2026-360" }), { tipus: "partner", id: "10", kiemelt: "314" });
+eq("szám → partner nélküli fuvar neve", celJavaslatbol(index, "Szám", { cimke: "SL-1", q: "sl-1" }), { tipus: "nev", nev: "Solinvest", kiemelt: "88" });
+eq("ismeretlen szám → nincs adatlap", celJavaslatbol(index, "Szám", { cimke: "X", q: "X" }), null);
+eq("hónap → nincs adatlap", celJavaslatbol(index, "Hónap", { cimke: "október", q: "okt" }), null);
+eq("fuvar se partner, se név → nincs", celFuvarbol({ id: "1" }), null);
+
+const ss = (id: string, felrako: string, lerako: string, jarmu_kod: string | null, partner_nev: string | null, kitol: string | null = null) => ({ id, felrako, lerako, jarmu_kod, partner_nev, kitol });
+const sorok = [
+  ss("1", "4030 Debrecen, Diószegi u. 22/C", "6100 Kiskunfélegyháza", "AOPU-427", "ÁB SPEED Kft."),
+  ss("2", "Szakoly; Balkány", "4211 Ebes, Zsong-völgy 2.", "NMZ-492", null, "KETER"),
+  ss("3", "Sopron", "Budapest", "aopu-427", "HAPP Kft."),
+];
+eq("város: bármelyik megálló", celSorai(sorok, { tipus: "varos", nev: "debrecen" }).map((x) => x.id), ["1"]);
+eq("város: több megállós mező második eleme", celSorai(sorok, { tipus: "varos", nev: "Balkány" }).map((x) => x.id), ["2"]);
+eq("kocsi: kis- és nagybetű", celSorai(sorok, { tipus: "kocsi", kod: "AOPU-427", cimke: "" }).map((x) => x.id), ["1", "3"]);
+eq("név: kitől mező is", celSorai(sorok, { tipus: "nev", nev: "keter" }).map((x) => x.id), ["2"]);
+eq("cég-összesítő", cegOsszesito([{ partner_id: "1", ceg: "A" }, { partner_id: null, ceg: "B" }, { partner_id: "1", ceg: "A" }]), [{ ceg: "A", partner_id: "1", db: 2 }, { ceg: "B", partner_id: null, db: 1 }]);
+eq("cég szerint külön csoport", viszonylatCsoportok([{ ...m("1", "2026-01-01", "A", "B", 5), ceg: "X" }, { ...m("2", "2026-01-02", "A", "B", 5), ceg: "Y" }]).length, 2);
 
 console.log(`partner-info: ${ok} ok, ${bad} hiba`);
 if (bad) process.exit(1);

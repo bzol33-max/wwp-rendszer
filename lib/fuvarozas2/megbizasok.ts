@@ -319,6 +319,8 @@ function keresoIndex(
         szakasz: s.szakasz,
         szoveg: keresSzoveg({ ...s, sofor: [s.sofor, s.jarmu_kod ? soforKod.get(s.jarmu_kod) : null].filter(Boolean).join(" ") }),
         napok: keresNapok(s),
+        partnerId: s.partner_id ?? undefined,
+        ceg: (s.partner_nev ?? s.kitol)?.trim() || undefined,
       };
     }),
     cegek: egyedi(sorok.flatMap((s) => [s.partner_nev, s.kitol])),
@@ -328,6 +330,9 @@ function keresoIndex(
       .filter((v) => v.length >= 2 && v.length <= 32 && v.split(/\s+/).length <= 2),
     kocsik: jarmuvek.map((j) => ({ kod: j.kod, cimke: j.sofor ? `${j.sofor} · ${j.kod}` : j.kod })),
     szamok: egyedi(sorok.flatMap((s) => [s.szamla_szam, ...(s.kieg_szamla_szamok ?? []), s.szallitolevel, s.hivatkozas])),
+    // Ha egy szám több fuvaron is szerepel, a legújabbé (a sorok legújabb elöl, a fromEntries az utolsót tartja meg).
+    szamFuvar: Object.fromEntries(sorok.flatMap((s) => [s.szamla_szam, ...(s.kieg_szamla_szamok ?? []), s.szallitolevel, s.hivatkozas]
+      .filter((x): x is string => !!x?.trim()).map((x) => [x.trim().toLowerCase(), s.id] as const)).reverse()),
     cegPartner: Object.fromEntries(sorok.filter((s) => s.partner_id && s.partner_nev?.trim()).map((s) => [s.partner_nev!.trim().toLowerCase(), s.partner_id!])),
   };
 }

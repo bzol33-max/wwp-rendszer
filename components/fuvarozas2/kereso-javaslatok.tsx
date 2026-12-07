@@ -5,15 +5,18 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { SZAKASZOK, javaslatok, type KeresoIndex } from "@/lib/fuvarozas2/munkaasztal";
 import { PartnerInfoPanel } from "@/components/fuvarozas2/partner-info-panel";
+import { celFuvarbol, celJavaslatbol, type AdatlapCel } from "@/lib/fuvarozas2/partner-info";
 
 // A Megbízások oldal keresője gépelés közbeni javaslatokkal (Budaházi Zoltán,
 // 2026-09-25). Fuvarra kattintva a fuvar nyílik meg; cégre, városra, kocsira,
 // számra vagy hónapra kattintva arra keres. Az Enter kijelölés nélkül a
 // mostani teljes keresést adja (a form elküldése).
 // 2026-12-07: az asztali (tomor) keresőben a megbízó cégre kattintva a partner
-// info-panelje nyílik (partner-info-panel.tsx) a szűrés helyett.
+// info-panelje nyílik (partner-info-panel.tsx) a szűrés helyett. Este óta
+// minden javaslatra az adatlap jön (fuvar, szám → a megbízója, kiemelve;
+// partner nélküli cég, város, kocsi → a megbízásai); csak a hónap keres.
 
-type Elem = { kulcs: string; href: string; partnerId?: string };
+type Elem = { kulcs: string; href: string; cel?: AdatlapCel | null };
 
 function hrefKereses(q: string, jelleg?: "ber" | "sajat"): string {
   const p = new URLSearchParams({ q });
@@ -32,7 +35,7 @@ export function KeresoJavaslatok({ index, kezdo, jelleg, tomor = false }: { inde
   const [q, setQ] = useState(kezdo);
   const [nyitva, setNyitva] = useState(false);
   const [kijelolt, setKijelolt] = useState(-1);
-  const [panel, setPanel] = useState<string | null>(null);
+  const [panel, setPanel] = useState<AdatlapCel | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   const talalat = useMemo(() => javaslatok(index, q), [index, q]);
@@ -40,9 +43,9 @@ export function KeresoJavaslatok({ index, kezdo, jelleg, tomor = false }: { inde
     ...talalat.fuvarok.map((f) => {
       const p = new URLSearchParams({ reszlet: f.id });
       if (jelleg) p.set("jelleg", jelleg);
-      return { kulcs: `f${f.id}`, href: `/fuvarozas2/megbizasok?${p}` };
+      return { kulcs: `f${f.id}`, href: `/fuvarozas2/megbizasok?${p}`, cel: tomor ? celFuvarbol(f) : null };
     }),
-    ...talalat.csoportok.flatMap((cs) => cs.elemek.map((e) => ({ kulcs: `${cs.cim}:${e.q}`, href: hrefKereses(e.q, jelleg), partnerId: tomor ? e.partnerId : undefined }))),
+    ...talalat.csoportok.flatMap((cs) => cs.elemek.map((e) => ({ kulcs: `${cs.cim}:${e.q}`, href: hrefKereses(e.q, jelleg), cel: tomor ? celJavaslatbol(index, cs.cim, e) : null }))),
   ];
   const lathato = nyitva && elemek.length > 0;
 
@@ -50,7 +53,7 @@ export function KeresoJavaslatok({ index, kezdo, jelleg, tomor = false }: { inde
     const e = elemek[i];
     if (!e) return;
     setNyitva(false);
-    if (e.partnerId) setPanel(e.partnerId);
+    if (e.cel) setPanel(e.cel);
     else router.push(e.href);
   }
 
@@ -127,7 +130,10 @@ export function KeresoJavaslatok({ index, kezdo, jelleg, tomor = false }: { inde
               {talalat.fuvarok.map((f) =>
                 sor(`f${f.id}`, (
                   <>
-                    <span className="w-full truncate text-sm font-semibold">{f.cim}</span>
+                    <span className="flex w-full items-center gap-2 text-sm font-semibold">
+                      <span className="min-w-0 flex-1 truncate">{f.cim}</span>
+                      {tomor && celFuvarbol(f) ? <span className="shrink-0 text-[11px] font-semibold text-primary">adatlap ›</span> : null}
+                    </span>
                     <span className="w-full truncate text-xs text-muted-foreground">
                       {f.ut} · {formatNap(f.nap)} · {SZAKASZOK.find((s) => s.kulcs === f.szakasz)?.cimke}
                     </span>
@@ -143,7 +149,7 @@ export function KeresoJavaslatok({ index, kezdo, jelleg, tomor = false }: { inde
                 {cs.elemek.map((e) => sor(`${cs.cim}:${e.q}`, (
                   <span className="flex w-full items-center gap-2 text-sm">
                     <span className="min-w-0 flex-1 truncate">{e.cimke}</span>
-                    {tomor && e.partnerId ? <span className="shrink-0 text-[11px] font-semibold text-primary">adatlap ›</span> : null}
+                    {tomor && celJavaslatbol(index, cs.cim, e) ? <span className="shrink-0 text-[11px] font-semibold text-primary">adatlap ›</span> : null}
                   </span>
                 )))}
               </ul>
@@ -152,7 +158,7 @@ export function KeresoJavaslatok({ index, kezdo, jelleg, tomor = false }: { inde
           <li role="presentation" className="px-2.5 pb-1 pt-2 text-[11px] text-muted-foreground">Enter: teljes keresés „{q.trim()}”</li>
         </ul>
       ) : null}
-      {panel ? <PartnerInfoPanel partnerId={panel} index={index} kezdoKereses={q} onValt={setPanel} onBezar={() => setPanel(null)} /> : null}
+      {panel ? <PartnerInfoPanel cel={panel} index={index} kezdoKereses={q} onValt={setPanel} onBezar={() => setPanel(null)} /> : null}
     </form>
   );
 }

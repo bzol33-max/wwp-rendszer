@@ -152,7 +152,9 @@ export function keresSzovegEgyezik(szoveg: string, napok: string[], kereses: str
 // adja a javaslatokat”). A szerver egyszer összerakja az indexet, a böngésző
 // minden leütésre ebből válogat — hálózati kérés nélkül.
 
-export type KeresoFuvar = { id: string; cim: string; ut: string; nap: string | null; szakasz: Szakasz; szoveg: string; napok: string[] };
+export type KeresoFuvar = { id: string; cim: string; ut: string; nap: string | null; szakasz: Szakasz; szoveg: string; napok: string[];
+  /** A megbízó partner (az adatlaphoz, 2026-12-07); ha nincs párosítva, a megbízó / „kitől” neve. */
+  partnerId?: string; ceg?: string };
 export type KeresoIndex = {
   fuvarok: KeresoFuvar[];
   cegek: string[];
@@ -162,6 +164,8 @@ export type KeresoIndex = {
   szamok: string[];
   /** Cégnév (kisbetűvel) → partner-azonosító: a Cég-javaslat ebből nyitja az info-panelt (2026-12-07). */
   cegPartner?: Record<string, string>;
+  /** Szám (kisbetűvel) → fuvar-azonosító: a Szám-javaslat a fuvar megbízójának adatlapját nyitja. */
+  szamFuvar?: Record<string, string>;
 };
 export type JavaslatCsoport = { cim: string; elemek: { cimke: string; q: string; partnerId?: string }[] };
 

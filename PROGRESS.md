@@ -1,5 +1,10 @@
 # PROGRESS
 
+## 2026-12-07 — Megbízások kereső: minden javaslatra a részletes adatlap
+- Az asztali kereső minden javaslata az adatlapot nyitja (csak a hónap keres tovább): cég (partner nélküli név is — a végpont névegyezéssel partnert keres, ha nincs, a névre szóló megbízások), fuvar és szám (a megbízó adatlapja, az a megbízás kiemelve és odagörgetve), város és kocsi (a megbízásai cégenként, „Cégek” lista „adatlap ›” váltással).
+- Az adatlap bal oszlopa a teljes kereső: bármelyik találatra kattintva arra vált.
+- `partner-info` végpont: `?nev=`, `?varos=`, `?kocsi=` (SOR_SQL, utolsó 3000 megbízás, csak olvas). Index: `KeresoFuvar.partnerId/ceg`, `szamFuvar`. Teszt: 33 ok.
+
 ## 2026-12-07 — Megbízások kereső: partner info-panel („05 · Sötét fejsáv”)
 - A Megbízások asztali keresőjében a Cég-javaslat („adatlap ›”) a partner info-paneljét nyitja szűrés helyett: balra kereső (másik cég, viszonylat-szűrő, megbízás-találatok), középen a cég sötét fejsávval, kapcsolattartók hívható (`tel:`) és másolható számmal/e-maillel, mutatók; jobbra az eddigi megbízások viszonylat + díj szerint összevonva, „N×” jelöléssel, a #szám az eredeti megbízást nyitja. Üveghatású (áttetsző, elmosott) panelek.
 - Új: `components/fuvarozas2/partner-info-panel.tsx`, `lib/fuvarozas2/partner-info.ts` (csoportosítás, tel-link), `app/api/fuvarozas2/partner-info` (csak olvas, `fuvarozas` megtekintési jog; a Partnerek oldal getPartnerek/getPartnerMegbizasok adatai), `scripts/teszt-partner-info.ts` (18 ok, a `teszt`-be felvéve); a mutatók a partner fő pénznemében (deviza km-díj két tizedesre), a másolás tartalék móddal; a viszonylat a cím városából (rovidCim), hogy a teljes címes megbízások is összevonódjanak. A KeresoIndex `cegPartner` térképet kapott.

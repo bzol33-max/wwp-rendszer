@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { javaslatok, type KeresoIndex } from "@/lib/fuvarozas2/munkaasztal";
-import { fopenznem, telHref, viszonylatCsoportok, type InfoMegbizas, type ViszonylatCsoport } from "@/lib/fuvarozas2/partner-info";
+import { celFuvarbol, celJavaslatbol, celKulcs, celLekeres, cegOsszesito, fopenznem, telHref, viszonylatCsoportok, type AdatlapCel, type CsoportMegbizas, type InfoMegbizas, type ViszonylatCsoport } from "@/lib/fuvarozas2/partner-info";
 import type { Partner } from "@/lib/fuvarozas2/partnerek";
 
 // Megbízások kereső → partner info-panel (Budaházi Zoltán, 2026-12-07,
@@ -13,6 +13,9 @@ import type { Partner } from "@/lib/fuvarozas2/partnerek";
 // jobbra az eddigi megbízások viszonylat + díj szerint összevonva, „N×”
 // jelöléssel; a #szám az eredeti megbízást nyitja. Üveghatás: áttetsző
 // panelek elmosott háttérrel, az új (Apple HIG) kék kiemeléssel.
+// Este: „mindenre ez a részletes adatlap jöjjön be” — cég (partner nélkül is),
+// fuvar és szám (a megbízója, a megbízás kiemelve), város és kocsi (a
+// megbízásai cégenként).
 
 type InfoPartner = Pick<Partner, "id" | "nev" | "nevvaltozatok" | "adoszam" | "szekhely" | "szamlazasi_email" | "fizetesi_hatarido_nap" | "kapcsolatok" | "forgalom" | "kmDij" | "rakodasFelrako" | "rakodasLerako" | "fizetesNap" | "nyitottSzamla" | "megbizas_db" | "utolso_megbizas" | "megjegyzes">;
 
@@ -76,24 +79,34 @@ function Kpi({ cim, ertek, al, szin }: { cim: string; ertek: string; al?: string
   );
 }
 
-export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBezar }: {
-  partnerId: string;
+type Valasz =
+  | { tipus: "partner"; partner: InfoPartner; megbizasok: InfoMegbizas[] }
+  | { tipus: "csoport"; megbizasok: CsoportMegbizas[] };
+
+const BALGOMB = "flex items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-left text-[12.5px]";
+const AKTIV = "font-extrabold text-white shadow-[var(--glow-primary)] [background-image:var(--grad-primary)]";
+
+export function PartnerInfoPanel({ cel, index, kezdoKereses, onValt, onBezar }: {
+  cel: AdatlapCel;
   index: KeresoIndex;
   kezdoKereses: string;
-  onValt: (partnerId: string) => void;
+  onValt: (cel: AdatlapCel) => void;
   onBezar: () => void;
 }) {
-  const [adat, setAdat] = useState<{ id: string; partner: InfoPartner; megbizasok: InfoMegbizas[] } | { id: string; hiba: string } | null>(null);
+  const kulcs = celKulcs(cel);
+  const [adat, setAdat] = useState<{ kulcs: string; valasz?: Valasz; hiba?: string } | null>(null);
   const [q, setQ] = useState(kezdoKereses);
-  const [szuro, setSzuro] = useState<string | null>(null);
+  const [szuro, setSzuro] = useState<{ kulcs: string; v: string } | null>(null);
 
   useEffect(() => {
     let el = true;
-    fetch(`/api/fuvarozas2/partner-info?id=${encodeURIComponent(partnerId)}`)
-      .then(async (r) => { const j = await r.json(); if (el) setAdat(r.ok ? { id: partnerId, ...j } : { id: partnerId, hiba: j.hiba ?? "Nem sikerült betölteni." }); })
-      .catch(() => { if (el) setAdat({ id: partnerId, hiba: "Nem sikerült betölteni." }); });
+    fetch(celLekeres(cel))
+      .then(async (r) => { const j = await r.json(); if (el) setAdat(r.ok ? { kulcs, valasz: j } : { kulcs, hiba: j.hiba ?? "Nem sikerült betölteni." }); })
+      .catch(() => { if (el) setAdat({ kulcs, hiba: "Nem sikerült betölteni." }); });
     return () => { el = false; };
-  }, [partnerId]);
+    // A cél tartalmát a kulcs írja le; a cel objektum minden váltáskor új.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kulcs]);
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onBezar(); };
@@ -101,31 +114,62 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
     return () => window.removeEventListener("keydown", esc);
   }, [onBezar]);
 
-  const betoltve = adat && adat.id === partnerId ? adat : null;
+  const betoltve = adat && adat.kulcs === kulcs ? adat : null;
   const toltes = !betoltve;
-  const hiba = betoltve && "hiba" in betoltve ? betoltve.hiba : null;
-  const partner = betoltve && "partner" in betoltve ? betoltve.partner : null;
-  const megbizasok = useMemo(() => (betoltve && "megbizasok" in betoltve ? betoltve.megbizasok : []), [betoltve]);
-  const csoportok = useMemo(() => viszonylatCsoportok(megbizasok), [megbizasok]);
-  const lathato = szuro ? csoportok.filter((c) => `${c.felrako} → ${c.lerako}` === szuro) : csoportok;
+  const hiba = betoltve?.hiba ?? null;
+  const valasz = betoltve?.valasz;
+  const partner = valasz?.tipus === "partner" ? valasz.partner : null;
+  const csoportMod = valasz?.tipus === "csoport";
+  const megbizasok = useMemo<(InfoMegbizas & Partial<CsoportMegbizas>)[]>(() => valasz?.megbizasok ?? [], [valasz]);
+  // Város / kocsi / név szerinti adatlapon a cég is a csoportkulcs része.
+  const csoportok = useMemo(() => viszonylatCsoportok(csoportMod ? megbizasok.map((m) => ({ ...m, ceg: m.ceg ?? "?" })) : megbizasok), [megbizasok, csoportMod]);
+  const aktivSzuro = szuro && szuro.kulcs === kulcs ? szuro.v : null;
+  const lathato = aktivSzuro ? csoportok.filter((c) => `${c.felrako} → ${c.lerako}` === aktivSzuro) : csoportok;
   const talalat = useMemo(() => javaslatok(index, q), [index, q]);
-  const cegek = talalat.csoportok.find((c) => c.cim === "Cég")?.elemek.filter((e) => e.partnerId) ?? [];
   const viszonylatok = useMemo(() => {
     const m = new Map<string, number>();
     for (const c of csoportok) m.set(`${c.felrako} → ${c.lerako}`, (m.get(`${c.felrako} → ${c.lerako}`) ?? 0) + c.megbizasok.length);
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [csoportok]);
+  const cegek = useMemo(() => (csoportMod ? cegOsszesito(megbizasok.map((m) => ({ partner_id: m.partner_id ?? null, ceg: m.ceg ?? "?" }))) : []), [megbizasok, csoportMod]);
+  const kiemelt = cel.tipus === "partner" || cel.tipus === "nev" ? cel.kiemelt : undefined;
 
-  // A mutatók a partner fő pénznemében (2026-12-07: a Duvenbeck euróban fizet, a forgalma forintban „—” volt).
+  // A kiemelt megbízás (fuvar- / szám-javaslatból) a táblában középre görgetve.
+  useEffect(() => {
+    if (kiemelt && valasz) document.getElementById(`adatlap-m-${kiemelt}`)?.scrollIntoView({ block: "center" });
+  }, [kiemelt, valasz]);
+
+  // A mutatók a fő pénznemben (2026-12-07: a Duvenbeck euróban fizet, a forgalma forintban „—” volt).
   const fo = fopenznem(megbizasok);
-  const dijas = megbizasok.filter((m) => m.fuvardij && (m.penznem || "Ft") === fo);
-  const forgalom = partner?.forgalom.find((f) => f.penznem === fo) ?? partner?.forgalom[0];
+  const dijas = megbizasok.filter((m) => m.fuvardij && (m.penznem || "Ft") === fo && m.jelleg !== "sajat");
+  const forgalom = partner
+    ? partner.forgalom.find((f) => f.penznem === fo) ?? partner.forgalom[0]
+    : dijas.length ? { penznem: fo, osszeg: dijas.reduce((a, m) => a + (m.fuvardij ?? 0), 0) } : undefined;
   const nyitott = partner?.nyitottSzamla.find((s) => s.penznem === fo) ?? partner?.nyitottSzamla[0];
-  const km = partner?.kmDij.find((k) => k.penznem === fo) ?? partner?.kmDij[0];
+  const kmAlap = dijas.filter((m) => m.rakott_km && m.rakott_km > 0);
+  const km = partner
+    ? partner.kmDij.find((k) => k.penznem === fo) ?? partner.kmDij[0]
+    : kmAlap.length ? { penznem: fo, perKm: kmAlap.reduce((a, m) => a + (m.fuvardij ?? 0), 0) / kmAlap.reduce((a, m) => a + (m.rakott_km ?? 0), 0), munka: kmAlap.length } : undefined;
+  const utolso = megbizasok.reduce<string | null>((a, m) => (m.datum && (!a || m.datum > a) ? m.datum : a), null);
+
+  const cim = partner?.nev ?? (cel.tipus === "varos" || cel.tipus === "nev" ? cel.nev : cel.tipus === "kocsi" ? cel.cimke : toltes ? "Betöltés…" : "—");
+  const alcim = partner ? partner.szekhely : cel.tipus === "varos" ? "város · az itt fel- vagy lerakott megbízások" : cel.tipus === "kocsi" ? "kocsi · a megbízásai" : cel.tipus === "nev" && csoportMod ? "nincs partnerhez rendelve · a névre szóló megbízások" : null;
+
+  // Bal oszlop: a kereső találatai — bármelyikre kattintva az adatlapja jön.
+  const balElem = (c: AdatlapCel | null, k: string, tartalom: React.ReactNode, href?: string) => {
+    const aktiv = c != null && celKulcs(c) === kulcs;
+    if (!c) return href ? <Link key={k} href={href} onClick={onBezar} className={`${BALGOMB} hover:bg-white/70`}>{tartalom}</Link> : null;
+    return (
+      <button key={k} type="button" onClick={() => onValt(c)} aria-current={aktiv || undefined} className={`${BALGOMB} ${aktiv ? AKTIV : "hover:bg-white/70"}`}>
+        {tartalom}
+      </button>
+    );
+  };
+  const balCsoportok = talalat.csoportok.filter((cs) => cs.cim !== "Hónap");
 
   // Portálon a body-ba: a fejléc elmosott/áttetsző szülői ne vágják le a fix réteget.
   return createPortal(
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={partner ? `${partner.nev} – partner adatai` : "Partner adatai"}>
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`${cim} – adatlap`}>
       <div className="absolute inset-0 bg-[rgba(20,40,70,.2)] backdrop-blur-[6px]" onClick={onBezar} />
       <div className={`absolute bottom-5 left-[100px] right-5 top-9 grid grid-cols-[250px_330px_minmax(0,1fr)] gap-3 rounded-[18px] bg-white/30 p-3 text-[#14202c] ${UVEG}`}>
         {/* Bal: kereső találatai */}
@@ -137,38 +181,38 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
-              placeholder="Másik cég…"
-              aria-label="Cég keresése"
+              placeholder="Cég, város, kocsi, szám…"
+              aria-label="Keresés az adatlapon: cég, város, kocsi, szám"
               className="h-9 w-full rounded-full border border-white/65 bg-white/60 pl-8 pr-3 text-sm focus-visible:outline-2 focus-visible:outline-ring"
             />
           </div>
-          {cegek.length ? (
+          {balCsoportok.map((cs) => (
+            <div key={cs.cim} className="flex flex-col">
+              <div className={`${CIMKE} mx-1.5 mb-1 mt-3`}>{cs.cim}</div>
+              {cs.elemek.map((e) => balElem(celJavaslatbol(index, cs.cim, e), `${cs.cim}:${e.q}`, <span className="min-w-0 flex-1 truncate">{e.cimke}</span>, `/fuvarozas2/megbizasok?q=${encodeURIComponent(e.q)}`))}
+            </div>
+          ))}
+          {talalat.fuvarok.length ? (
             <>
-              <div className={`${CIMKE} mx-1.5 mb-1 mt-3`}>Cég</div>
-              {cegek.map((c) => (
-                <button
-                  key={c.partnerId}
-                  type="button"
-                  onClick={() => { setSzuro(null); onValt(c.partnerId!); }}
-                  className={c.partnerId === partnerId
-                    ? "mb-0.5 rounded-[10px] px-2.5 py-1.5 text-left text-[13px] font-extrabold text-white shadow-[var(--glow-primary)] [background-image:var(--grad-primary)]"
-                    : "mb-0.5 rounded-[10px] px-2.5 py-1.5 text-left text-[13px] hover:bg-white/70"}
-                >
-                  {c.cimke}
-                </button>
+              <div className={`${CIMKE} mx-1.5 mb-1 mt-3`}>Megbízás</div>
+              {talalat.fuvarok.map((f) => balElem(
+                celFuvarbol(f),
+                `f${f.id}`,
+                <span className="min-w-0 flex-1 truncate text-[12px]"><b>#{f.id}</b> · {f.ut}</span>,
+                `/fuvarozas2/megbizasok?reszlet=${f.id}`,
               ))}
             </>
           ) : null}
           {viszonylatok.length ? (
             <>
-              <div className={`${CIMKE} mx-1.5 mb-1 mt-3 flex`}>Viszonylat{szuro ? <button type="button" onClick={() => setSzuro(null)} className="ml-auto font-bold normal-case tracking-normal text-primary">mind</button> : null}</div>
+              <div className={`${CIMKE} mx-1.5 mb-1 mt-3 flex`}>Viszonylat{aktivSzuro ? <button type="button" onClick={() => setSzuro(null)} className="ml-auto font-bold normal-case tracking-normal text-primary">mind</button> : null}</div>
               {viszonylatok.map(([v, n]) => (
                 <button
                   key={v}
                   type="button"
-                  onClick={() => setSzuro(szuro === v ? null : v)}
-                  aria-pressed={szuro === v}
-                  className={`flex items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-left text-[12.5px] ${szuro === v ? "bg-white font-bold" : "hover:bg-white/70"}`}
+                  onClick={() => setSzuro(aktivSzuro === v ? null : { kulcs, v })}
+                  aria-pressed={aktivSzuro === v}
+                  className={`${BALGOMB} ${aktivSzuro === v ? "bg-white font-bold" : "hover:bg-white/70"}`}
                 >
                   <span className="min-w-0 flex-1 truncate">{v}</span>
                   <DbJel n={n} />
@@ -176,23 +220,13 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
               ))}
             </>
           ) : null}
-          {talalat.fuvarok.length ? (
-            <>
-              <div className={`${CIMKE} mx-1.5 mb-1 mt-3`}>Megbízás</div>
-              {talalat.fuvarok.map((f) => (
-                <Link key={f.id} href={`/fuvarozas2/megbizasok?reszlet=${f.id}`} onClick={onBezar} className="rounded-[10px] px-2.5 py-1 text-[12px] hover:bg-white/70">
-                  <b>#{f.id}</b> · {f.ut}
-                </Link>
-              ))}
-            </>
-          ) : null}
         </div>
 
-        {/* Közép: a cég */}
+        {/* Közép: a cég / város / kocsi */}
         <div className={`min-h-0 overflow-y-auto rounded-[18px] bg-white/60 p-3 ${UVEG}`}>
           <div className="-m-3 mb-2.5 rounded-t-[18px] border-b-[3px] border-[#0A84FF] bg-gradient-to-br from-[#1c2c3c] to-[#0d1b24] p-3 text-white">
-            <div className="text-[19px] font-extrabold leading-tight">{partner?.nev ?? (toltes ? "Betöltés…" : "—")}</div>
-            {partner?.szekhely ? <div className="text-xs opacity-75">{partner.szekhely}</div> : null}
+            <div className="text-[19px] font-extrabold leading-tight">{cim}</div>
+            {alcim ? <div className="text-xs opacity-75">{alcim}</div> : null}
             {partner?.adoszam ? <div className="mt-0.5 flex items-center gap-1.5 text-xs opacity-75">adószám: {partner.adoszam} <Masol szoveg={partner.adoszam} cimke="Adószám" className="text-white/80 hover:text-white" /></div> : null}
           </div>
           {hiba ? <p className="text-sm text-destructive">{hiba}</p> : null}
@@ -218,27 +252,52 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
               {partner.szamlazasi_email ? (
                 <div className="mt-2 flex items-center gap-1.5 text-xs text-[#5d6876]">számla-e-mail: <b className="truncate text-[#14202c]">{partner.szamlazasi_email}</b> <Masol szoveg={partner.szamlazasi_email} cimke="Számla-e-mail" /></div>
               ) : null}
-              <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-                <Kpi cim="Munkák" ertek={szam(partner.megbizas_db)} al={`utolsó ${nap(partner.utolso_megbizas)}`} szin="#0A84FF" />
-                <Kpi cim="Forgalom" ertek={forgalom ? rovidPenz(forgalom.osszeg, forgalom.penznem) : "—"} al={forgalom && dijas.length && forgalom.penznem === fo ? `átl. ${rovidPenz(forgalom.osszeg / dijas.length, fo)} / munka` : undefined} szin="#1f9d45" />
-                <Kpi cim="Átlag km-díj" ertek={km ? kmDij(km.perKm, km.penznem) : "—"} al={km ? `${km.munka} munkából` : undefined} szin="#AF52DE" />
-                <Kpi cim="Fizetési nap" ertek={partner.fizetesNap ? szam(partner.fizetesNap.atlag) : "—"} al={`tényleges${partner.fizetesi_hatarido_nap ? ` · szerződés ${partner.fizetesi_hatarido_nap}` : ""}`} szin="#d99a14" />
-                <Kpi cim="Nyitott számla" ertek={nyitott ? szam(nyitott.db) : "0"} al={nyitott ? `${penz(nyitott.osszeg, nyitott.penznem)}${nyitott.lejart ? ` · ${nyitott.lejart} lejárt` : ""}` : undefined} szin={nyitott?.lejart ? "#d83a3a" : "#14202c"} />
-                <Kpi cim="Rakodási idő" ertek={partner.rakodasFelrako || partner.rakodasLerako ? `${partner.rakodasFelrako?.perc ?? "—"} / ${partner.rakodasLerako?.perc ?? "—"} p` : "—"} al="felrakó / lerakó" szin="#0e6b74" />
-              </div>
-              {partner.megjegyzes ? <p className="mt-2 rounded-[12px] bg-white/50 px-2.5 py-1.5 text-xs">{partner.megjegyzes}</p> : null}
-              <Link href="/fuvarozas2/partnerek" onClick={onBezar} className="mt-2 inline-block text-xs font-semibold text-primary">Partnerek oldal →</Link>
             </>
           ) : null}
+          {valasz ? (
+            <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+              <Kpi cim="Munkák" ertek={szam(partner ? partner.megbizas_db : megbizasok.length)} al={`utolsó ${nap(partner ? partner.utolso_megbizas : utolso)}`} szin="#0A84FF" />
+              <Kpi cim="Forgalom" ertek={forgalom ? rovidPenz(forgalom.osszeg, forgalom.penznem) : "—"} al={forgalom && dijas.length && forgalom.penznem === fo ? `átl. ${rovidPenz(forgalom.osszeg / dijas.length, fo)} / munka` : undefined} szin="#1f9d45" />
+              <Kpi cim="Átlag km-díj" ertek={km ? kmDij(km.perKm, km.penznem) : "—"} al={km ? `${km.munka} munkából` : undefined} szin="#AF52DE" />
+              {partner ? (
+                <>
+                  <Kpi cim="Fizetési nap" ertek={partner.fizetesNap ? szam(partner.fizetesNap.atlag) : "—"} al={`tényleges${partner.fizetesi_hatarido_nap ? ` · szerződés ${partner.fizetesi_hatarido_nap}` : ""}`} szin="#d99a14" />
+                  <Kpi cim="Nyitott számla" ertek={nyitott ? szam(nyitott.db) : "0"} al={nyitott ? `${penz(nyitott.osszeg, nyitott.penznem)}${nyitott.lejart ? ` · ${nyitott.lejart} lejárt` : ""}` : undefined} szin={nyitott?.lejart ? "#d83a3a" : "#14202c"} />
+                  <Kpi cim="Rakodási idő" ertek={partner.rakodasFelrako || partner.rakodasLerako ? `${partner.rakodasFelrako?.perc ?? "—"} / ${partner.rakodasLerako?.perc ?? "—"} p` : "—"} al="felrakó / lerakó" szin="#0e6b74" />
+                </>
+              ) : (
+                <Kpi cim="Bér / saját" ertek={`${megbizasok.filter((m) => m.jelleg !== "sajat").length} / ${megbizasok.filter((m) => m.jelleg === "sajat").length}`} al="megbízás" szin="#0e6b74" />
+              )}
+            </div>
+          ) : null}
+          {partner?.megjegyzes ? <p className="mt-2 rounded-[12px] bg-white/50 px-2.5 py-1.5 text-xs">{partner.megjegyzes}</p> : null}
+          {cegek.length > 1 || (cegek.length === 1 && cel.tipus !== "nev") ? (
+            <>
+              <div className={`${CIMKE} mt-3`}>Cégek</div>
+              {cegek.map((c) => (
+                <button
+                  key={`${c.partner_id ?? ""}:${c.ceg}`}
+                  type="button"
+                  onClick={() => onValt(c.partner_id ? { tipus: "partner", id: c.partner_id } : { tipus: "nev", nev: c.ceg })}
+                  className={`mt-1 flex w-full items-center gap-2 rounded-[12px] bg-white/50 px-2.5 py-1.5 text-left text-[13px] hover:bg-white ${UVEG}`}
+                >
+                  <b className="min-w-0 flex-1 truncate">{c.ceg}</b>
+                  <DbJel n={c.db} />
+                  <span className="shrink-0 text-[11px] font-semibold text-primary">adatlap ›</span>
+                </button>
+              ))}
+            </>
+          ) : null}
+          {partner ? <Link href="/fuvarozas2/partnerek" onClick={onBezar} className="mt-2 inline-block text-xs font-semibold text-primary">Partnerek oldal →</Link> : null}
         </div>
 
         {/* Jobb: eddigi megbízások */}
         <div className={`flex min-h-0 flex-col rounded-[18px] bg-white/50 p-3 ${UVEG}`}>
           <div className="mb-1.5 flex items-center gap-2">
-            <b className="text-sm">Eddigi megbízások</b>
+            <b className="text-sm">{partner ? "Eddigi megbízások" : "Megbízások"}</b>
             <span className="text-xs text-[#5d6876]">
-              {toltes ? "betöltés…" : `${megbizasok.length} db · ${csoportok.length} különböző viszonylat/díj · azonosak összevonva`}
-              {szuro ? ` · szűrve: ${szuro}` : ""}
+              {toltes ? "betöltés…" : `${megbizasok.length} db · ${csoportok.length} különböző ${csoportMod ? "cég/" : ""}viszonylat/díj · azonosak összevonva`}
+              {aktivSzuro ? ` · szűrve: ${aktivSzuro}` : ""}
             </span>
             <button type="button" onClick={onBezar} aria-label="Bezárás" className="ml-auto grid size-8 place-items-center rounded-full text-lg text-[#5d6876] hover:bg-white/70">✕</button>
           </div>
@@ -246,6 +305,7 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
             <table className="w-full border-separate border-spacing-y-[3px] text-[12.5px]">
               <thead>
                 <tr className="text-left text-[10.5px] uppercase tracking-[.04em] text-[#5d6876]">
+                  {csoportMod ? <th className="px-2 font-bold">Cég</th> : null}
                   <th className="px-2 font-bold">Viszonylat</th>
                   <th />
                   <th className="pr-2 text-right font-bold">Díj</th>
@@ -256,32 +316,39 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
                 </tr>
               </thead>
               <tbody>
-                {lathato.map((c: ViszonylatCsoport) => (
-                  <tr key={c.kulcs} className="bg-white/55">
-                    <td className="rounded-l-lg px-2 py-1.5 font-bold" title={c.cim}>{c.felrako} → {c.lerako}</td>
-                    <td><DbJel n={c.megbizasok.length} /></td>
-                    <td className="whitespace-nowrap pr-2 text-right font-extrabold tabular-nums">{c.fuvardij != null ? penz(c.fuvardij, c.penznem) : "—"}</td>
-                    <td className="pr-2 text-right tabular-nums">{c.km ?? "—"}</td>
-                    <td className="pr-2 text-right tabular-nums text-[#5d6876]" title={c.perKm != null ? kmDij(c.perKm, c.penznem) : undefined}>{c.perKm != null ? (c.penznem === "Ft" ? szam(c.perKm) : c.perKm.toLocaleString("hu-HU", { minimumFractionDigits: 2 })) : "—"}</td>
-                    <td className="whitespace-nowrap pr-2 text-[#5d6876]">{nap(c.utolso)}</td>
-                    <td className="rounded-r-lg py-1">
-                      {c.megbizasok.map((m) => (
-                        <Link
-                          key={m.id}
-                          href={`/fuvarozas2/megbizasok?reszlet=${m.id}`}
-                          onClick={onBezar}
-                          title={`${m.datum ?? ""}${m.szamla_szam ? ` · ${m.szamla_szam}` : ""}${m.fizetve ? " · fizetve" : m.szamla_szam ? " · nyitott" : ""}`}
-                          className="mr-0.5 inline-block rounded-full bg-[rgba(10,132,255,.14)] px-[7px] py-px text-[11px] font-bold text-[#0060DF] hover:bg-[rgba(10,132,255,.25)]"
-                        >
-                          #{m.id}
-                        </Link>
-                      ))}
-                    </td>
-                  </tr>
-                ))}
+                {lathato.map((c: ViszonylatCsoport) => {
+                  const benne = kiemelt != null && c.megbizasok.some((m) => m.id === kiemelt);
+                  return (
+                    <tr key={c.kulcs} className={benne ? "bg-white outline outline-2 -outline-offset-2 outline-[#0A84FF]" : "bg-white/55"}>
+                      {csoportMod ? <td className="max-w-[180px] truncate rounded-l-lg px-2 py-1.5 font-semibold" title={c.ceg}>{c.ceg}</td> : null}
+                      <td className={`${csoportMod ? "" : "rounded-l-lg "}px-2 py-1.5 font-bold`} title={c.cim}>{c.felrako} → {c.lerako}</td>
+                      <td><DbJel n={c.megbizasok.length} /></td>
+                      <td className="whitespace-nowrap pr-2 text-right font-extrabold tabular-nums">{c.fuvardij != null ? penz(c.fuvardij, c.penznem) : "—"}</td>
+                      <td className="pr-2 text-right tabular-nums">{c.km ?? "—"}</td>
+                      <td className="pr-2 text-right tabular-nums text-[#5d6876]" title={c.perKm != null ? kmDij(c.perKm, c.penznem) : undefined}>{c.perKm != null ? (c.penznem === "Ft" ? szam(c.perKm) : c.perKm.toLocaleString("hu-HU", { minimumFractionDigits: 2 })) : "—"}</td>
+                      <td className="whitespace-nowrap pr-2 text-[#5d6876]">{nap(c.utolso)}</td>
+                      <td className="rounded-r-lg py-1">
+                        {c.megbizasok.map((m) => (
+                          <Link
+                            key={m.id}
+                            id={`adatlap-m-${m.id}`}
+                            href={`/fuvarozas2/megbizasok?reszlet=${m.id}`}
+                            onClick={onBezar}
+                            title={`${m.datum ?? ""}${m.szamla_szam ? ` · ${m.szamla_szam}` : ""}${m.fizetve ? " · fizetve" : m.szamla_szam && m.fizetve === false ? " · nyitott" : ""}`}
+                            className={m.id === kiemelt
+                              ? "mr-0.5 inline-block rounded-full px-[7px] py-px text-[11px] font-bold text-white shadow-[var(--glow-primary)] [background-image:var(--grad-primary)]"
+                              : "mr-0.5 inline-block rounded-full bg-[rgba(10,132,255,.14)] px-[7px] py-px text-[11px] font-bold text-[#0060DF] hover:bg-[rgba(10,132,255,.25)]"}
+                          >
+                            #{m.id}
+                          </Link>
+                        ))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
-            {!toltes && !megbizasok.length && !hiba ? <p className="px-2 text-sm text-[#5d6876]">Ennek a partnernek még nincs megbízása.</p> : null}
+            {!toltes && !megbizasok.length && !hiba ? <p className="px-2 text-sm text-[#5d6876]">Nincs hozzá megbízás.</p> : null}
           </div>
         </div>
       </div>
