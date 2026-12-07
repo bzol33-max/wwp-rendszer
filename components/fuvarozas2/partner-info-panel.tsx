@@ -157,7 +157,7 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
             <>
               <div className={`${CIMKE} mx-1.5 mb-1 mt-3`}>Megbízás</div>
               {talalat.fuvarok.map((f) => (
-                <Link key={f.id} href={`/fuvarozas2/megbizasok?reszlet=${f.id}`} className="rounded-[10px] px-2.5 py-1 text-[12px] hover:bg-white/70">
+                <Link key={f.id} href={`/fuvarozas2/megbizasok?reszlet=${f.id}`} onClick={onBezar} className="rounded-[10px] px-2.5 py-1 text-[12px] hover:bg-white/70">
                   <b>#{f.id}</b> · {f.ut}
                 </Link>
               ))}
@@ -204,7 +204,7 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
                 <Kpi cim="Rakodási idő" ertek={partner.rakodasFelrako || partner.rakodasLerako ? `${partner.rakodasFelrako?.perc ?? "—"} / ${partner.rakodasLerako?.perc ?? "—"} p` : "—"} al="felrakó / lerakó" szin="#0e6b74" />
               </div>
               {partner.megjegyzes ? <p className="mt-2 rounded-[12px] bg-white/50 px-2.5 py-1.5 text-xs">{partner.megjegyzes}</p> : null}
-              <Link href="/fuvarozas2/partnerek" className="mt-2 inline-block text-xs font-semibold text-primary">Partnerek oldal →</Link>
+              <Link href="/fuvarozas2/partnerek" onClick={onBezar} className="mt-2 inline-block text-xs font-semibold text-primary">Partnerek oldal →</Link>
             </>
           ) : null}
         </div>
@@ -246,6 +246,7 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
                         <Link
                           key={m.id}
                           href={`/fuvarozas2/megbizasok?reszlet=${m.id}`}
+                          onClick={onBezar}
                           title={`${m.datum ?? ""}${m.szamla_szam ? ` · ${m.szamla_szam}` : ""}${m.fizetve ? " · fizetve" : m.szamla_szam ? " · nyitott" : ""}`}
                           className="mr-0.5 inline-block rounded-full bg-[rgba(10,132,255,.14)] px-[7px] py-px text-[11px] font-bold text-[#0060DF] hover:bg-[rgba(10,132,255,.25)]"
                         >
