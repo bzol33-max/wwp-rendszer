@@ -621,6 +621,18 @@ export function MegbizasokAsztal({
       <div className="flex flex-wrap items-center gap-2">
         {/* Nézetkapcsoló + kereső (2026-12-07): ugyanaz a sor-eleje, mint a kocsis nézetben. */}
         <div className="min-w-0">{kereso}</div>
+        <div className="ml-auto flex items-center gap-2">
+          {/* Drive-ból az új megbízások (2026-10-07: az asztali nézetből kimaradt). */}
+          {szerkesztheto ? <DriveFrissitesGomb ikon /> : null}
+          {szerkesztheto ? (
+            <>
+              <Link href={munkaasztalLink(szuro, { ujBer: true, reszlet: undefined, elvinni: undefined })} className="inline-flex h-9 items-center whitespace-nowrap rounded-full bg-card px-4 text-sm font-semibold ring-1 ring-foreground/15 hover:bg-muted">＋ Bérfuvar</Link>
+              <Link href={munkaasztalLink(szuro, { uj: true, reszlet: undefined, elvinni: undefined })} className="inline-flex h-9 items-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[var(--glow-primary)] [background-image:var(--grad-primary)] hover:brightness-110">＋ Saját fuvar</Link>
+            </>
+          ) : null}
+        </div>
+        {/* A szűrők a kereső sora alatt, egy sorban. */}
+        <div className="flex basis-full flex-wrap items-center gap-2">
         {szurok}
         <div className="flex gap-0.5 rounded-lg bg-black/[0.06] p-0.5">
           {([[undefined, "Mind"], ["ber", "Bér"], ["sajat", "Saját"]] as const).map(([jelleg, cimke]) => (
@@ -633,15 +645,6 @@ export function MegbizasokAsztal({
             </Link>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2">
-          {/* Drive-ból az új megbízások (2026-10-07: az asztali nézetből kimaradt). */}
-          {szerkesztheto ? <DriveFrissitesGomb ikon /> : null}
-          {szerkesztheto ? (
-            <>
-              <Link href={munkaasztalLink(szuro, { ujBer: true, reszlet: undefined, elvinni: undefined })} className="inline-flex h-9 items-center whitespace-nowrap rounded-full bg-card px-4 text-sm font-semibold ring-1 ring-foreground/15 hover:bg-muted">＋ Bérfuvar</Link>
-              <Link href={munkaasztalLink(szuro, { uj: true, reszlet: undefined, elvinni: undefined })} className="inline-flex h-9 items-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[var(--glow-primary)] [background-image:var(--grad-primary)] hover:brightness-110">＋ Saját fuvar</Link>
-            </>
-          ) : null}
         </div>
       </div>
 
