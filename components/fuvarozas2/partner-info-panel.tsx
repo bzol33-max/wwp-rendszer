@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { javaslatok, type KeresoIndex } from "@/lib/fuvarozas2/munkaasztal";
-import { celFuvarbol, celJavaslatbol, celKulcs, celLekeres, cegOsszesito, fopenznem, telHref, viszonylatCsoportok, type AdatlapCel, type CsoportMegbizas, type InfoMegbizas, type ViszonylatCsoport } from "@/lib/fuvarozas2/partner-info";
+import { celAktivKulcs, celFuvarbol, celJavaslatbol, celKulcs, celLekeres, cegOsszesito, fopenznem, telHref, viszonylatCsoportok, type AdatlapCel, type CsoportMegbizas, type InfoMegbizas, type ViszonylatCsoport } from "@/lib/fuvarozas2/partner-info";
 import type { Partner } from "@/lib/fuvarozas2/partnerek";
 
 // Megbízások kereső → partner info-panel (Budaházi Zoltán, 2026-12-07,
@@ -94,6 +94,7 @@ export function PartnerInfoPanel({ cel, index, kezdoKereses, onValt, onBezar }: 
   onBezar: () => void;
 }) {
   const kulcs = celKulcs(cel);
+  const aktivKulcs = celAktivKulcs(cel);
   const [adat, setAdat] = useState<{ kulcs: string; valasz?: Valasz; hiba?: string } | null>(null);
   const [q, setQ] = useState(kezdoKereses);
   const [szuro, setSzuro] = useState<{ kulcs: string; v: string } | null>(null);
@@ -157,7 +158,7 @@ export function PartnerInfoPanel({ cel, index, kezdoKereses, onValt, onBezar }: 
 
   // Bal oszlop: a kereső találatai — bármelyikre kattintva az adatlapja jön.
   const balElem = (c: AdatlapCel | null, k: string, tartalom: React.ReactNode, href?: string) => {
-    const aktiv = c != null && celKulcs(c) === kulcs;
+    const aktiv = c != null && celAktivKulcs(c) === aktivKulcs;
     if (!c) return href ? <Link key={k} href={href} onClick={onBezar} className={`${BALGOMB} hover:bg-white/70`}>{tartalom}</Link> : null;
     return (
       <button key={k} type="button" onClick={() => onValt(c)} aria-current={aktiv || undefined} className={`${BALGOMB} ${aktiv ? AKTIV : "hover:bg-white/70"}`}>
@@ -274,7 +275,12 @@ export function PartnerInfoPanel({ cel, index, kezdoKereses, onValt, onBezar }: 
           {cegek.length > 1 || (cegek.length === 1 && cel.tipus !== "nev") ? (
             <>
               <div className={`${CIMKE} mt-3`}>Cégek</div>
-              {cegek.map((c) => (
+              {cegek.map((c) => c.ceg === "?" ? (
+                <div key="?" className={`mt-1 flex items-center gap-2 rounded-[12px] bg-white/30 px-2.5 py-1.5 text-[13px] text-[#5d6876] ${UVEG}`}>
+                  <span className="min-w-0 flex-1 truncate">nincs megadva cég</span>
+                  <DbJel n={c.db} />
+                </div>
+              ) : (
                 <button
                   key={`${c.partner_id ?? ""}:${c.ceg}`}
                   type="button"
@@ -320,7 +326,7 @@ export function PartnerInfoPanel({ cel, index, kezdoKereses, onValt, onBezar }: 
                   const benne = kiemelt != null && c.megbizasok.some((m) => m.id === kiemelt);
                   return (
                     <tr key={c.kulcs} className={benne ? "bg-white outline outline-2 -outline-offset-2 outline-[#0A84FF]" : "bg-white/55"}>
-                      {csoportMod ? <td className="max-w-[180px] truncate rounded-l-lg px-2 py-1.5 font-semibold" title={c.ceg}>{c.ceg}</td> : null}
+                      {csoportMod ? <td className="max-w-[180px] truncate rounded-l-lg px-2 py-1.5 font-semibold" title={c.ceg}>{c.ceg === "?" ? <span className="font-normal text-[#5d6876]">nincs megadva</span> : c.ceg}</td> : null}
                       <td className={`${csoportMod ? "" : "rounded-l-lg "}px-2 py-1.5 font-bold`} title={c.cim}>{c.felrako} → {c.lerako}</td>
                       <td><DbJel n={c.megbizasok.length} /></td>
                       <td className="whitespace-nowrap pr-2 text-right font-extrabold tabular-nums">{c.fuvardij != null ? penz(c.fuvardij, c.penznem) : "—"}</td>

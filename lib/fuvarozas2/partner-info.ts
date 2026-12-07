@@ -25,6 +25,19 @@ export function celKulcs(c: AdatlapCel): string {
   return c.tipus === "partner" ? `p:${c.id}` : c.tipus === "kocsi" ? `k:${c.kod}` : `${c.tipus[0]}:${c.nev.toLowerCase()}`;
 }
 
+/** A bal oszlop kijelöléséhez: a kiemelt megbízással együtt (ugyanannak a partnernek két fuvarja két külön elem). */
+export function celAktivKulcs(c: AdatlapCel): string {
+  return `${celKulcs(c)}${"kiemelt" in c && c.kiemelt ? `#${c.kiemelt}` : ""}`;
+}
+
+/**
+ * Csupa nagybetűs hely („SOPRON”, „BUDAPEST X”) szóonként nagy kezdőbetűvel,
+ * hogy ne legyen külön sor a „Sopron”-tól. A vegyes írásmód (BMW HU Plant) marad.
+ */
+export function szepHely(s: string): string {
+  return /\p{Ll}/u.test(s) || !/\p{Lu}{2}/u.test(s) ? s : s.toLowerCase().replace(/(^|[\s(/-])(\p{L})/gu, (_, e: string, b: string) => e + b.toUpperCase());
+}
+
 /** Az adatlap végpontjának lekérdezése egy célhoz. */
 export function celLekeres(c: AdatlapCel): string {
   const p = new URLSearchParams(c.tipus === "partner" ? { id: c.id } : c.tipus === "nev" ? { nev: c.nev } : c.tipus === "varos" ? { varos: c.nev } : { kocsi: c.kod });
@@ -113,8 +126,8 @@ export function viszonylatCsoportok(sorok: (InfoMegbizas & { ceg?: string })[]):
   const rendezett = [...sorok].sort((a, b) => (b.datum ?? "").localeCompare(a.datum ?? "") || Number(b.id) - Number(a.id));
   for (const s of rendezett) {
     const penznem = s.penznem || "Ft";
-    const fel = s.felrako?.trim() ? rovidCim(s.felrako) : "?";
-    const le = s.lerako?.trim() ? rovidCim(s.lerako) : "?";
+    const fel = s.felrako?.trim() ? szepHely(rovidCim(s.felrako)) : "?";
+    const le = s.lerako?.trim() ? szepHely(rovidCim(s.lerako)) : "?";
     const kulcs = `${s.ceg != null ? `${normal(s.ceg)}|` : ""}${normal(fel)}→${normal(le)}|${s.fuvardij ?? "-"}|${penznem}`;
     let cs = map.get(kulcs);
     if (!cs) {

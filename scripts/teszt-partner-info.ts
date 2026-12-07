@@ -1,7 +1,7 @@
 // Megbízások kereső → partner info-panel csoportosítás (lib/fuvarozas2/partner-info.ts).
 // Futtatás: npx tsx scripts/teszt-partner-info.ts
 
-import { celFuvarbol, celJavaslatbol, celSorai, cegOsszesito, fopenznem, telHref, viszonylatCsoportok, type InfoMegbizas } from "@/lib/fuvarozas2/partner-info";
+import { celAktivKulcs, szepHely, celFuvarbol, celJavaslatbol, celSorai, cegOsszesito, fopenznem, telHref, viszonylatCsoportok, type InfoMegbizas } from "@/lib/fuvarozas2/partner-info";
 
 let ok = 0, bad = 0;
 function eq(nev: string, kapott: unknown, vart: unknown) {
@@ -76,6 +76,11 @@ eq("kocsi: kis- és nagybetű", celSorai(sorok, { tipus: "kocsi", kod: "AOPU-427
 eq("név: kitől mező is", celSorai(sorok, { tipus: "nev", nev: "keter" }).map((x) => x.id), ["2"]);
 eq("cég-összesítő", cegOsszesito([{ partner_id: "1", ceg: "A" }, { partner_id: null, ceg: "B" }, { partner_id: "1", ceg: "A" }]), [{ ceg: "A", partner_id: "1", db: 2 }, { ceg: "B", partner_id: null, db: 1 }]);
 eq("cég szerint külön csoport", viszonylatCsoportok([{ ...m("1", "2026-01-01", "A", "B", 5), ceg: "X" }, { ...m("2", "2026-01-02", "A", "B", 5), ceg: "Y" }]).length, 2);
+
+eq("csupa nagybetű szépítve", [szepHely("SOPRON"), szepHely("BUDAPEST X"), szepHely("SZÉKESFEHÉRVÁR")], ["Sopron", "Budapest X", "Székesfehérvár"]);
+eq("vegyes írásmód marad", [szepHely("BMW HU Plant Debrecen"), szepHely("Sopron")], ["BMW HU Plant Debrecen", "Sopron"]);
+eq("nagybetűs és rendes ugyanaz a csoport", viszonylatCsoportok([m("1", "2026-01-01", "SOPRON", "DEBRECEN", 5), m("2", "2026-01-02", "Sopron", "Debrecen", 5)]).map((c) => [c.felrako, c.megbizasok.length]), [["Sopron", 2]]);
+eq("aktív kulcs: kiemelt külön", [celAktivKulcs({ tipus: "partner", id: "1", kiemelt: "5" }) === celAktivKulcs({ tipus: "partner", id: "1", kiemelt: "6" }), celAktivKulcs({ tipus: "partner", id: "1" })], [false, "p:1"]);
 
 console.log(`partner-info: ${ok} ok, ${bad} hiba`);
 if (bad) process.exit(1);
