@@ -1,5 +1,10 @@
 # PROGRESS
 
+## 2026-12-07 — Megbízások kereső: partner info-panel („05 · Sötét fejsáv”)
+- A Megbízások asztali keresőjében a Cég-javaslat („adatlap ›”) a partner info-paneljét nyitja szűrés helyett: balra kereső (másik cég, viszonylat-szűrő, megbízás-találatok), középen a cég sötét fejsávval, kapcsolattartók hívható (`tel:`) és másolható számmal/e-maillel, mutatók; jobbra az eddigi megbízások viszonylat + díj szerint összevonva, „N×” jelöléssel, a #szám az eredeti megbízást nyitja. Üveghatású (áttetsző, elmosott) panelek.
+- Új: `components/fuvarozas2/partner-info-panel.tsx`, `lib/fuvarozas2/partner-info.ts` (csoportosítás, tel-link), `app/api/fuvarozas2/partner-info` (csak olvas, `fuvarozas` megtekintési jog; a Partnerek oldal getPartnerek/getPartnerMegbizasok adatai), `scripts/teszt-partner-info.ts` (12 ok, a `teszt`-be felvéve). A KeresoIndex `cegPartner` térképet kapott.
+- Mobil keresőben (nem `tomor`) a régi viselkedés maradt.
+
 ## 2026-12-07 — Megbízások életút: átnézés, 8 egyszerűsítés (Zoltán mind a nyolcat jóváhagyta)
 - A pénz-összegző sor megszűnt: a darab mellett az összeg a szűrő-pirulákon van (`PenzSzuroSav`, rövid alak, a pontos összeg és a kintlévőség kor szerinti bontása az egér alatt); a `PenzCsempek` törölve. A párosítatlan fuvarszámla-figyelmeztetés maradt.
 - „＋ Bérfuvar” gomb ki (2026-11-18: a bérfuvar mindig megbízásként érkezik). Szakasz-alcímek ki.

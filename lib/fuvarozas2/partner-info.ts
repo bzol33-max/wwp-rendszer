@@ -1,0 +1,51 @@
+// Megbízások kereső → partner info-panel (Budaházi Zoltán, 2026-12-07,
+// „05 · Sötét fejsáv” terv): a partner eddigi megbízásai viszonylat + díj
+// szerint összevonva — az egyformák egy sorban, darabszámmal, a különbözők
+// külön sorban. Tiszta függvények, a böngésző és a teszt is használja.
+
+import type { PartnerMegbizas } from "@/lib/fuvarozas2/partnerek";
+
+export type InfoMegbizas = Pick<PartnerMegbizas, "id" | "datum" | "felrako" | "lerako" | "rakott_km" | "fuvardij" | "penznem" | "szamla_szam" | "fizetve">;
+
+export type ViszonylatCsoport = {
+  kulcs: string;
+  felrako: string;
+  lerako: string;
+  fuvardij: number | null;
+  penznem: string;
+  /** Az első ismert rakott km a csoportban (a legutóbbi megbízásé, ha van). */
+  km: number | null;
+  /** Ft/km (vagy €/km): díj ÷ km, egészre kerekítve. */
+  perKm: number | null;
+  utolso: string | null;
+  /** Legújabb elöl. */
+  megbizasok: InfoMegbizas[];
+};
+
+const normal = (s: string | null | undefined) => (s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+
+/** Csoportosítás viszonylat (felrakó → lerakó) és díj szerint; a nagyobb csoport, azon belül a frissebb elöl. */
+export function viszonylatCsoportok(sorok: InfoMegbizas[]): ViszonylatCsoport[] {
+  const map = new Map<string, ViszonylatCsoport>();
+  const rendezett = [...sorok].sort((a, b) => (b.datum ?? "").localeCompare(a.datum ?? "") || Number(b.id) - Number(a.id));
+  for (const s of rendezett) {
+    const penznem = s.penznem || "Ft";
+    const kulcs = `${normal(s.felrako)}→${normal(s.lerako)}|${s.fuvardij ?? "-"}|${penznem}`;
+    let cs = map.get(kulcs);
+    if (!cs) {
+      cs = { kulcs, felrako: s.felrako?.trim() || "?", lerako: s.lerako?.trim() || "?", fuvardij: s.fuvardij, penznem, km: null, perKm: null, utolso: s.datum, megbizasok: [] };
+      map.set(kulcs, cs);
+    }
+    cs.megbizasok.push(s);
+    if (cs.km == null && s.rakott_km != null && s.rakott_km > 0) cs.km = Math.round(s.rakott_km);
+  }
+  for (const cs of map.values()) cs.perKm = cs.km && cs.fuvardij ? Math.round(cs.fuvardij / cs.km) : null;
+  return [...map.values()].sort((a, b) => b.megbizasok.length - a.megbizasok.length || (b.utolso ?? "").localeCompare(a.utolso ?? ""));
+}
+
+/** Telefonszám a `tel:` linkhez: csak számjegy és vezető +; a 06-os belföldi alakból +36. */
+export function telHref(telefon: string): string {
+  let t = telefon.replace(/[^\d+]/g, "");
+  if (t.startsWith("06")) t = `+36${t.slice(2)}`;
+  return `tel:${t}`;
+}

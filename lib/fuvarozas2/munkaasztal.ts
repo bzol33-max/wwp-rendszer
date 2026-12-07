@@ -160,8 +160,10 @@ export type KeresoIndex = {
   kocsik: { kod: string; cimke: string }[];
   /** Számla-, kiegészítő számla-, szállítólevél- és hivatkozási számok. */
   szamok: string[];
+  /** Cégnév (kisbetűvel) → partner-azonosító: a Cég-javaslat ebből nyitja az info-panelt (2026-12-07). */
+  cegPartner?: Record<string, string>;
 };
-export type JavaslatCsoport = { cim: string; elemek: { cimke: string; q: string }[] };
+export type JavaslatCsoport = { cim: string; elemek: { cimke: string; q: string; partnerId?: string }[] };
 
 const HONAP_CIMKE = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
 
@@ -175,7 +177,7 @@ export function javaslatok(index: KeresoIndex, kereses: string): { fuvarok: Kere
   const rendez = (xs: string[]) => [...xs].sort((a, b) => Number(!normal(a).startsWith(n)) - Number(!normal(b).startsWith(n)) || a.localeCompare(b, "hu"));
   const csoportok: JavaslatCsoport[] = [];
   const cegek = rendez(index.cegek.filter(tartalmaz)).slice(0, 4);
-  if (cegek.length) csoportok.push({ cim: "Cég", elemek: cegek.map((c) => ({ cimke: c, q: c })) });
+  if (cegek.length) csoportok.push({ cim: "Cég", elemek: cegek.map((c) => ({ cimke: c, q: c, partnerId: index.cegPartner?.[c.toLowerCase()] })) });
   const varosok = rendez(index.varosok.filter(tartalmaz)).slice(0, 4);
   if (varosok.length) csoportok.push({ cim: "Város", elemek: varosok.map((v) => ({ cimke: v, q: v })) });
   const kocsik = index.kocsik.filter((k) => tartalmaz(`${k.cimke} ${k.kod}`)).slice(0, 3);

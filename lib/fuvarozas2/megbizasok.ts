@@ -328,5 +328,6 @@ function keresoIndex(
       .filter((v) => v.length >= 2 && v.length <= 32 && v.split(/\s+/).length <= 2),
     kocsik: jarmuvek.map((j) => ({ kod: j.kod, cimke: j.sofor ? `${j.sofor} · ${j.kod}` : j.kod })),
     szamok: egyedi(sorok.flatMap((s) => [s.szamla_szam, ...(s.kieg_szamla_szamok ?? []), s.szallitolevel, s.hivatkozas])),
+    cegPartner: Object.fromEntries(sorok.filter((s) => s.partner_id && s.partner_nev?.trim()).map((s) => [s.partner_nev!.trim().toLowerCase(), s.partner_id!])),
   };
 }
