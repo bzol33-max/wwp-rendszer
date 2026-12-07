@@ -18,7 +18,7 @@ export type ViszonylatCsoport = {
   penznem: string;
   /** Az első ismert rakott km a csoportban (a legutóbbi megbízásé, ha van). */
   km: number | null;
-  /** Ft/km (vagy €/km): díj ÷ km, egészre kerekítve. */
+  /** Ft/km (vagy €/km): díj ÷ km; forint egészre, deviza két tizedesre. */
   perKm: number | null;
   utolso: string | null;
   /** Legújabb elöl. */
@@ -47,7 +47,8 @@ export function viszonylatCsoportok(sorok: InfoMegbizas[]): ViszonylatCsoport[] 
     cs.megbizasok.push(s);
     if (cs.km == null && s.rakott_km != null && s.rakott_km > 0) cs.km = Math.round(s.rakott_km);
   }
-  for (const cs of map.values()) cs.perKm = cs.km && cs.fuvardij ? Math.round(cs.fuvardij / cs.km) : null;
+  // Forintnál egészre, devizánál két tizedesre (Duvenbeck: 1,71 €/km — egészre kerekítve „2” lenne).
+  for (const cs of map.values()) cs.perKm = cs.km && cs.fuvardij ? (cs.penznem === "Ft" ? Math.round(cs.fuvardij / cs.km) : Math.round((cs.fuvardij / cs.km) * 100) / 100) : null;
   return [...map.values()].sort((a, b) => b.megbizasok.length - a.megbizasok.length || (b.utolso ?? "").localeCompare(a.utolso ?? ""));
 }
 
@@ -56,4 +57,11 @@ export function telHref(telefon: string): string {
   let t = telefon.replace(/[^\d+]/g, "");
   if (t.startsWith("06")) t = `+36${t.slice(2)}`;
   return `tel:${t}`;
+}
+
+/** A partner fő pénzneme: amelyikben a legtöbb díjas megbízása van (döntetlennél a forint). */
+export function fopenznem(sorok: Pick<InfoMegbizas, "fuvardij" | "penznem">[]): string {
+  const db = new Map<string, number>();
+  for (const s of sorok) if (s.fuvardij) db.set(s.penznem || "Ft", (db.get(s.penznem || "Ft") ?? 0) + 1);
+  return [...db.entries()].sort((a, b) => b[1] - a[1] || Number(b[0] === "Ft") - Number(a[0] === "Ft"))[0]?.[0] ?? "Ft";
 }

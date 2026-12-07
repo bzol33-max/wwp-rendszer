@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { javaslatok, type KeresoIndex } from "@/lib/fuvarozas2/munkaasztal";
-import { telHref, viszonylatCsoportok, type InfoMegbizas, type ViszonylatCsoport } from "@/lib/fuvarozas2/partner-info";
+import { fopenznem, telHref, viszonylatCsoportok, type InfoMegbizas, type ViszonylatCsoport } from "@/lib/fuvarozas2/partner-info";
 import type { Partner } from "@/lib/fuvarozas2/partnerek";
 
 // Megbízások kereső → partner info-panel (Budaházi Zoltán, 2026-12-07,
@@ -21,7 +21,9 @@ const CIMKE = "text-[10.5px] font-extrabold uppercase tracking-[.05em] text-[#5d
 const DB_SZIN = ["#0A84FF", "#AF52DE"];
 
 const szam = (n: number) => Math.round(n).toLocaleString("hu-HU");
-const penz = (n: number, p: string) => (p === "Ft" ? `${szam(n)} Ft` : `${n.toLocaleString("hu-HU", { maximumFractionDigits: 2 })} ${p === "EUR" ? "€" : p}`);
+const jel = (p: string) => (p === "EUR" ? "€" : p);
+const penz = (n: number, p: string) => (p === "Ft" ? `${szam(n)} Ft` : `${n.toLocaleString("hu-HU", { maximumFractionDigits: 2 })} ${jel(p)}`);
+const kmDij = (n: number, p: string) => `${p === "Ft" ? szam(n) : n.toLocaleString("hu-HU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${jel(p)}/km`;
 const nap = (iso: string | null | undefined) => (iso ? `${iso.slice(5, 7)}.${iso.slice(8, 10)}.` : "—");
 const rovidPenz = (n: number, p: string) => (p === "Ft" && n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("hu-HU", { maximumFractionDigits: 1 })} M Ft` : p === "Ft" && n >= 10_000 ? `${szam(n / 1000)} e Ft` : penz(n, p));
 
@@ -30,17 +32,36 @@ function DbJel({ n }: { n: number }) {
   return <span className="inline-block rounded-full px-[7px] py-px text-[11px] font-extrabold text-white" style={{ background: DB_SZIN[Math.min(n, 3) - 2] }}>{n}×</span>;
 }
 
+/** Vágólapra: előbb a Clipboard API, ha a böngésző nem engedi, a régi kijelölős másolás. */
+async function vagolapra(szoveg: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(szoveg);
+    return true;
+  } catch {
+    const t = document.createElement("textarea");
+    t.value = szoveg;
+    t.setAttribute("readonly", "");
+    t.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+    document.body.appendChild(t);
+    t.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
+    t.remove();
+    return ok;
+  }
+}
+
 function Masol({ szoveg, cimke, children, className }: { szoveg: string; cimke: string; children?: React.ReactNode; className?: string }) {
-  const [kesz, setKesz] = useState(false);
+  const [kesz, setKesz] = useState<"ok" | "hiba" | null>(null);
   return (
     <button
       type="button"
       title={`${cimke} másolása`}
       aria-label={`${cimke} másolása`}
-      onClick={() => { void navigator.clipboard?.writeText(szoveg).then(() => { setKesz(true); setTimeout(() => setKesz(false), 1200); }); }}
+      onClick={() => { void vagolapra(szoveg).then((ok) => { setKesz(ok ? "ok" : "hiba"); setTimeout(() => setKesz(null), 1400); }); }}
       className={className ?? "inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-full border border-white/65 bg-white/60 px-2 text-[12px] text-[#14202c] hover:bg-white"}
     >
-      {kesz ? "✓" : children ?? "⧉"}
+      {kesz === "ok" ? "✓ másolva" : kesz === "hiba" ? "! nem sikerült" : children ?? "⧉"}
     </button>
   );
 }
@@ -95,10 +116,12 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [csoportok]);
 
-  const dijas = megbizasok.filter((m) => m.fuvardij && m.penznem === "Ft");
-  const ftForgalom = partner?.forgalom.find((f) => f.penznem === "Ft");
-  const nyitott = partner?.nyitottSzamla.find((s) => s.penznem === "Ft") ?? partner?.nyitottSzamla[0];
-  const km = partner?.kmDij.find((k) => k.penznem === "Ft") ?? partner?.kmDij[0];
+  // A mutatók a partner fő pénznemében (2026-12-07: a Duvenbeck euróban fizet, a forgalma forintban „—” volt).
+  const fo = fopenznem(megbizasok);
+  const dijas = megbizasok.filter((m) => m.fuvardij && (m.penznem || "Ft") === fo);
+  const forgalom = partner?.forgalom.find((f) => f.penznem === fo) ?? partner?.forgalom[0];
+  const nyitott = partner?.nyitottSzamla.find((s) => s.penznem === fo) ?? partner?.nyitottSzamla[0];
+  const km = partner?.kmDij.find((k) => k.penznem === fo) ?? partner?.kmDij[0];
 
   // Portálon a body-ba: a fejléc elmosott/áttetsző szülői ne vágják le a fix réteget.
   return createPortal(
@@ -197,8 +220,8 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
               ) : null}
               <div className="mt-2.5 grid grid-cols-2 gap-1.5">
                 <Kpi cim="Munkák" ertek={szam(partner.megbizas_db)} al={`utolsó ${nap(partner.utolso_megbizas)}`} szin="#0A84FF" />
-                <Kpi cim="Forgalom" ertek={ftForgalom ? rovidPenz(ftForgalom.osszeg, "Ft") : "—"} al={ftForgalom && dijas.length ? `átl. ${rovidPenz(ftForgalom.osszeg / dijas.length, "Ft")} / munka` : undefined} szin="#1f9d45" />
-                <Kpi cim="Átlag km-díj" ertek={km ? `${szam(km.perKm)} ${km.penznem === "Ft" ? "Ft" : km.penznem}/km` : "—"} al={km ? `${km.munka} munkából` : undefined} szin="#AF52DE" />
+                <Kpi cim="Forgalom" ertek={forgalom ? rovidPenz(forgalom.osszeg, forgalom.penznem) : "—"} al={forgalom && dijas.length && forgalom.penznem === fo ? `átl. ${rovidPenz(forgalom.osszeg / dijas.length, fo)} / munka` : undefined} szin="#1f9d45" />
+                <Kpi cim="Átlag km-díj" ertek={km ? kmDij(km.perKm, km.penznem) : "—"} al={km ? `${km.munka} munkából` : undefined} szin="#AF52DE" />
                 <Kpi cim="Fizetési nap" ertek={partner.fizetesNap ? szam(partner.fizetesNap.atlag) : "—"} al={`tényleges${partner.fizetesi_hatarido_nap ? ` · szerződés ${partner.fizetesi_hatarido_nap}` : ""}`} szin="#d99a14" />
                 <Kpi cim="Nyitott számla" ertek={nyitott ? szam(nyitott.db) : "0"} al={nyitott ? `${penz(nyitott.osszeg, nyitott.penznem)}${nyitott.lejart ? ` · ${nyitott.lejart} lejárt` : ""}` : undefined} szin={nyitott?.lejart ? "#d83a3a" : "#14202c"} />
                 <Kpi cim="Rakodási idő" ertek={partner.rakodasFelrako || partner.rakodasLerako ? `${partner.rakodasFelrako?.perc ?? "—"} / ${partner.rakodasLerako?.perc ?? "—"} p` : "—"} al="felrakó / lerakó" szin="#0e6b74" />
@@ -227,7 +250,7 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
                   <th />
                   <th className="pr-2 text-right font-bold">Díj</th>
                   <th className="pr-2 text-right font-bold">km</th>
-                  <th className="pr-2 text-right font-bold">Ft/km</th>
+                  <th className="pr-2 text-right font-bold">{fo === "Ft" ? "Ft" : jel(fo)}/km</th>
                   <th className="pr-2 font-bold">Utolsó</th>
                   <th className="font-bold">Megbízások</th>
                 </tr>
@@ -239,7 +262,7 @@ export function PartnerInfoPanel({ partnerId, index, kezdoKereses, onValt, onBez
                     <td><DbJel n={c.megbizasok.length} /></td>
                     <td className="whitespace-nowrap pr-2 text-right font-extrabold tabular-nums">{c.fuvardij != null ? penz(c.fuvardij, c.penznem) : "—"}</td>
                     <td className="pr-2 text-right tabular-nums">{c.km ?? "—"}</td>
-                    <td className="pr-2 text-right tabular-nums text-[#5d6876]">{c.perKm ?? "—"}</td>
+                    <td className="pr-2 text-right tabular-nums text-[#5d6876]" title={c.perKm != null ? kmDij(c.perKm, c.penznem) : undefined}>{c.perKm != null ? (c.penznem === "Ft" ? szam(c.perKm) : c.perKm.toLocaleString("hu-HU", { minimumFractionDigits: 2 })) : "—"}</td>
                     <td className="whitespace-nowrap pr-2 text-[#5d6876]">{nap(c.utolso)}</td>
                     <td className="rounded-r-lg py-1">
                       {c.megbizasok.map((m) => (

@@ -1,7 +1,7 @@
 // Megbízások kereső → partner info-panel csoportosítás (lib/fuvarozas2/partner-info.ts).
 // Futtatás: npx tsx scripts/teszt-partner-info.ts
 
-import { telHref, viszonylatCsoportok, type InfoMegbizas } from "@/lib/fuvarozas2/partner-info";
+import { fopenznem, telHref, viszonylatCsoportok, type InfoMegbizas } from "@/lib/fuvarozas2/partner-info";
 
 let ok = 0, bad = 0;
 function eq(nev: string, kapott: unknown, vart: unknown) {
@@ -38,6 +38,12 @@ const cim = viszonylatCsoportok([
 ]);
 eq("teljes cím városra vonva, összevonva", [cim.length, cim[0].felrako, cim[0].lerako], [1, "Sopronhorpács", "Budapest"]);
 eq("súgóban a legutóbbi teljes cím", cim[0].cim, "PPF Kft, 9463 Sopronhorpács, Fő u. 68., 2. sz. porta → Budapest");
+
+const eur = (id: string, dij: number, km: number): InfoMegbizas => ({ ...m(id, "2026-09-15", "Papa", "Debrecen", dij, km), penznem: "EUR" });
+eq("deviza km-díj két tizedesre", viszonylatCsoportok([eur("130", 710, 416)])[0].perKm, 1.71);
+eq("fő pénznem: a több díjas megbízásé", fopenznem([eur("1", 1, 1), eur("2", 1, 1), m("3", "2026-01-01", "A", "B", 5)]), "EUR");
+eq("fő pénznem: döntetlennél forint", fopenznem([eur("1", 1, 1), m("3", "2026-01-01", "A", "B", 5)]), "Ft");
+eq("fő pénznem: díj nélkül forint", fopenznem([]), "Ft");
 
 eq("tel: nemzetközi", telHref("+36 20 275 0191"), "tel:+36202750191");
 eq("tel: 06-os alak", telHref("06 20 355-8797"), "tel:+36203558797");
