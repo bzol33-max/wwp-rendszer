@@ -35,7 +35,7 @@ import { toroljGeokodCachet } from "@/lib/fuvarozas/erintes-felismeres";
 import { toroljIdovonalCachet } from "@/lib/fuvarozas/idovonal-cache";
 import { getUtvonalJelentes, rendszamKulcs } from "@/lib/fuvarozas/ecofleet";
 import { getLastDataCachelve } from "@/lib/ecofleet/kliens";
-import { kartyaEcofleetbol, rakomanyTengelybol } from "@/lib/fuvarozas2/kocsi-kartya-ecofleet";
+import { kartyaEcofleetbol } from "@/lib/fuvarozas2/kocsi-kartya-ecofleet";
 import { cachelve } from "@/lib/fuvarozas/idovonal-cache";
 import { kovetkezoMunkanapISO } from "@/lib/fuvarozas/idozona";
 import { findJarmuByKod, type JarmuSzin } from "@/lib/fuvarozas/vehicles";
@@ -112,7 +112,6 @@ export type MaKocsi = {
   /** Kocsikártya alsó sávja és sorai (Ecofleet, 2026-12-05): tank (l), mai CAN-fogyasztás, rakott/üres, tachókártya neve, áll/jár mióta. */
   tankL?: number | null;
   maiL100?: number | null;
-  rakomany?: "rakott" | "üres" | null;
   rakomanyCim?: string | null;
   kartyaNev?: string | null;
   allasSzoveg?: string | null;
@@ -864,7 +863,10 @@ export async function getMaVaszon(): Promise<MaVaszon> {
     const tachoT = ke && !ke.tachoSajat ? undefined : tachok.get(j.kod)?.tacho;
     const maCan = canSorok?.get(String(j.id))?.find((c) => c.nap === ma) ?? null;
     const tengelyKg = maCan?.tengelyTerhelesKg ? Math.round(Object.values(maCan.tengelyTerhelesKg).reduce((a, b) => a + b, 0)) : null;
-    const tk = tachoKijelzes(tachoT, most);
+    // Álló kocsinál (nem „Vezetés”) a hátralévő vezetési idő nem fogy: 3 óráig a régebbi tachó-adat is érvényes
+    // (az Ecofleet állás közben ritkán küld — Micó a lerakón 21 perces adattal „—”-t kapott, 2026-12-07).
+    const tachoAll = !!tachoT?.allapot && !/vezet/i.test(tachoT.allapot);
+    const tk = tachoKijelzes(tachoT, most) ?? (tachoAll ? tachoKijelzes(tachoT, most, 180) : null);
     // Ha van tachó (friss, vagy álló kocsinál a korával), a fő sor abból jön — a GPS-becslés csak tartalék.
     const tm = maTachoSor(tachoT, most);
     const vezetesForras: "tacho" | "gps" | null = tm ? "tacho" : vezetesSor ? "gps" : null;
@@ -895,8 +897,7 @@ export async function getMaVaszon(): Promise<MaVaszon> {
       rendszam: j.vontato_rendszam?.trim() || null,
       tankL: ke?.tankL ?? null,
       maiL100: maCan?.l100 != null ? Math.round(maCan.l100 * 10) / 10 : null,
-      rakomany: rakomanyTengelybol(tengelyKg),
-      rakomanyCim: tengelyKg != null && maCan ? `Vontató tengelyterhelése: ${tengelyKg.toLocaleString("hu-HU")} kg (${ORA(maCan.frissitve)}, óránként frissül)` : null,
+      rakomanyCim: tengelyKg != null && maCan ? `A megbízások szerint (felrakva, még nincs lerakva).\nVontató tengelyterhelése: ${tengelyKg.toLocaleString("hu-HU")} kg (${ORA(maCan.frissitve)}) — tájékoztató` : null,
       kartyaNev: ke?.kartyaNev ?? null,
       allasSzoveg: ke?.allasSzoveg ?? null,
       // Sofőrnév csak a Járművek oldalon hozzárendelt sofőrnél (2026-12-05: a 3. kocsi januárig rendszámmal, sofőr nélkül).

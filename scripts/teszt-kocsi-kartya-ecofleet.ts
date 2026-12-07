@@ -1,5 +1,5 @@
 // Kocsikártya Ecofleet-mezői (2026-12-05). Futtatás: npx tsx scripts/teszt-kocsi-kartya-ecofleet.ts
-import { idotartam, kartyaEcofleetbol, rakomanyTengelybol, tankSzint } from "@/lib/fuvarozas2/kocsi-kartya-ecofleet";
+import { idotartam, kartyaEcofleetbol, rakomanyTengelybol, rakottMegallokbol, tankSzint } from "@/lib/fuvarozas2/kocsi-kartya-ecofleet";
 
 let ok = 0;
 let bad = 0;
@@ -44,6 +44,15 @@ eq("rakomány nincs adat", rakomanyTengelybol(null), null);
 eq("tank piros", tankSzint(140), "piros");
 eq("tank sárga", tankSzint(250), "sarga");
 eq("tank rendben", tankSzint(610), null);
+
+// Rakomány a megbízásokból (2026-12-07).
+const m = (fuvarId: string, felLe: string, allapot: string) => ({ tipus: "megallo", fuvarId, felLe, allapot });
+eq("felrakva, lerakó hátra → rakott", rakottMegallokbol([m("466", "felrako", "kesz"), m("466", "lerako", "kovetkezo")]), "rakott");
+eq("a lerakón áll → még rakott", rakottMegallokbol([m("469", "felrako", "kesz"), m("469", "lerako", "most")]), "rakott");
+eq("lerakva → üres", rakottMegallokbol([m("469", "felrako", "kesz"), m("469", "lerako", "kesz")]), "üres");
+eq("felrakásra megy → üres", rakottMegallokbol([m("467", "felrako", "kovetkezo"), m("467", "lerako", "hatra")]), "üres");
+eq("két fuvar: az első lerakva, a második felrakva → rakott", rakottMegallokbol([m("1", "felrako", "kesz"), m("1", "lerako", "kesz"), m("2", "felrako", "kesz"), m("2", "lerako", "hatra")]), "rakott");
+eq("nincs fuvar → üres", rakottMegallokbol([{ tipus: "fuvar" }]), "üres");
 
 console.log(`\nKocsikártya Ecofleet-mezők: ${ok} rendben, ${bad} hiba`);
 if (bad > 0) process.exit(1);

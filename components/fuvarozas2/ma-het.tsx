@@ -1,3 +1,4 @@
+import { rakottMegallokbol } from "@/lib/fuvarozas2/kocsi-kartya-ecofleet";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Lock } from "lucide-react";
@@ -494,7 +495,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
   const helySzoveg = [k.allapot?.hely, k.napiKm != null ? `${k.napiKm.toLocaleString("hu-HU")} km ma` : null].filter(Boolean).join(" · ");
   const vegezSzoveg = maMerleg?.vegez ? `~${hhmm(maMerleg.vegez.ido)} ${maMerleg.vegez.varos}${maKoraiRakodas ? "*" : ""}`
     : maMerleg?.napiPihenoTol ? `pihenő ~${hhmm(maMerleg.napiPihenoTol)}` : "—";
-  const vegezIdo = maMerleg?.vegez ? `~${hhmm(maMerleg.vegez.ido)}${maKoraiRakodas ? "*" : ""}` : maMerleg?.napiPihenoTol ? `p ~${hhmm(maMerleg.napiPihenoTol)}` : "—";
+  const vegezIdo = maMerleg?.vegez ? `~${hhmm(maMerleg.vegez.ido)}${maKoraiRakodas ? "*" : ""}` : maMerleg?.napiPihenoTol ? `~${hhmm(maMerleg.napiPihenoTol)}` : "—";
   const tankSzin = (k.tankL ?? 999) < 150 ? "text-[#ff8a80]" : (k.tankL ?? 999) < 300 ? "text-[#ffd27a]" : "";
   const vegezCim = maMerleg?.vegez
     ? `Becslés: ${vegezHol(maMerleg.vegez)}${maKoraiRakodas ? " — csak akkor, ha a későbbi napra szóló megállónál már ma rakodhat" : ""}`
@@ -531,7 +532,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
             {k.kod && !nemDolgozik ? (
               <Link href={kocsiLapHref(k.kod)} className="truncate text-xs font-semibold opacity-90 [text-shadow:0_1px_2px_rgba(0,0,0,.45)] hover:underline" title={k.cimke}>{k.rendszam ?? k.kod}</Link>
             ) : k.sofor ? <span className="truncate text-xs font-semibold opacity-90">{k.cimke}</span> : null}
-            {k.kod ? <span className="truncate text-[11.5px] opacity-85" title="A tachográfban lévő / utolsó kártya (Ecofleet)">🪪 {k.kartyaNev ?? "—"}</span> : null}
+            {k.kod ? <span className="truncate text-[11.5px] opacity-85" title={`A tachográfban lévő / utolsó kártya (Ecofleet)${k.kartyaNev ? `: ${k.kartyaNev}` : ""}`}>🪪 {k.kartyaNev ?? "—"}</span> : null}
           </div>
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 bg-[linear-gradient(160deg,#1c2c3c,#0d1b24)] py-2 pl-[42px] pr-2 shadow-[inset_0_1px_0_rgba(255,255,255,.14)]">
             <b className="line-clamp-2 text-[15px] leading-tight text-[var(--kl)]">{uton ? <span className={st.elo} aria-hidden /> : null}{allapotSzoveg}</b>
@@ -560,7 +561,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
             ["legk.", k.tachoMuszakVege ?? "—", "A tachográf szerint eddig tart a mai műszak", ""],
             ["tank", k.tankL != null ? `${k.tankL.toLocaleString("hu-HU")} l` : "—", "Tartályszint (Ecofleet)", tankSzin],
             ["l/100", k.maiL100 != null ? k.maiL100.toLocaleString("hu-HU") : "—", "Mai fogyasztás a CAN-ból (20 km alatt nincs)", ""],
-            ["rakomány", k.rakomany ?? "—", k.rakomanyCim ?? "Tengelyterhelés (Ecofleet CAN) — ma még nincs adat", ""],
+            ["rakomány", nemDolgozik ? "—" : rakottMegallokbol(k.sorok), k.rakomanyCim ?? "A megbízások szerint (felrakva, még nincs lerakva)", ""],
           ] as const).map(([cim, ertek, title, szinOszt], i) => (
             <div key={cim} title={title} className={cn("min-w-0 px-0.5", i > 0 && "border-l border-white/10")}>
               <div className="truncate text-[10.5px] opacity-75">{cim}</div>

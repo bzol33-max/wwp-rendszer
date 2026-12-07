@@ -58,7 +58,24 @@ export function kartyaEcofleetbol(sor: unknown, vontatoRendszam: string | null, 
   return { tankL: tank !== null && tank >= 0 ? Math.round(tank) : null, kartyaNev: nev, tachoSajat: sajat, allasSzoveg: allas };
 }
 
-/** Tengelyterhelés-összegből „rakott” / „üres”; nincs adat → null. */
+/**
+ * Rakott-e a kocsi a megbízások szerint: van fuvar, amelynek felrakója kész, de nem minden lerakója.
+ * A lerakón álló kocsi még rakott (Zoltán szabálya: lerakottnak csak az indulás után számít).
+ * 2026-12-07: a tengelyterhelés erre nem jó — raklappal rakottan 7,2 t, Endo-Star áruval 9,2 t, üresen 7,1 t.
+ */
+export function rakottMegallokbol(sorok: readonly { tipus: string; fuvarId?: string | null; felLe?: string; allapot?: string }[]): "rakott" | "üres" {
+  const fuvarok = new Map<string, { fel: boolean; leNyitott: boolean }>();
+  for (const r of sorok) {
+    if (r.tipus !== "megallo" || !r.fuvarId) continue;
+    const f = fuvarok.get(r.fuvarId) ?? { fel: false, leNyitott: false };
+    if (r.felLe === "felrako" && r.allapot === "kesz") f.fel = true;
+    if (r.felLe === "lerako" && r.allapot !== "kesz") f.leNyitott = true;
+    fuvarok.set(r.fuvarId, f);
+  }
+  return [...fuvarok.values()].some((f) => f.fel && f.leNyitott) ? "rakott" : "üres";
+}
+
+/** Tengelyterhelés-összegből „rakott” / „üres”; nincs adat → null. Csak tájékoztató (lásd rakottMegallokbol). */
 export function rakomanyTengelybol(osszKg: number | null | undefined): "rakott" | "üres" | null {
   if (osszKg == null || !Number.isFinite(osszKg) || osszKg <= 0) return null;
   return osszKg >= RAKOTT_TENGELY_KG ? "rakott" : "üres";

@@ -4480,3 +4480,10 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - Fejléc alsó sávja 6 egyforma cella: kezdett · végez · legk. · tank (l) · l/100 (mai CAN) · rakomány (rakott/üres a vontató tengelyterheléséből, 10 t küszöb — élesben ellenőrizni rakott napon). Rendszám alatt a tachókártya neve, az állapot alatt „áll/jár … óta”.
 - Javítás: a tachó csak akkor számít a kocsiénak, ha a tcoData.lastVehicle a vontató rendszáma (az AUIJ-468 Micó NMZ-s tachóját mutatta „10:00 vezethet”-tel).
 - Új: `lib/fuvarozas2/kocsi-kartya-ecofleet.ts` + `teszt-kocsi-kartya-ecofleet` (21 ok). A rakomány a CAN-napból jön, óránként frissül.
+
+## 2026-12-07 — Kocsikártya javítások (élő ellenőrzés után)
+- Rakomány: a megbízásokból (`rakottMegallokbol`: felrakó kész, lerakó nyitott → rakott; a lerakón álló még rakott). A tengelyterhelés nem jó rá (raklappal rakottan 7,2 t, Endo-Star áruval 9,2 t, üresen 7,1 t) — csak a cella súgójában, tájékoztatónak.
+- Tachó-óra: álló kocsinál (nem „Vezetés”) 3 óráig a régebbi tachó-adat is látszik (Micó a lerakón 21 perces adattal „—”-t kapott).
+- „végez” cella: napi pihenőnél „~15:53” (nem „p ~15:53”); kártyanév teljesen a súgóban.
+- Teszt: `teszt-kocsi-kartya-ecofleet` 27 ok; ma-het, ma-kartya, 2kor-kocsi-sav, ma-tacho, ma-tukor tiszta; typecheck + eslint tiszta.
+- Nyitott: a mobilnézet Micónál „szervizig 0 km”-t ír — gyanús, nincs megnézve.
