@@ -702,9 +702,13 @@ export async function getMaVaszon(): Promise<MaVaszon> {
         const m = /^(\d{4})\.(\d{2})\.(\d{2})/.exec(sz.fizetesi_hatarido ?? "");
         return m ? `${m[1]}-${m[2]}-${m[3]}` < maISO : false;
       });
-      const osszeg = nyitott.filter((sz) => sz.penznem === "Ft").reduce((a, sz) => a + szamlaHatralek(sz), 0);
+      // Nettóban (2026-12-08, lib/fuvarozas/afa.ts): a hátralék × a számla nettó/bruttó aránya.
+      const osszeg = nyitott.filter((sz) => sz.penznem === "Ft").reduce((a, sz) => {
+        const b = Number(sz.brutto), n = sz.netto != null ? Number(sz.netto) : null;
+        return a + szamlaHatralek(sz) * (n != null && b > 0 ? n / b : 1);
+      }, 0);
       csempek.push({
-        kulcs: "kintlevoseg", cimke: "Kintlévőség", ertek: ft(osszeg),
+        kulcs: "kintlevoseg", cimke: "Kintlévőség (nettó)", ertek: ft(osszeg),
         also: lejart.length > 0 ? `${lejart.length} lejárt` : `${nyitott.length} nyitott számla`,
         szin: lejart.length > 0 ? "red" : "normal", href: "/szamlak",
       });

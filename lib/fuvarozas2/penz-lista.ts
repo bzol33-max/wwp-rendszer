@@ -31,7 +31,7 @@ export type PenzLista = {
   fizetes: Record<string, Fizetes>;
 };
 
-type SzamlaSor = { szamlaszam: string; brutto: string; fizetett_osszeg: string; penznem: string; kiallitas: string; hatarido: string | null; fizetve: boolean; fizetve_nap: string | null };
+type SzamlaSor = { szamlaszam: string; brutto: string; netto: string | null; fizetett_osszeg: string; penznem: string; kiallitas: string; hatarido: string | null; fizetve: boolean; fizetve_nap: string | null };
 
 export async function getPenzLista(szuro: PenzSzuro, sajatIs: boolean): Promise<PenzLista> {
   await requireAnyViewPermission(["fuvarozas", "elszamolas"]);
@@ -45,7 +45,7 @@ export async function getPenzLista(szuro: PenzSzuro, sajatIs: boolean): Promise<
   const szamok = [...new Set(nyers.map((s) => s.szamla_szam).filter((x): x is string => !!x))];
   const szamlak = szamok.length
     ? await query<SzamlaSor>(
-        `select szamlaszam, brutto::text, fizetett_osszeg::text, penznem, kiallitas_datum::text as kiallitas,
+        `select szamlaszam, brutto::text, netto::text, fizetett_osszeg::text, penznem, kiallitas_datum::text as kiallitas,
                 fizetesi_hatarido::text as hatarido, fizetve, to_char(fizetve_datum at time zone 'Europe/Budapest', 'YYYY-MM-DD') as fizetve_nap
            from szamla where szamlaszam = any($1::text[]) and not sztorno`,
         [szamok]
@@ -66,7 +66,7 @@ export async function getPenzLista(szuro: PenzSzuro, sajatIs: boolean): Promise<
         vanPapir: !!s.papirok_beerkeztek_at,
         fotoVan: s.foto_van,
         szamla: sz ? {
-          brutto: Number(sz.brutto), fizetett: Number(sz.fizetett_osszeg), penznem: sz.penznem,
+          brutto: Number(sz.brutto), netto: sz.netto != null ? Number(sz.netto) : null, fizetett: Number(sz.fizetett_osszeg), penznem: sz.penznem,
           kiallitas: sz.kiallitas, hatarido: sz.hatarido, fizetve: sz.fizetve, fizetveNap: sz.fizetve_nap,
         } : null,
       };

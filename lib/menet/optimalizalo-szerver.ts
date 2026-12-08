@@ -1,4 +1,5 @@
 import "server-only";
+import { nettoGazolajAr, sqlKalkulacioNetto } from "@/lib/fuvarozas/afa";
 import { query } from "@/lib/db";
 import { calculateToll } from "@/lib/fuvarozas/utdijkalkulacio";
 import { geokodolCachelve } from "@/lib/fuvarozas/erintes-felismeres";
@@ -70,7 +71,7 @@ export function szerverSzakasz(kor: HugoKor = ujHugoKor()): SzakaszFn {
         kor,
         async () => {
           const t = await calculateToll({ points: [p, q], vehicleCategory: "J5", euroCategory: "EURO6", weight: 40 });
-          return { km: t.distanceKm, perc: t.durationMin, utdijFt: t.tollHuf?.grossTotal ?? 0, forras: "hugo" };
+          return { km: t.distanceKm, perc: t.durationMin, utdijFt: t.tollHuf?.netTotal ?? 0, forras: "hugo" };
         },
         () => ({ km: Math.round(legvonalKm(p, q) * KOZUTI_SZORZO), perc: null, utdijFt: null, forras: "becsles" }),
         { cimparHiba }
@@ -93,17 +94,17 @@ export type OptKor = {
 
 export async function ujOptKor(hugo: HugoKor = ujHugoKor()): Promise<OptKor> {
   const beallitas = await getFuvarBeallitasok();
-  const gazolajFtL = await gazolajArKedvezmennyel().then((g) => g.ar).catch(() => beallitas.gazolaj_ar_tartalek_ft - beallitas.tankolasi_kedvezmeny_ft_l);
-  // Útdíj flottaátlag (Ft/km) a tárolt kalkulációkból (90 nap); ha nincs: 120 Ft/km (mint a Tervezésben).
-  let utdijPerKmFt = 120;
+  const gazolajFtL = await gazolajArKedvezmennyel().then((g) => g.ar).catch(() => nettoGazolajAr(beallitas.gazolaj_ar_tartalek_ft, beallitas.tankolasi_kedvezmeny_ft_l));
+  // Útdíj flottaátlag (nettó Ft/km) a tárolt kalkulációkból (90 nap); ha nincs: 95 Ft/km (a régi bruttó 120 nettója, mint a Tervezésben).
+  let utdijPerKmFt = 95;
   try {
     const [r] = await query<{ utdij: number | null; km: number | null }>(
-      `select sum((eredmeny->>'rakottUtdijFt')::numeric)::float8 as utdij, sum((eredmeny->>'rakottKm')::numeric)::float8 as km
+      `select sum(${sqlKalkulacioNetto("rakottUtdijFt")})::float8 as utdij, sum((eredmeny->>'rakottKm')::numeric)::float8 as km
          from fuvar_kalkulacio where eredmeny is not null and szamolva_at > now() - interval '90 days'`
     );
     if (r?.km && r.km > 0 && r.utdij != null) utdijPerKmFt = Math.round(Number(r.utdij) / Number(r.km));
   } catch {
-    // marad a 120 Ft/km
+    // marad a 95 Ft/km
   }
   return { beallitas, gazolajFtL, utdijPerKmFt, fogyasztas: new Map(), szakasz: szerverSzakasz(hugo) };
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { nettoFt } from "@/lib/fuvarozas/afa";
 import { query } from "@/lib/db";
 import { getJarmuvek } from "@/lib/fuvarozas/jarmuvek-db";
 import { findJarmuByPlate } from "@/lib/fuvarozas/vehicles";
@@ -95,7 +96,8 @@ export async function importalHuGo(fajlnev: string, tartalom: Buffer): Promise<H
     hibak: b.hibak.slice(0, 30),
     kihagyott: b.kihagyott,
     oszlopok: b.oszlopok,
-    osszegFt: b.tranzakciok.reduce((a, t) => a + t.bruttoFt, 0),
+    // Nettó: az export nettó oszlopa, ha volt; különben bruttó / 1,27 (lib/fuvarozas/afa.ts).
+    osszegFt: b.tranzakciok.reduce((a, t) => a + (t.nettoFt ?? nettoFt(t.bruttoFt)), 0),
     idoszak: idok.length ? { tol: idok[0], ig: idok[idok.length - 1] } : null,
   };
 }

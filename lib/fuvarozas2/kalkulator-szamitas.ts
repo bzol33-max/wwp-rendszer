@@ -90,7 +90,9 @@ export type KozosEredmeny = {
   uresReszletek: string;
   menetidoPerc: number;
   napok: number;
-  /** Útdíj a rakott útra (HU-GO) — a régi kalkulátor ezt mutatta. */
+  /** 2026-12-08 óta minden Ft-összeg NETTÓ (útdíj, gázolaj, önköltség, árlétra). A jelölés nélküli régi eredmények bruttó útdíjjal és gázolajárral készültek. */
+  netto?: boolean;
+  /** Útdíj a rakott útra (HU-GO, nettó) — a régi kalkulátor ezt mutatta. */
   rakottUtdijFt: number;
   /** Útdíj a teljes útra (rakott + üres) — ez megy az önköltségbe. */
   utdijFt: number;
@@ -113,7 +115,7 @@ export type KozosEredmeny = {
 
 async function pontbolPontba(a: { lon: number; lat: number }, b: { lon: number; lat: number }): Promise<{ km: number; perc: number; utdij: number }> {
   const r = await calculateToll({ points: [a, b], ...FIXED_VEHICLE });
-  return { km: r.distanceKm, perc: r.durationMin, utdij: r.tollHuf?.grossTotal ?? 0 };
+  return { km: r.distanceKm, perc: r.durationMin, utdij: r.tollHuf?.netTotal ?? 0 };
 }
 
 /**
@@ -178,7 +180,7 @@ export async function kozosKalkulacio(bemenet: KozosBemenet): Promise<{ ok: true
 
   const rakottKm = route.distanceKm;
   const napok = napokMenetidobol(route.durationMin + uresPerc, beallitas.sofor_napi_vezetes_max_perc);
-  const rakottUtdijFt = Math.round(route.tollHuf?.grossTotal ?? 0);
+  const rakottUtdijFt = Math.round(route.tollHuf?.netTotal ?? 0);
   const utdijFt = Math.round(rakottUtdijFt + uresUtdij);
   const onkoltseg = szamoljOnkoltseget({ rakottKm, uresKm, fogyasztasL100: l100, gazolajFt: gazolaj.ar, utdijFt, napok, napiKoltsegFt: beallitas.napi_koltseg_ft });
   // EUR-árfolyam a mai napra (MNB, a legutóbbi közzétett) — az árlétra EUR-oszlopához.
@@ -201,7 +203,7 @@ export async function kozosKalkulacio(bemenet: KozosBemenet): Promise<{ ok: true
     eredmeny: {
       stops, route,
       rakottKm: Math.round(rakottKm), uresKm: Math.round(uresKm), uresReszletek: uresReszek.join(" · "),
-      menetidoPerc: Math.round(route.durationMin), napok, rakottUtdijFt, utdijFt,
+      netto: true, menetidoPerc: Math.round(route.durationMin), napok, rakottUtdijFt, utdijFt,
       fogyasztasL100: l100, fogyasztasForras: forras,
       literek: Math.round(((rakottKm + uresKm) * l100) / 100),
       gazolaj,

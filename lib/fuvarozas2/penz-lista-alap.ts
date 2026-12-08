@@ -30,7 +30,8 @@ export type PenzBemenet = {
   vanPapir: boolean;
   /** A sofőr fuvarlevél-fotója — külön jelzés, nem papír. */
   fotoVan: boolean;
-  szamla: { brutto: number; fizetett: number; penznem: string; kiallitas: string; hatarido: string | null; fizetve: boolean; fizetveNap: string | null } | null;
+  /** netto: a számla nettója — a Fuvarozás összegei nettók (2026-12-08); a nyitott rész a nettó/bruttó aránnyal. */
+  szamla: { brutto: number; netto?: number | null; fizetett: number; penznem: string; kiallitas: string; hatarido: string | null; fizetve: boolean; fizetveNap: string | null } | null;
 };
 
 export type PenzAllapot = {
@@ -134,14 +135,16 @@ export function osszesit(sorok: (PenzBemenet & { a: PenzAllapot })[], ma: string
     if (!sz || !s.szamlaSzam || latottSzamla.has(s.szamlaSzam)) continue;
     latottSzamla.add(s.szamlaSzam);
     if (!sz.fizetve) {
-      const nyitott = Math.max(0, sz.brutto - sz.fizetett);
+      // Nettóban (2026-12-08): a nyitott bruttó × a számla nettó/bruttó aránya (EUR-nál, 0% áfa, 1).
+      const arany = sz.netto != null && sz.brutto > 0 ? sz.netto / sz.brutto : 1;
+      const nyitott = Math.max(0, sz.brutto - sz.fizetett) * arany;
       hozzaad(o.kintlevo.osszeg, sz.penznem, nyitott);
       const kor = napKul(sz.kiallitas, ma);
       hozzaad(o.kintlevo.savok[kor <= 30 ? 0 : kor <= 60 ? 1 : 2], sz.penznem, nyitott);
       if (s.a.lejart) { o.lejart.db++; hozzaad(o.lejart.osszeg, sz.penznem, nyitott); }
     } else if (sz.fizetveNap?.slice(0, 7) === honap) {
       o.befolyt.db++;
-      hozzaad(o.befolyt.osszeg, sz.penznem, sz.brutto);
+      hozzaad(o.befolyt.osszeg, sz.penznem, sz.netto ?? sz.brutto);
     }
   }
   return o;

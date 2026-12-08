@@ -229,6 +229,8 @@ export type TollRoute = {
     infrastructure: number;
     external: number;
     grossTotal: number;
+    /** Nettó útdíj — a Fuvarozás minden költsége nettó (lib/fuvarozas/afa.ts). */
+    netTotal: number;
   } | null;
   /**
    * A leggyorsabb útvonal vonalgeometriája, [lon, lat] pontok sorozataként
@@ -405,6 +407,7 @@ async function calculateTollNyers(params: TollCalcParams): Promise<TollRoute> {
           infrastructure: Math.round(r.tariff.infrastructure),
           external: Math.round(r.tariff.external),
           grossTotal: Math.round(r.tariff.total),
+          netTotal: Math.round(r.tariff.netTotal),
         }
       : null,
     geometryLonLat: extractRouteGeometry(r),

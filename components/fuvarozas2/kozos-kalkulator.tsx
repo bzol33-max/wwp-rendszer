@@ -112,6 +112,7 @@ function Reszletek({ e, jarmuCimke }: { e: KozosEredmeny; jarmuCimke: string | n
     <div className="flex flex-col gap-4 rounded-2xl border border-foreground/10 bg-card p-4 text-sm">
       <div>
         <h3 className="font-bold">{e.stops.map((s) => s.label).join(" → ")}</h3>
+        {e.netto ? null : <p className="text-xs text-[var(--f2-amb)]">Régi számítás bruttó útdíjjal és gázolajárral — számold újra a nettó értékekhez.</p>}
         <p className="text-xs text-muted-foreground">
           {jarmuCimke ?? "flotta-átlag"} · {e.telephelyrol === false ? "csak a beírt út" : e.vanVisszfuvar ? "telephelyről, visszfuvarral" : "telephelyről, hazaúttal"} · {e.napok} nap
         </p>
@@ -119,15 +120,15 @@ function Reszletek({ e, jarmuCimke }: { e: KozosEredmeny; jarmuCimke: string | n
       <div>
         <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Út (HU-GO)</div>
         <Sor cim="Rakott táv" ertek={`${szam(e.rakottKm)} km`} al={`menetidő ${ido(e.menetidoPerc)}`} />
-        <Sor cim="Útdíj a rakott útra" ertek={ft(e.rakottUtdijFt)} />
+        <Sor cim="Útdíj a rakott útra (nettó)" ertek={ft(e.rakottUtdijFt)} />
         <Sor cim="Üres táv" ertek={`${szam(e.uresKm)} km`} al={e.uresReszletek} />
       </div>
       <div>
-        <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Önköltség</div>
+        <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Önköltség · nettó</div>
         <Sor
           cim="Üzemanyag"
           ertek={ft(o.uzemanyagFt)}
-          al={`${szam(e.literek)} l · ${e.fogyasztasL100} l/100 km (${e.fogyasztasForras}) · ${e.gazolaj.ar} Ft/l = NAV ${e.gazolaj.navAr} − ${e.gazolaj.kedvezmeny} Ft/l tankolási kedvezmény, ${e.gazolaj.cimke}${e.gazolaj.friss ? "" : " (nem sikerült frissíteni)"}`}
+          al={`${szam(e.literek)} l · ${e.fogyasztasL100} l/100 km (${e.fogyasztasForras}) · ${e.gazolaj.ar} Ft/l nettó = (NAV ${e.gazolaj.navAr} − ${e.gazolaj.kedvezmeny} Ft/l kedvezmény) / 1,27, ${e.gazolaj.cimke}${e.gazolaj.friss ? "" : " (nem sikerült frissíteni)"}`}
         />
         <Sor cim="Útdíj (rakott + üres)" ertek={ft(o.utdijFt)} />
         <Sor cim="Napi költség (sofőr + kocsi)" ertek={ft(o.napiFt)} al={`${e.napok} nap × 50 000 Ft`} />
@@ -135,7 +136,7 @@ function Reszletek({ e, jarmuCimke }: { e: KozosEredmeny; jarmuCimke: string | n
         <p className="text-xs text-muted-foreground">{o.ftPerRakottKm != null ? `${szam(o.ftPerRakottKm)} Ft / rakott km — ennél olcsóbban veszteség.` : ""}</p>
       </div>
       <div>
-        <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Ajánlat</div>
+        <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Ajánlat · nettó</div>
         {e.letra ? <ArLetraTabla letra={e.letra} arfolyamCimke={e.arfolyamCimke} /> : <p className="text-xs text-muted-foreground">Régi eredmény — számold újra az árlétrához.</p>}
         {e.megbizoiAjanlat ? (() => {
           const s = e.megbizoiAjanlat;
@@ -267,7 +268,7 @@ export function KozosKalkulator({ jarmuvek, kezdoMegallok, onKijelolt }: {
               {jarmuvek.map((j) => <option key={j.kod} value={j.kod}>{j.cimke}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">A megbízó ajánlata (Ft)
+          <label className="flex flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">A megbízó ajánlata (nettó Ft)
             <input value={ajanlat} onChange={(e) => setAjanlat(e.target.value)} inputMode="numeric" placeholder="pl. 240 000" className="w-40 rounded-lg border border-foreground/15 bg-background px-3 py-2 text-sm normal-case tracking-normal text-foreground" />
           </label>
           <label className="flex items-center gap-2 pb-2">

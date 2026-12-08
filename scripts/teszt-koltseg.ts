@@ -230,7 +230,7 @@ const k: JarmuKontextus = {
   vanGps: true,
   utak,
   tankolasok: [{ idopont: "2026-09-27 05:30:00", liter: 100, osszegFt: 58_000 }],
-  utdijak: [{ idopont: "2026-09-27 07:30:00", bruttoFt: 5082 }, { idopont: "2026-09-27 15:00:00", bruttoFt: 2500 }],
+  utdijak: [{ idopont: "2026-09-27 07:30:00", nettoFt: 5082 }, { idopont: "2026-09-27 15:00:00", nettoFt: 2500 }],
 };
 const ber: MegbizasBemenet = {
   id: "1", jelleg: "ber", nap: "2026-09-27", felrakasNap: "2026-09-27", fuvardij: 400, penznem: "EUR",
@@ -299,10 +299,10 @@ eq("kocsi: … csak a tájékoztató elkerült költségen", je3.elkerultKoltseg
 
 // --- Útdíj tény-ablak nélkül: a nap tranzakciói, ha az import lefedi ----------------
 const ud = [
-  { idopont: "2026-09-27 07:30:00", bruttoFt: 5082 }, // az "a" tény-ablakában
-  { idopont: "2026-09-27 15:00:00", bruttoFt: 2500 },
-  { idopont: "2026-09-27 16:00:00", bruttoFt: 1500 },
-  { idopont: "2026-09-29 09:00:00", bruttoFt: 999 },
+  { idopont: "2026-09-27 07:30:00", nettoFt: 5082 }, // az "a" tény-ablakában
+  { idopont: "2026-09-27 15:00:00", nettoFt: 2500 },
+  { idopont: "2026-09-27 16:00:00", nettoFt: 1500 },
+  { idopont: "2026-09-29 09:00:00", nettoFt: 999 },
 ];
 const unf = utdijNapiFelosztas([
   { id: "a", napok: ["2026-09-27"], tenyTol: "2026-09-27 07:00:00", tenyIg: "2026-09-27 12:00:00" },
@@ -323,7 +323,7 @@ eq("kocsi útdíj: HU-GO összes + a nem fedett fuvar becslése", [uo.utdij?.ft,
 // --- Útdíj felosztva: tény (nem becslés), a kocsi összesítőjével egyezően --------
 eq("útdíj napból: tény, felosztva", [napbol.utdij?.forras, napbol.utdij?.felosztva, napbol.utdij?.ft], ["teny", true, 2000]);
 // Két tény-ablak nélküli fuvar egy napon, a nap minden tranzakciója nekik jut → az ő útdíjuk összege = a kocsié, mindkettő tény.
-const ketNap = [{ idopont: "2026-10-09 08:00:00", bruttoFt: 10_285 }, { idopont: "2026-10-09 15:00:00", bruttoFt: 10_285 }];
+const ketNap = [{ idopont: "2026-10-09 08:00:00", nettoFt: 10_285 }, { idopont: "2026-10-09 15:00:00", nettoFt: 10_285 }];
 const felos = utdijNapiFelosztas([
   { id: "x", napok: ["2026-10-09"], tenyTol: null, tenyIg: null },
   { id: "y", napok: ["2026-10-09"], tenyTol: null, tenyIg: null },

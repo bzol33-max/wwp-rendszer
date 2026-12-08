@@ -219,7 +219,7 @@ export type JarmuKontextus = {
   vanGps: boolean;
   utak: GpsUt[];
   tankolasok: Tankolas[];
-  utdijak: { idopont: string; bruttoFt: number }[];
+  utdijak: { idopont: string; nettoFt: number }[];
 };
 
 export type Parameterek = {
@@ -331,7 +331,7 @@ export function megbizasKoltseg(
     const b = idoMs(m.tenyIg);
     const sorok = k.utdijak.filter((u) => { const t = idoMs(u.idopont); return t >= a && t <= b; });
     if (sorok.length > 0) {
-      utdij = { ft: Math.round(sorok.reduce((s, u) => s + u.bruttoFt, 0)), forras: "teny", megjegyzes: `${sorok.length} HU-GO tranzakció a megbízás idejében`, hugoBol: true };
+      utdij = { ft: Math.round(sorok.reduce((s, u) => s + u.nettoFt, 0)), forras: "teny", megjegyzes: `${sorok.length} HU-GO tranzakció a megbízás idejében`, hugoBol: true };
     } else if (k.utdijak.length > 0) {
       // Az import lefedi a megbízás idejét, de nincs benne tranzakció: tényleg nem volt útdíj.
       const napok = k.utdijak.map((u) => u.idopont.slice(0, 10)).sort();
@@ -468,7 +468,7 @@ export function napiFixFelosztas(megbizasok: NapiFixBemenet[], napiKoltsegFt: nu
  */
 export function utdijNapiFelosztas(
   megbizasok: NapiFixBemenet[],
-  utdijak: { idopont: string; bruttoFt: number }[]
+  utdijak: { idopont: string; nettoFt: number }[]
 ): Map<string, { ft: number; db: number }> {
   const ki = new Map<string, { ft: number; db: number }>();
   if (utdijak.length === 0) return ki;
@@ -489,7 +489,7 @@ export function utdijNapiFelosztas(
       const osztozik = nelkul.filter((x) => x.napok.includes(nap)).length;
       for (const u of utdijak) {
         if (u.idopont.slice(0, 10) !== nap || ablakon(idoMs(u.idopont))) continue;
-        ft += u.bruttoFt / osztozik;
+        ft += u.nettoFt / osztozik;
         db++;
       }
     }
@@ -615,7 +615,7 @@ export function jarmuOsszkoltseg(
   // megbízásoknak a becslése, amelyek napjait az import nem fedi le.
   // Kézi útdíj, amely egy megbízás HU-GO-részét írta felül: a kocsi szintjén is a kézi összeg számít.
   const felulirtFt = megbizasok.reduce((a, m) => a + (m.utdij?.felulirtHugoFt ?? 0), 0);
-  const hugoFt = Math.round(k.utdijak.reduce((a, u) => a + u.bruttoFt, 0)) - felulirtFt;
+  const hugoFt = Math.round(k.utdijak.reduce((a, u) => a + u.nettoFt, 0)) - felulirtFt;
   // Az import által nem fedett fuvarok útdíja: becslés, vagy kézzel rögzített tény.
   const kivul = megbizasok.filter((m) => m.utdij && !m.utdij.hugoBol).map((m) => m.utdij as Tetel);
   const kivulFt = kivul.reduce((a, t) => a + t.ft, 0);

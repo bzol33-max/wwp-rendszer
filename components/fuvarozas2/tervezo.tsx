@@ -90,7 +90,7 @@ export function DontesOszlop({ k, param }: { k: NonNullable<Tervezo["kivalasztot
         <div>
           <Sor cim="Rakott táv" ertek={`${szam(e.rakottKm)} km`} al={`menetidő ${Math.floor(e.menetidoPerc / 60)} ó ${e.menetidoPerc % 60} p · útdíj ${formatFt(e.rakottUtdijFt)}`} />
           <Sor cim="Üres táv" ertek={`${szam(e.uresKm)} km`} al={e.uresReszletek} />
-          <Sor cim="Üzemanyag" ertek={formatFt(o.uzemanyagFt)} al={`${szam(e.literek)} l · ${e.fogyasztasL100} l/100 · ${e.gazolaj.ar} Ft/l`} />
+          <Sor cim="Üzemanyag" ertek={formatFt(o.uzemanyagFt)} al={`${szam(e.literek)} l · ${e.fogyasztasL100} l/100 · ${e.gazolaj.ar} Ft/l nettó`} />
           <Sor cim="Útdíj (rakott + üres)" ertek={formatFt(o.utdijFt)} />
           <Sor cim="Napi költség" ertek={formatFt(o.napiFt)} al={`${e.napok} nap`} />
           <Sor cim="Önköltség magában" ertek={formatFt(o.osszesenFt)} al={o.ftPerRakottKm != null ? `${szam(o.ftPerRakottKm)} Ft / rakott km — telephelyről, hazaúttal` : undefined} kiemelt />

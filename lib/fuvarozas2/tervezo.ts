@@ -6,6 +6,7 @@
 // kalkulációja (lib/fuvarozas2/kalkulacio-tar.ts). A heti számtan:
 // lib/fuvarozas2/tervezo-alap.ts.
 
+import { nettoGazolajAr } from "@/lib/fuvarozas/afa";
 import { megbizoMegjelenites } from "@/lib/fuvarozas/fuvar-constants";
 import { query } from "@/lib/db";
 import { requireViewPermission } from "@/lib/auth/require-permission";
@@ -157,9 +158,9 @@ export async function getTervezo(szuro: { m?: string; kocsi?: string }): Promise
   const beallitas = await getFuvarBeallitasok();
   const eredmenyek = [...tar.values()].map((t) => t.eredmeny).filter((e): e is NonNullable<typeof e> => !!e);
   const fogyasztasL100 = eredmenyek.length ? Math.round((eredmenyek.reduce((a, e) => a + e.fogyasztasL100, 0) / eredmenyek.length) * 10) / 10 : beallitas.fogyasztas_alap_l_100km;
-  const gazolajFt = eredmenyek.length ? eredmenyek[eredmenyek.length - 1].gazolaj.ar : beallitas.gazolaj_ar_tartalek_ft - beallitas.tankolasi_kedvezmeny_ft_l;
+  const gazolajFt = eredmenyek.length ? eredmenyek[eredmenyek.length - 1].gazolaj.ar : nettoGazolajAr(beallitas.gazolaj_ar_tartalek_ft, beallitas.tankolasi_kedvezmeny_ft_l);
   const kmOssz = eredmenyek.reduce((a, e) => a + e.rakottKm, 0);
-  const utdijPerKm = kmOssz > 0 ? Math.round(eredmenyek.reduce((a, e) => a + e.rakottUtdijFt, 0) / kmOssz) : 120;
+  const utdijPerKm = kmOssz > 0 ? Math.round(eredmenyek.reduce((a, e) => a + e.rakottUtdijFt, 0) / kmOssz) : 95; // nettó Ft/km tartalék (a régi bruttó 120)
   const indulas = await getIndulasiTelephely();
   const telephelyGeo = indulas.lat != null && indulas.lon != null
     ? { lat: indulas.lat, lon: indulas.lon }

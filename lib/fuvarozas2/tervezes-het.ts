@@ -5,6 +5,7 @@
 // érdemes hívni a saját múltból. Csak olvas; a döntés (elvállalás) a
 // meglévő Timocom-lapon és a bejövő megbízás-döntésen keresztül megy.
 
+import { nettoGazolajAr } from "@/lib/fuvarozas/afa";
 import { query } from "@/lib/db";
 import { requireViewPermission } from "@/lib/auth/require-permission";
 import { megbizoMegjelenites } from "@/lib/fuvarozas/fuvar-constants";
@@ -245,9 +246,9 @@ export async function getTervezesHet(resKulcs?: string, het?: string): Promise<T
   const tar = await getTaroltKalkulaciok(hetiBer);
   const eredmenyek = [...tar.values()].map((t) => t.eredmeny).filter((e): e is NonNullable<typeof e> => !!e);
   const fogyasztas = eredmenyek.length ? eredmenyek.reduce((a, e) => a + e.fogyasztasL100, 0) / eredmenyek.length : beallitas.fogyasztas_alap_l_100km;
-  const gazolaj = eredmenyek.length ? eredmenyek[eredmenyek.length - 1].gazolaj.ar : beallitas.gazolaj_ar_tartalek_ft - beallitas.tankolasi_kedvezmeny_ft_l;
+  const gazolaj = eredmenyek.length ? eredmenyek[eredmenyek.length - 1].gazolaj.ar : nettoGazolajAr(beallitas.gazolaj_ar_tartalek_ft, beallitas.tankolasi_kedvezmeny_ft_l);
   const kmOssz = eredmenyek.reduce((a, e) => a + e.rakottKm, 0);
-  const utdijPerKm = kmOssz > 0 ? eredmenyek.reduce((a, e) => a + e.rakottUtdijFt, 0) / kmOssz : 120;
+  const utdijPerKm = kmOssz > 0 ? eredmenyek.reduce((a, e) => a + e.rakottUtdijFt, 0) / kmOssz : 95; // nettó Ft/km tartalék (a régi bruttó 120)
   const kmKoltseg = Math.round((fogyasztas / 100) * gazolaj + utdijPerKm);
   const oraFt = Math.round(beallitas.napi_koltseg_ft / 9);
 

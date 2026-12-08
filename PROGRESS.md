@@ -1,5 +1,11 @@
 # PROGRESS
 
+## 2026-12-08 — Fuvarozás: minden pénzösszeg nettó (Zoltán: „mi bruttó mi nettó, egységes legyen”)
+- Eddig a bevétel nettó volt (fuvardíj, számla, Timocom), a költség bruttó (NAV gázolajár, Oplusz-bizonylat, HU-GO útdíj) → az önköltség és az árlétra az üzemanyagon és az útdíjon ~27%-kal magas volt, az eredmény alacsony. A cég általános áfa-alany (…-2-…), így nettó az alap.
+- Új: `lib/fuvarozas/afa.ts` (27%, `nettoFt`, `nettoGazolajAr`, régi kalkulációk átváltása, SQL-segéd), teszt `scripts/teszt-afa.ts` (8 ok, a `teszt`-be felvéve).
+- Nettóra váltva: gázolajár ((NAV − kedvezmény)/1,27 — minden fogyasztóra), HU-GO kalkulátor/optimalizáló útdíj (`tollHuf.netTotal`), tény-tankolás (bizonylat/1,27), HU-GO import (nettó oszlop, különben bruttó/1,27), kalkulált útdíj-átlagok (a `netto` jelölés nélküli régi tárolt eredmények /1,27), tartalék útdíj 120 → 95 Ft/km, kintlévőség/befolyt/lejárt és a partner nyitott összege (a számla nettó/bruttó arányával), a Kocsik lap Kintlévőség csempéje.
+- A tárolt kalkulációk VERZIO 3 → az aktív megbízásoké nettóval újraszámolódik. Feliratok: „nettó” a kalkulátorban, a Költségek lapon (a bizonylat bruttója kicsiben megmarad), a havi kiadás/cél mezőn, a térkép útdíj-jegyzetében.
+
 ## 2026-12-08 — Térkép · Ajánlat egy lapon („9 · Fele-fele”, Zoltán választása 10 élő tervből)
 - A Térkép és az Ajánlat egy főfül: „Térkép · Ajánlat” (`/fuvarozas2/timocom`, a régi `/fuvarozas2/terkep` ide irányít). Balra a 3D Útvonaltervező keretben (`public/utvonaltervezo.html?beagyazva=1`), jobbra kalkulátor + Merre keress + ajánlat behozása + legutóbbi 8 Timocom-ajánlat. A fülsor megmarad, mint a Kocsik/Megbízások lapon.
 - Egy útszámítás: a kalkulátor kijelölt útvonalának megállóit `postMessage` adja át (`components/fuvarozas2/terkep-ajanlat.tsx`, `KozosKalkulator` `onKijelolt`), a térkép ugyanazzal a HU-GO-val (J5) rajzol — szakaszok, üres km radar, lejátszó, tachó, kocsik élő útja és műholdas megálló-nézet megmaradt. Beágyazva a térkép saját címsora rejtve, a mentett megállói nem töltődnek be. Önállóan megnyitva (`/utvonaltervezo.html`) a régi működés.

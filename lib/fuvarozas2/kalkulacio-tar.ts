@@ -1,3 +1,4 @@
+import { kalkulacioNettoErtekek } from "@/lib/fuvarozas/afa";
 import "server-only";
 import { createHash } from "node:crypto";
 import { query } from "@/lib/db";
@@ -21,7 +22,8 @@ import { eurAtvaltas } from "@/lib/fuvarozas2/koltseg-szamitas";
 // látszik („frissítés alatt”), amíg az új el nem készül.
 
 // 2: árlétra (+10/20/30%, EUR) és EUR-díj átváltása (2026-10-11).
-const VERZIO = 2;
+// 3: 2026-12-08 — nettó útdíj és gázolajár (lib/fuvarozas/afa.ts).
+const VERZIO = 3;
 const ELAVUL_NAP = 7;
 
 export type TaroltKalkulacio = {
@@ -101,6 +103,12 @@ export async function getTaroltKalkulaciok(ids: string[]): Promise<Map<string, T
   ]);
   const kulcsok = new Map(be.map((b) => [b.id, kulcs(b, beallitas)]));
   for (const t of tar) {
+    // A 2026-12-08 előtti (bruttó) eredmények útdíja és gázolajára nettóra váltva — az átlagok így
+    // egységesek, amíg az újraszámolás (VERZIO 3) le nem cseréli őket.
+    if (t.eredmeny && !t.eredmeny.netto) {
+      const n = kalkulacioNettoErtekek(t.eredmeny);
+      t.eredmeny = { ...t.eredmeny, rakottUtdijFt: n.rakottUtdijFt, utdijFt: n.utdijFt, gazolaj: { ...t.eredmeny.gazolaj, ar: n.gazolajAr } };
+    }
     ki.set(t.id, { eredmeny: t.eredmeny, hiba: t.hiba, szamolvaAt: t.szamolva_at, elavult: t.regi || kulcsok.get(t.id) !== t.bemenet_kulcs });
   }
   return ki;

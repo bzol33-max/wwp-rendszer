@@ -71,7 +71,7 @@ function HuGoImport() {
         {eredmeny ? (
           <div className="rounded-lg bg-muted/50 px-3 py-2">
             <div className="font-medium">
-              {eredmeny.beolvasva} tranzakció beolvasva · {eredmeny.uj} új · {eredmeny.marVolt} már megvolt · {formatFt(eredmeny.osszegFt)}
+              {eredmeny.beolvasva} tranzakció beolvasva · {eredmeny.uj} új · {eredmeny.marVolt} már megvolt · {formatFt(eredmeny.osszegFt)} nettó
             </div>
             {eredmeny.idoszak ? <div className="text-xs text-muted-foreground">{eredmeny.idoszak.tol} – {eredmeny.idoszak.ig}</div> : null}
             {eredmeny.kocsiNelkul > 0 ? (
@@ -138,12 +138,12 @@ export function KoltsegekNezet({ adat }: { adat: KoltsegekOldal }) {
   const [pending, start] = useTransition();
   const b = adat.beallitas;
   const beallitasok: [string, string][] = [
-    ["Napi költség (sofőr + kocsi)", `${b.napi_koltseg_ft.toLocaleString("hu-HU")} Ft/nap`],
+    ["Napi költség (sofőr + kocsi)", `${b.napi_koltseg_ft.toLocaleString("hu-HU")} Ft/nap (nettó)`],
     ["Alap fogyasztás", `${b.fogyasztas_alap_l_100km} l/100 km`],
     ["Mért fogyasztás küszöbe", `${b.meres_min_km} km`],
-    ["Tankolási kedvezmény", `${b.tankolasi_kedvezmeny_ft_l} Ft/l (NAV-árból)`],
-    ["Gázolajár-tartalék", `${b.gazolaj_ar_tartalek_ft} Ft/l`],
-    ["Saját fuvar km-díja (tájékoztató)", `${b.sajat_fuvar_km_dij_ft} Ft/km`],
+    ["Tankolási kedvezmény", `${b.tankolasi_kedvezmeny_ft_l} Ft/l (bruttó, a NAV kútárából; a számítás nettóra váltja)`],
+    ["Gázolajár-tartalék", `${b.gazolaj_ar_tartalek_ft} Ft/l (bruttó NAV-ár; a számítás nettóra váltja)`],
+    ["Saját fuvar km-díja (tájékoztató)", `${b.sajat_fuvar_km_dij_ft} Ft/km (nettó)`],
   ];
 
   return (
@@ -166,7 +166,7 @@ export function KoltsegekNezet({ adat }: { adat: KoltsegekOldal }) {
               <li key={t.id} className="flex flex-col gap-0.5 px-4 py-3 text-sm">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-medium">{t.jarmuKod ?? <span className="text-[var(--f2-amb)]">{t.rendszam ?? "?"} (nem saját)</span>}</span>
-                  <span className="whitespace-nowrap font-semibold tabular-nums">{formatFt(t.osszegFt)} <ForrasJel forras="teny" /></span>
+                  <span className="whitespace-nowrap font-semibold tabular-nums" title={`bruttó ${formatFt(t.bruttoFt)}`}>{formatFt(t.osszegFt)} <span className="text-[10px] font-normal text-muted-foreground">nettó</span> <ForrasJel forras="teny" /></span>
                 </div>
                 <div className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
                   <span className="tabular-nums">{t.idopont}</span>
@@ -192,8 +192,8 @@ export function KoltsegekNezet({ adat }: { adat: KoltsegekOldal }) {
                   <th className="px-3 py-2 font-medium">Időpont</th>
                   <th className="px-3 py-2 font-medium">Kocsi</th>
                   <th className="px-3 py-2 text-right font-medium">Liter</th>
-                  <th className="px-3 py-2 text-right font-medium">Összeg</th>
-                  <th className="px-3 py-2 text-right font-medium">Ft/l</th>
+                  <th className="px-3 py-2 text-right font-medium">Nettó</th>
+                  <th className="px-3 py-2 text-right font-medium">Nettó Ft/l</th>
                   <th className="px-3 py-2 font-medium">Bizonylat</th>
                   <th className="px-3 py-2 font-medium">Forrás</th>
                   <th className="px-3 py-2" />
@@ -210,7 +210,7 @@ export function KoltsegekNezet({ adat }: { adat: KoltsegekOldal }) {
                       {t.liter != null ? t.liter.toLocaleString("hu-HU") : "—"}
                       {t.figyelmeztetes ? <div className="text-[10px] text-[var(--f2-amb)]" title={t.figyelmeztetes}>⚠ gyanús liter</div> : null}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatFt(t.osszegFt)} <ForrasJel forras="teny" /></td>
+                    <td className="px-3 py-2 text-right tabular-nums" title={`bizonylat: bruttó ${formatFt(t.bruttoFt)}`}>{formatFt(t.osszegFt)} <ForrasJel forras="teny" /><div className="text-[10px] text-muted-foreground">bruttó {formatFt(t.bruttoFt)}</div></td>
                     <td className="px-3 py-2 text-right tabular-nums">{t.ftPerLiter != null ? t.ftPerLiter.toLocaleString("hu-HU") : "—"}</td>
                     <td className="px-3 py-2 text-xs text-muted-foreground">{t.tranzakcioSzam.startsWith("kezi:") ? "—" : t.tranzakcioSzam}</td>
                     <td className="px-3 py-2 text-xs">{FORRAS_CIMKE[t.forras] ?? t.forras}{t.rogzitette && t.forras === "kezi" ? ` · ${t.rogzitette}` : ""}</td>
@@ -237,7 +237,7 @@ export function KoltsegekNezet({ adat }: { adat: KoltsegekOldal }) {
                 <tr>
                   <th className="px-3 py-2 font-medium">Hónap</th>
                   <th className="px-3 py-2 text-right font-medium">Tranzakció</th>
-                  <th className="px-3 py-2 text-right font-medium">Bruttó</th>
+                  <th className="px-3 py-2 text-right font-medium">Nettó</th>
                   <th className="px-3 py-2 text-right font-medium">Kocsi nélkül</th>
                 </tr>
               </thead>

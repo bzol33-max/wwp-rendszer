@@ -5,6 +5,7 @@
 // Jog: megtekintés a Fuvarozás vagy az Elszámolás nézetével, írás bármelyik
 // szerkesztési jogával — ugyanaz, mint a modul elrendezése (layout.tsx).
 
+import { nettoFt } from "@/lib/fuvarozas/afa";
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
 import { requireSession } from "@/lib/auth/dal";
@@ -20,7 +21,11 @@ export type TankolasSor = {
   jarmuKod: string | null;
   rendszam: string | null;
   liter: number | null;
+  /** Nettó (a bizonylat bruttó összege / 1,27 — lib/fuvarozas/afa.ts). */
   osszegFt: number;
+  /** A bizonylaton szereplő bruttó összeg. */
+  bruttoFt: number;
+  /** Nettó Ft/l. */
   ftPerLiter: number | null;
   tranzakcioSzam: string;
   forras: "oplusz_email" | "kezi" | "import";
@@ -29,6 +34,7 @@ export type TankolasSor = {
   figyelmeztetes: string | null;
 };
 
+/** osszegFt: nettó (az export nettó oszlopa, ha volt; különben bruttó / 1,27). */
 export type UtdijHonap = { honap: string; db: number; osszegFt: number; kocsiNelkul: number };
 
 export type KoltsegekOldal = {
@@ -55,7 +61,7 @@ export async function getKoltsegekOldal(): Promise<KoltsegekOldal> {
   );
   const utdijHonapok = await query<{ honap: string; db: number; osszeg_ft: number; kocsi_nelkul: number }>(
     `select to_char(idopont at time zone 'Europe/Budapest', 'YYYY-MM') as honap, count(*)::int as db,
-       sum(brutto_ft)::float8 as osszeg_ft, count(*) filter (where jarmu_id is null)::int as kocsi_nelkul
+       sum(coalesce(netto_ft::float8, brutto_ft / 1.27))::float8 as osszeg_ft, count(*) filter (where jarmu_id is null)::int as kocsi_nelkul
      from utdij_tranzakcio group by 1 order by 1 desc limit 12`
   );
   const [utolso] = await query<{ at: string | null }>(
@@ -65,8 +71,8 @@ export async function getKoltsegekOldal(): Promise<KoltsegekOldal> {
   return {
     tankolasok: tankolasok.map((t) => ({
       id: t.id, idopont: t.idopont, jarmuKod: t.jarmu_kod, rendszam: t.rendszam_nyers,
-      liter: t.liter != null ? Number(t.liter) : null, osszegFt: Number(t.osszeg_ft),
-      ftPerLiter: t.liter ? Math.round((Number(t.osszeg_ft) / Number(t.liter)) * 10) / 10 : null,
+      liter: t.liter != null ? Number(t.liter) : null, osszegFt: nettoFt(Number(t.osszeg_ft)), bruttoFt: Number(t.osszeg_ft),
+      ftPerLiter: t.liter ? Math.round((nettoFt(Number(t.osszeg_ft)) / Number(t.liter)) * 10) / 10 : null,
       tranzakcioSzam: t.tranzakcio_szam, forras: t.forras, rogzitette: t.rogzitette, figyelmeztetes: t.figyelmeztetes,
     })),
     utdijHonapok: utdijHonapok.map((u) => ({ honap: u.honap, db: u.db, osszegFt: Number(u.osszeg_ft), kocsiNelkul: u.kocsi_nelkul })),

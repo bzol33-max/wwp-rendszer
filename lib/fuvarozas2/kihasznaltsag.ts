@@ -1,4 +1,5 @@
 import "server-only";
+import { sqlKalkulacioNetto } from "@/lib/fuvarozas/afa";
 import { query } from "@/lib/db";
 import { getFuvarBeallitasok } from "@/lib/beallitasok/fuvar";
 import { gazolajArKedvezmennyel } from "@/lib/fuvarozas/gazolaj";
@@ -37,7 +38,7 @@ import {
 //   • paraméterek: fogyasztás és napi fix a fuvar_beallitas-ból
 //     (lib/beallitasok/fuvar-alap.ts), üzemanyagár: NAV − tankolási kedvezmény
 //     (gazolaj.ts; tartalék: gazolaj_ar_tartalek_ft), útdíj Ft/km: a tárolt
-//     kalkulációk flotta-átlaga (ugyanaz, mint koltseg-adat.ts), ha nincs: 120.
+//     kalkulációk flotta-átlaga nettóban (ugyanaz, mint koltseg-adat.ts), ha nincs: 95.
 // A teljes eredmény 10 percig gyorsítótárazva (a lánc geokódol).
 
 export type KihasznaltsagSor = Kihasznaltsag & {
@@ -74,7 +75,8 @@ export type KihasznaltsagAdat = {
 };
 
 const HONAPOK = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
-const UTDIJ_TARTALEK_FT_KM = 120;
+// Nettó Ft/km (2026-12-08: a régi bruttó 120 nettója).
+const UTDIJ_TARTALEK_FT_KM = 95;
 // A Ma lap ne várjon rá sokáig (QA #2): ha 2,5 mp alatt nincs kész, a sáv
 // most kimarad, a számítás a háttérben fut tovább és a következő betöltés a
 // saját tárból kapja. Saját tár, mert az idővonal-cache-t a megbízás-mentések
@@ -157,7 +159,7 @@ export async function szamoldKihasznaltsagot(ma: string): Promise<KihasznaltsagA
       [kezdet]
     ),
     query<{ ft_km: number | null }>(
-      `select sum((eredmeny->>'rakottUtdijFt')::float8) / nullif(sum((eredmeny->>'rakottKm')::float8), 0) as ft_km
+      `select sum(${sqlKalkulacioNetto("rakottUtdijFt")}) / nullif(sum((eredmeny->>'rakottKm')::float8), 0) as ft_km
        from fuvar_kalkulacio where eredmeny is not null and szamolva_at > now() - interval '180 days'`
     ).catch(() => [] as { ft_km: number | null }[]),
     gazolajArKedvezmennyel(),

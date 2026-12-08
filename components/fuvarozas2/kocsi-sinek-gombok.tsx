@@ -41,10 +41,10 @@ export function HaviSzerkeszto({ ev, ho, kiadasFt, celFt }: { ev: number; ho: nu
   const mezo = "h-8 w-36 rounded-md border bg-background px-2 text-right text-sm tabular-nums";
   return (
     <span className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
-      <label className="flex items-center gap-1">Havi kiadás (Ft)
+      <label className="flex items-center gap-1">Havi kiadás (nettó Ft)
         <input inputMode="numeric" value={kiadas} onChange={(e) => setKiadas(e.target.value)} className={mezo} placeholder="pl. 3 300 000" />
       </label>
-      <label className="flex items-center gap-1">Havi cél (Ft)
+      <label className="flex items-center gap-1">Havi cél (nettó Ft)
         <input inputMode="numeric" value={cel} onChange={(e) => setCel(e.target.value)} className={mezo} placeholder="pl. 8 500 000" />
       </label>
       <button type="button" disabled={fut} onClick={ment} className="h-8 rounded-md bg-primary px-3 font-semibold text-primary-foreground disabled:opacity-50">Mentés</button>

@@ -176,7 +176,8 @@ export async function getPartnerek(): Promise<Partner[]> {
     query<{ partner_id: string; penznem: string; nyitott_db: number; nyitott_osszeg: number; lejart_db: number; fizetes_nap: number | null; fizetes_minta: number }>(
       `select m.partner_id::text, s.penznem,
          count(*) filter (where not s.fizetve)::int as nyitott_db,
-         coalesce(sum(s.brutto + coalesce(s.helyesbites_osszeg, 0)) filter (where not s.fizetve), 0)::float8 as nyitott_osszeg,
+         -- Nettó (2026-12-08, lib/fuvarozas/afa.ts): a nyitott bruttó a számla nettó/bruttó arányával.
+         coalesce(sum((s.brutto + coalesce(s.helyesbites_osszeg, 0)) * coalesce(s.netto / nullif(s.brutto, 0), 1)) filter (where not s.fizetve), 0)::float8 as nyitott_osszeg,
          count(*) filter (where not s.fizetve and s.fizetesi_hatarido < current_date)::int as lejart_db,
          avg((s.fizetve_datum at time zone 'Europe/Budapest')::date - s.kiallitas_datum) filter (where s.fizetve and s.fizetve_datum is not null)::float8 as fizetes_nap,
          count(*) filter (where s.fizetve and s.fizetve_datum is not null)::int as fizetes_minta

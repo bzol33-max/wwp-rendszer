@@ -32,11 +32,11 @@ export function PenzSzuroSav({ adat, szuro }: { adat: PenzLista; szuro: Munkaasz
   const kor = o.kintlevo.savok.map(osszegSzoveg);
   // A korábbi összesítő sor adatai a pirulákon: darab · rövid összeg (a pontos összeg és a részlet az egér alatt).
   const extra: Partial<Record<PenzSzuro, { osszeg?: Osszegek; cim: string; szin?: string }>> = {
-    szamlazatlan: { osszeg: o.szamlazatlan.osszeg, cim: `Számlázatlan: ${osszegSzoveg(o.szamlazatlan.osszeg)}`, szin: o.szamlazatlan.db ? "text-warning" : undefined },
+    szamlazatlan: { osszeg: o.szamlazatlan.osszeg, cim: `Számlázatlan (nettó): ${osszegSzoveg(o.szamlazatlan.osszeg)}`, szin: o.szamlazatlan.db ? "text-warning" : undefined },
     papir: { cim: o.papir.db ? `A legrégebbi ${o.papir.legregebbi} napos` : "Minden papír megvan", szin: o.papir.db ? "text-warning" : undefined },
-    kikuldve: { osszeg: o.kintlevo.osszeg, cim: `Kintlévőség: ${osszegSzoveg(o.kintlevo.osszeg)} · 0–30 nap: ${kor[0]} · 31–60: ${kor[1]} · 60+: ${kor[2]}` },
-    lejart: { osszeg: o.lejart.osszeg, cim: `Lejárt: ${osszegSzoveg(o.lejart.osszeg)} · ${o.lejart.db} számla`, szin: o.lejart.db ? "text-destructive" : undefined },
-    fizetve: { osszeg: o.befolyt.osszeg, cim: `Befolyt ebben a hónapban: ${osszegSzoveg(o.befolyt.osszeg)} · ${o.befolyt.db} számla`, szin: "text-success" },
+    kikuldve: { osszeg: o.kintlevo.osszeg, cim: `Kintlévőség (nettó): ${osszegSzoveg(o.kintlevo.osszeg)} · 0–30 nap: ${kor[0]} · 31–60: ${kor[1]} · 60+: ${kor[2]}` },
+    lejart: { osszeg: o.lejart.osszeg, cim: `Lejárt (nettó): ${osszegSzoveg(o.lejart.osszeg)} · ${o.lejart.db} számla`, szin: o.lejart.db ? "text-destructive" : undefined },
+    fizetve: { osszeg: o.befolyt.osszeg, cim: `Befolyt ebben a hónapban (nettó): ${osszegSzoveg(o.befolyt.osszeg)} · ${o.befolyt.db} számla`, szin: "text-success" },
   };
   return (
     <div className="flex flex-wrap items-center gap-3">

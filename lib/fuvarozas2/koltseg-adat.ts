@@ -1,4 +1,5 @@
 import "server-only";
+import { nettoFt, sqlKalkulacioNetto } from "@/lib/fuvarozas/afa";
 import { megbizoMegjelenites, sajatCegunkE } from "@/lib/fuvarozas/fuvar-constants";
 import { query } from "@/lib/db";
 import { becsultTavolsag, lancKm, type LancKm } from "@/lib/fuvarozas2/ures-km";
@@ -107,7 +108,7 @@ export async function koltsegIdoszakra(kezdet: string, veg: string): Promise<Ido
        (select to_char(coalesce(g.gps_tavozas, g.sofor_kesz_at, g.gps_erkezes, g.sofor_megerkezett_at) at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI:SS')
           from fuvar_megallok g where g.megbizas_id = m.id order by g.sorszam desc limit 1) as teny_ig,
        (select sum(s.raklap_db)::int from szallitolevel_import s where s.megbizas_id = m.id) as raklap_db,
-       (select (k.eredmeny->>'rakottUtdijFt')::float8 from fuvar_kalkulacio k where k.megbizas_id = m.id and k.eredmeny is not null) as utdij_becsles
+       (select ${sqlKalkulacioNetto("rakottUtdijFt", "k.eredmeny")} from fuvar_kalkulacio k where k.megbizas_id = m.id and k.eredmeny is not null) as utdij_becsles
      from fuvar_megbizasok m
      where m.torolt_at is null and m.allapot is not null
        and coalesce(m.lerakas_datum, m.datum) between $1::date and $2::date`,
@@ -147,13 +148,14 @@ export async function koltsegIdoszakra(kezdet: string, veg: string): Promise<Ido
   try {
     const ar = await gazolajArKedvezmennyel();
     gazolajAr = ar.ar;
-    gazolajCimke = `${ar.cimke} · NAV − ${ar.kedvezmeny} Ft`;
+    gazolajCimke = `nettó · ${ar.cimke} · (NAV − ${ar.kedvezmeny} Ft) / 1,27`;
   } catch {
     gazolajAr = null;
   }
 
-  const utdijSorok = await query<{ jarmu_id: string | null; idopont: string; brutto_ft: number }>(
-    `select jarmu_id::text, to_char(idopont at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI:SS') as idopont, brutto_ft
+  // Nettó (lib/fuvarozas/afa.ts): a HU-GO export nettó oszlopa, ha volt; különben a bruttó / 1,27.
+  const utdijSorok = await query<{ jarmu_id: string | null; idopont: string; netto_ft: number }>(
+    `select jarmu_id::text, to_char(idopont at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI:SS') as idopont, coalesce(netto_ft::float8, brutto_ft / 1.27) as netto_ft
      from utdij_tranzakcio
      where (idopont at time zone 'Europe/Budapest')::date between $1::date and $2::date`,
     [tagKezdet, tagVeg]
@@ -166,7 +168,7 @@ export async function koltsegIdoszakra(kezdet: string, veg: string): Promise<Ido
     [tagKezdet, tagVeg]
   );
   const [atlag] = await query<{ ft_km: number | null }>(
-    `select sum((eredmeny->>'rakottUtdijFt')::float8) / nullif(sum((eredmeny->>'rakottKm')::float8), 0) as ft_km
+    `select sum(${sqlKalkulacioNetto("rakottUtdijFt")}) / nullif(sum((eredmeny->>'rakottKm')::float8), 0) as ft_km
      from fuvar_kalkulacio where eredmeny is not null and szamolva_at > now() - interval '180 days'`
   );
 
@@ -276,8 +278,9 @@ export async function koltsegIdoszakra(kezdet: string, veg: string): Promise<Ido
     const kontextus: JarmuKontextus = {
       vanGps,
       utak: sajatUtak,
-      tankolasok: tankolasSorok.filter((t) => t.jarmu_id === j.id).map((t) => ({ idopont: t.idopont, liter: t.liter, osszegFt: Number(t.osszeg_ft) })),
-      utdijak: utdijSorok.filter((u) => u.jarmu_id === j.id).map((u) => ({ idopont: u.idopont, bruttoFt: Number(u.brutto_ft) })),
+      // A tankolási bizonylat összege bruttó — nettóra váltva (lib/fuvarozas/afa.ts).
+      tankolasok: tankolasSorok.filter((t) => t.jarmu_id === j.id).map((t) => ({ idopont: t.idopont, liter: t.liter, osszegFt: nettoFt(Number(t.osszeg_ft)) })),
+      utdijak: utdijSorok.filter((u) => u.jarmu_id === j.id).map((u) => ({ idopont: u.idopont, nettoFt: Number(u.netto_ft) })),
     };
 
     // Napi fix felosztása: a megbízás napjai (tény-ablak vagy felrakás–lerakás), az időszakon belül.
