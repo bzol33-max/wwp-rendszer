@@ -44,12 +44,12 @@ export const FOFULEK: Fofül[] = [
     ],
   },
   {
-    // 2026-11-18: az Útvonaltervező (public/utvonaltervezo.html, önálló statikus
-    // oldal 3D térképpel, élő GPS-szel és a kocsik mai útjával). Nem Next-útvonal,
-    // ezért a fülsor sima <a>-val nyitja (components/fuvarozas2/fulek.tsx).
+    // 2026-11-18: az Útvonaltervező (public/utvonaltervezo.html, 3D térkép élő
+    // GPS-szel és a kocsik mai útjával). 2026-12-08 (Zoltán): nem nyílik külön
+    // oldalként — a /fuvarozas2/terkep lap a fülsor alatt, keretben mutatja.
     kulcs: "terkep",
     label: "Térkép",
-    alfulek: [{ href: "/utvonaltervezo.html", label: "Útvonaltervező", csakFuvarozas: true }],
+    alfulek: [{ href: "/fuvarozas2/terkep", label: "Útvonaltervező", csakFuvarozas: true }],
   },
   {
     // Ajánlat: Timocom → WWP (a böngésző „→ WWP” gombja ide küld) + kézi kalkulátor

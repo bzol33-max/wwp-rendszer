@@ -98,8 +98,9 @@
 <div id="map"></div>
 
 <div id="top" class="card">
-  <a href="/fuvarozas2" class="btn" style="text-decoration:none" title="Vissza a Fuvarozáshoz">← Fuvarozás</a><h1>Útvonaltervező</h1>
+  <a href="/fuvarozas2" id="backLink" class="btn" style="text-decoration:none" title="Vissza a Fuvarozáshoz">← Fuvarozás</a><h1>Útvonaltervező</h1>
   <div id="chain"></div>
+  <script>/* 2026-12-08: a /fuvarozas2/terkep keretében a fülsor visz vissza; önállóan megnyitva a gomb marad. */if(window.self!==window.top){var b=document.getElementById("backLink");if(b)b.remove();}</script>
   <button class="btn" id="add" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Megálló</button>
   <button class="btn" id="rev" type="button" title="Sorrend megfordítása">Fordít</button>
   <button class="btn" id="home" type="button" title="Az indulási cím a végére kerül">Haza</button>

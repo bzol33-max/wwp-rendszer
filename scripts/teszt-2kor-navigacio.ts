@@ -17,7 +17,7 @@ const osszesAlful: Alful[] = fofulek.flatMap((f) => f.alfulek);
 // Öt főfül, ebben a sorrendben (2026-12-03, Zoltán: Kocsik · Megbízások · Térkép · Ajánlat · Pénz). (A ⚙ Rendszer külön ikon, nem a FOFULEK eleme — feltevés, mint eddig.)
 eq("főfül-kulcsok sorrendben", fofulek.map((f) => f.kulcs), ["kocsik", "megbizasok", "terkep", "ajanlat", "penz"]);
 eq("főfül-címkék", fofulek.map((f) => f.label), ["Kocsik", "Megbízások", "Térkép", "Ajánlat", "Pénz"]);
-eq("Térkép alfüle", (fofulek.find((f) => f.kulcs === "terkep")?.alfulek ?? []).map((a) => [a.href, a.label, a.csakFuvarozas === true]), [["/utvonaltervezo.html", "Útvonaltervező", true]]);
+eq("Térkép alfüle", (fofulek.find((f) => f.kulcs === "terkep")?.alfulek ?? []).map((a) => [a.href, a.label, a.csakFuvarozas === true]), [["/fuvarozas2/terkep", "Útvonaltervező", true]]);
 
 const alfulek = (kulcs: string) => (fofulek.find((f) => f.kulcs === kulcs)?.alfulek ?? []).map((a) => [a.href, a.label]);
 eq("Kocsik alfülei", alfulek("kocsik"), [["/fuvarozas2", "Ma + hét"]]);
@@ -33,7 +33,7 @@ eq("Pénz alfülei", alfulek("penz"), [
 // /fuvarozas2/tervezes már csak a Bejövő megbízások döntése — fül nélkül, a Kocsik alá sorolva.)
 const REGI = [
   "/fuvarozas2", "/fuvarozas2/timocom",
-  "/utvonaltervezo.html",
+  "/fuvarozas2/terkep",
   "/fuvarozas2/megbizasok", "/fuvarozas2/levelek", "/fuvarozas2/partnerek",
   "/fuvarozas2/eredmeny", "/fuvarozas2/kimutatas", "/fuvarozas2/koltsegek",
 ];
@@ -50,7 +50,7 @@ eq("csakFuvarozas pontosan a 4 alfülön",
   ["Útvonaltervező", "Ajánlat", "Áttekintés", "Kimutatás"]);
 eq("csakFuvarozas hrefjei",
   osszesAlful.filter((a) => a.csakFuvarozas === true).map((a) => a.href),
-  ["/utvonaltervezo.html", "/fuvarozas2/timocom", "/fuvarozas2/eredmeny", "/fuvarozas2/kimutatas"]);
+  ["/fuvarozas2/terkep", "/fuvarozas2/timocom", "/fuvarozas2/eredmeny", "/fuvarozas2/kimutatas"]);
 // A többi (Ma + hét, Lista, Levelek, Partnerek, Költségek) mindenki számára látható: a jelölés hiányzik vagy false.
 eq("a többi alfül nem csakFuvarozas",
   osszesAlful.filter((a) => !a.csakFuvarozas).map((a) => a.label),
@@ -70,8 +70,8 @@ eq("a többi alfül nem csakFuvarozas",
 }
 
 // Minden alfül a /fuvarozas2 alatt, és egyik főfül sem üres.
-// Az egyetlen kivétel az Útvonaltervező statikus oldala (public/utvonaltervezo.html).
-eq("minden href /fuvarozas2-vel kezdődik (az Útvonaltervező kivételével)", osszesAlful.every((a) => a.href === "/fuvarozas2" || a.href.startsWith("/fuvarozas2/") || a.href === "/utvonaltervezo.html"), true);
+// 2026-12-08: az Útvonaltervező is a /fuvarozas2/terkep lapon, a fülsor alatt — nincs kivétel.
+eq("minden href /fuvarozas2-vel kezdődik", osszesAlful.every((a) => a.href === "/fuvarozas2" || a.href.startsWith("/fuvarozas2/")), true);
 eq("nincs üres főfül", fofulek.every((f) => f.alfulek.length > 0), true);
 eq("főfül-kulcsok egyediek", new Set(fofulek.map((f) => f.kulcs)).size, fofulek.length);
 
