@@ -178,12 +178,19 @@ export function PartnerInfoPanel({ cel, index, kezdoKereses, onValt, onBezar }: 
           <div className="relative">
             <span aria-hidden className="pointer-events-none absolute left-3 top-[7px] text-base leading-none text-[#5d6876]">⌕</span>
             <input
-              type="search"
+              type="text"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              data-1p-ignore=""
+              data-lpignore="true"
+              data-form-type="other"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
-              placeholder="Cég, város, kocsi, szám…"
-              aria-label="Keresés az adatlapon: cég, város, kocsi, szám"
+              placeholder="Másik keresés…"
+              aria-label="Keresés a megbízásokban"
               className="h-9 w-full rounded-full border border-white/65 bg-white/60 pl-8 pr-3 text-sm focus-visible:outline-2 focus-visible:outline-ring"
             />
           </div>

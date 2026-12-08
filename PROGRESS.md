@@ -1,5 +1,10 @@
 # PROGRESS
 
+## 2026-12-08 — Megbízások kereső: nincs böngésző-kitöltés, kattintható, áttekinthetőbb lista
+- A böngésző saját kitöltése (telefonkönyv/névjegyek, korábbi keresések) feljött és rátakart a javaslatokra: a látható mező név nélküli sima szövegmező, autocomplete/1Password/LastPass tiltással, a súgóból kikerültek a „cég / város / számlaszám” szavak; a keresett szó rejtett `q` mezőben megy el. Az adatlap keresője ugyanígy.
+- Érintésnél a mező elhagyása nem zárja be a listát, ha a fókusz a javaslatra megy (a koppintás eddig elveszhetett).
+- A lista sorrendje: Cég / Város / Kocsi / Szám elöl, utána a megbízások „#szám · útvonal · dátum” sorral (eddig 6 egyforma cégnév-sor volt elöl).
+
 ## 2026-12-07 — Megbízások kereső: minden javaslatra a részletes adatlap
 - Az asztali kereső minden javaslata az adatlapot nyitja (csak a hónap keres tovább): cég (partner nélküli név is — a végpont névegyezéssel partnert keres, ha nincs, a névre szóló megbízások), fuvar és szám (a megbízó adatlapja, az a megbízás kiemelve és odagörgetve), város és kocsi (a megbízásai cégenként, „Cégek” lista „adatlap ›” váltással).
 - Az adatlap bal oszlopa a teljes kereső: bármelyik találatra kattintva arra vált.

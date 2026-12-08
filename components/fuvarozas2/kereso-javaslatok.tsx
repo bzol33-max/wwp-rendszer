@@ -40,12 +40,12 @@ export function KeresoJavaslatok({ index, kezdo, jelleg, tomor = false }: { inde
 
   const talalat = useMemo(() => javaslatok(index, q), [index, q]);
   const elemek: Elem[] = [
+    ...talalat.csoportok.flatMap((cs) => cs.elemek.map((e) => ({ kulcs: `${cs.cim}:${e.q}`, href: hrefKereses(e.q, jelleg), cel: tomor ? celJavaslatbol(index, cs.cim, e) : null }))),
     ...talalat.fuvarok.map((f) => {
       const p = new URLSearchParams({ reszlet: f.id });
       if (jelleg) p.set("jelleg", jelleg);
       return { kulcs: `f${f.id}`, href: `/fuvarozas2/megbizasok?${p}`, cel: tomor ? celFuvarbol(f) : null };
     }),
-    ...talalat.csoportok.flatMap((cs) => cs.elemek.map((e) => ({ kulcs: `${cs.cim}:${e.q}`, href: hrefKereses(e.q, jelleg), cel: tomor ? celJavaslatbol(index, cs.cim, e) : null }))),
   ];
   const lathato = nyitva && elemek.length > 0;
 
@@ -95,27 +95,40 @@ export function KeresoJavaslatok({ index, kezdo, jelleg, tomor = false }: { inde
   };
 
   return (
-    <form ref={formRef} action="/fuvarozas2/megbizasok" className="relative flex flex-col gap-1">
+    // A böngésző saját kitöltése (névjegyek/telefonkönyv, korábbi keresések) ne
+    // jöjjön fel és ne takarja a javaslatokat (2026-12-08): a látható mezőnek
+    // nincs neve, sima szövegmező, a súgóban nincs „cég / város / számla” szó
+    // (ezekből ismeri fel a Safari/Chrome címmezőnek); a keresett szó rejtett
+    // mezőben megy el.
+    <form ref={formRef} action="/fuvarozas2/megbizasok" autoComplete="off" role="search" className="relative flex flex-col gap-1">
       {tomor ? <span aria-hidden className="pointer-events-none absolute left-3 top-[7px] z-[1] text-base leading-none text-muted-foreground">⌕</span> : null}
       <input
-        type="search"
-        name="q"
+        type="text"
         value={q}
         onChange={(e) => { setQ(e.target.value); setNyitva(true); setKijelolt(-1); }}
         onFocus={() => setNyitva(true)}
-        onBlur={() => setNyitva(false)}
+        // Érintésnél a javaslat-gomb kapja a fókuszt: ilyenkor nem zárunk, különben a koppintás elveszne.
+        onBlur={(e) => { if (!formRef.current?.contains(e.relatedTarget as Node | null)) setNyitva(false); }}
         onKeyDown={billentyu}
         placeholder="Keresés mindenben…"
         autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        data-1p-ignore=""
+        data-lpignore="true"
+        data-form-type="other"
+        enterKeyHint="search"
         role="combobox"
         aria-expanded={lathato}
         aria-controls="munkaasztal-javaslatok"
-        aria-label="Keresés: cég, város, rendszám, sofőr, hivatkozás, számlaszám, hónap"
-        title={tomor ? "Keresés: cég, város, rendszám, sofőr, hivatkozás, számlaszám, hónap" : undefined}
+        aria-label="Keresés a megbízásokban"
+        title={tomor ? "Keresés a megbízásokban: megbízó, hely, kocsi, sofőr, hivatkozás, szám, hónap" : undefined}
         className={tomor
           ? "h-9 w-full rounded-full bg-card pl-8 pr-3 text-sm ring-1 ring-foreground/15 focus-visible:outline-2 focus-visible:outline-ring"
           : "w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"}
       />
+      <input type="hidden" name="q" value={q} />
       {jelleg ? <input type="hidden" name="jelleg" value={jelleg} /> : null}
       {tomor ? null : <span className="px-1 text-[11px] text-muted-foreground">cég · város · rendszám · sofőr · hivatkozás · számlaszám · hónap</span>}
       {lathato ? (
@@ -124,24 +137,6 @@ export function KeresoJavaslatok({ index, kezdo, jelleg, tomor = false }: { inde
           role="listbox"
           className="absolute left-0 top-11 z-30 max-h-[70vh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-foreground/10 bg-card p-1.5 shadow-lg"
         >
-          {talalat.fuvarok.length ? (
-            <>
-              <li className="px-2.5 pb-0.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground" role="presentation">Fuvar</li>
-              {talalat.fuvarok.map((f) =>
-                sor(`f${f.id}`, (
-                  <>
-                    <span className="flex w-full items-center gap-2 text-sm font-semibold">
-                      <span className="min-w-0 flex-1 truncate">{f.cim}</span>
-                      {tomor && celFuvarbol(f) ? <span className="shrink-0 text-[11px] font-semibold text-primary">adatlap ›</span> : null}
-                    </span>
-                    <span className="w-full truncate text-xs text-muted-foreground">
-                      {f.ut} · {formatNap(f.nap)} · {SZAKASZOK.find((s) => s.kulcs === f.szakasz)?.cimke}
-                    </span>
-                  </>
-                ))
-              )}
-            </>
-          ) : null}
           {talalat.csoportok.map((cs) => (
             <li key={cs.cim} role="presentation">
               <div className="px-2.5 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{cs.cim}</div>
@@ -155,6 +150,26 @@ export function KeresoJavaslatok({ index, kezdo, jelleg, tomor = false }: { inde
               </ul>
             </li>
           ))}
+          {talalat.fuvarok.length ? (
+            <>
+              <li className="px-2.5 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground" role="presentation">Megbízás</li>
+              {talalat.fuvarok.map((f) =>
+                sor(`f${f.id}`, (
+                  <>
+                    <span className="flex w-full items-center gap-2 text-sm">
+                      <b className="shrink-0 tabular-nums">#{f.id}</b>
+                      <span className="min-w-0 flex-1 truncate font-semibold">{f.ut}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{formatNap(f.nap)}</span>
+                    </span>
+                    <span className="flex w-full items-center gap-2 text-xs text-muted-foreground">
+                      <span className="min-w-0 flex-1 truncate">{f.cim} · {SZAKASZOK.find((s) => s.kulcs === f.szakasz)?.cimke}</span>
+                      {tomor && celFuvarbol(f) ? <span className="shrink-0 text-[11px] font-semibold text-primary">adatlap ›</span> : null}
+                    </span>
+                  </>
+                ))
+              )}
+            </>
+          ) : null}
           <li role="presentation" className="px-2.5 pb-1 pt-2 text-[11px] text-muted-foreground">Enter: teljes keresés „{q.trim()}”</li>
         </ul>
       ) : null}
