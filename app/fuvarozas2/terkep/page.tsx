@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { requireSession } from "@/lib/auth/dal";
 import { cn } from "@/lib/utils";
 import { Fuvarozas2Fulek } from "@/components/fuvarozas2/fulek";
+import { TervLapozo } from "./terv-lapozo";
 import { KozosKalkulator } from "@/components/fuvarozas2/kozos-kalkulator";
 import { TimocomAjanlatKartya, TimocomBefogado, TimocomLista } from "@/components/fuvarozas2/timocom";
 import { KeresesiJavaslatok, KivalasztottIrany } from "@/components/fuvarozas2/kereses-javaslat";
@@ -18,16 +19,21 @@ import { getKeresesJavaslatok } from "@/lib/fuvarozas2/kereses-javaslat";
 // API-hívása (bejelentkezett sütivel) ugyanúgy működik. Beágyazva a saját
 // „← Fuvarozás” gombja elrejti magát (a fülsor átveszi a szerepét).
 //
-// ?terv=1…5 (2026-12-08, IDEIGLENES): a Térkép + Ajánlat egy lapra vonásának öt
+// ?terv=1…10 (2026-12-08, IDEIGLENES): a Térkép + Ajánlat egy lapra vonásának tíz
 // valódi terve, élő adattal. A választás után a nem választott tervek törlődnek.
 export const dynamic = "force-dynamic";
 
 const TERVEK: { n: string; nev: string }[] = [
   { n: "1", nev: "Bal panel + térkép" },
-  { n: "2", nev: "Lebegő panel a térképen" },
-  { n: "3", nev: "Kocsisor felül, kalkulátor + térkép" },
-  { n: "4", nev: "Térkép + jobb panel fülekkel" },
-  { n: "5", nev: "Térkép felül, három oszlop alatta" },
+  { n: "2", nev: "Lebegő panel" },
+  { n: "3", nev: "Kocsisor felül" },
+  { n: "4", nev: "Jobb panel fülekkel" },
+  { n: "5", nev: "Térkép felül, 3 oszlop" },
+  { n: "6", nev: "Kocsik balra, kalkulátor jobbra" },
+  { n: "7", nev: "Térkép + alsó fiók" },
+  { n: "8", nev: "Timocom-sáv felül" },
+  { n: "9", nev: "Fele-fele" },
+  { n: "10", nev: "Kalkulátor-sáv + térkép" },
 ];
 
 function Terkep({ className }: { className?: string }) {
@@ -81,7 +87,8 @@ export default async function Page({ searchParams }: {
   const honnan = valIrany && valasztott?.szabad ? valasztott.szabad.hely.varos : "";
   const hova = valIrany ? valIrany.cel.varos : "";
 
-  const befogado = <TimocomBefogado key={aktiv?.id ?? "uj"} vanAktiv={!!aktiv} />;
+  // Használat (2026-12-08): a behozó leírása egyszeri beállítás — csukva indul; a lista csak a legutóbbi 8.
+  const befogado = <TimocomBefogado key={aktiv?.id ?? "uj"} vanAktiv />;
   const merre = <KeresesiJavaslatok adat={javaslat} kocsi={kocsi} irany={irany} />;
   const kalkulator = aktiv ? (
     <div className="flex flex-col gap-3">
@@ -94,18 +101,22 @@ export default async function Page({ searchParams }: {
       <KozosKalkulator key={`kezi-${honnan}-${hova}`} jarmuvek={jarmuvek} kezdoMegallok={[honnan, hova]} terkepNelkul />
     </div>
   );
-  const ajanlatLista = <TimocomLista sorok={lista} aktivId={aktiv?.id ?? null} />;
+  const ajanlatLista = <TimocomLista sorok={lista.slice(0, 8)} aktivId={aktiv?.id ?? null} />;
 
+  const ti = TERVEK.findIndex((t) => t.n === terv);
+  const elozo = TERVEK[(ti + TERVEK.length - 1) % TERVEK.length].n, kovetkezo = TERVEK[(ti + 1) % TERVEK.length].n;
   const tervSor = (
     <nav className="flex flex-wrap items-center gap-1 rounded-xl bg-amber-50 px-2 py-1.5 text-xs ring-1 ring-amber-200" aria-label="Tervek">
-      <b className="mr-1 text-amber-900">Térkép + Ajánlat terv:</b>
+      <Link href={`/fuvarozas2/terkep?terv=${elozo}`} className="rounded-full px-2.5 py-1 text-base font-bold text-amber-900 hover:bg-amber-100" aria-label="Előző terv">‹</Link>
       {TERVEK.map((t) => (
-        <Link key={t.n} href={`/fuvarozas2/terkep?terv=${t.n}`}
+        <Link key={t.n} href={`/fuvarozas2/terkep?terv=${t.n}`} title={t.nev}
           className={cn("rounded-full px-2.5 py-1 font-semibold", t.n === terv ? "bg-amber-600 text-white" : "text-amber-900 hover:bg-amber-100")}>
-          {t.n} · {t.nev}
+          {t.n === terv ? `${t.n} · ${t.nev}` : t.n}
         </Link>
       ))}
-      <span className="ml-auto text-amber-800">A végleges lapon a térkép saját címsora eltűnik: a kalkulátor útvonalát rajzolja.</span>
+      <Link href={`/fuvarozas2/terkep?terv=${kovetkezo}`} className="rounded-full px-2.5 py-1 text-base font-bold text-amber-900 hover:bg-amber-100" aria-label="Következő terv">›</Link>
+      <TervLapozo elozo={`/fuvarozas2/terkep?terv=${elozo}`} kovetkezo={`/fuvarozas2/terkep?terv=${kovetkezo}`} />
+      <span className="ml-auto text-amber-800">← → billentyűvel is lapozhatsz · a végleges lapon a térkép a kalkulátor útvonalát rajzolja</span>
     </nav>
   );
 
@@ -166,6 +177,64 @@ export default async function Page({ searchParams }: {
             {p === "kalk" ? kalkulator : p === "merre" ? merre : <>{befogado}{ajanlatLista}</>}
           </div>
         </aside>
+      </div>
+    );
+  } else if (terv === "6") {
+    tartalom = (
+      <div className="grid h-[calc(100vh-10rem)] min-h-[560px] grid-cols-[340px_minmax(0,1fr)_420px] gap-3">
+        <aside className={cn(SZUK, "flex flex-col gap-3 overflow-y-auto pr-1")}>{merre}</aside>
+        <Terkep className="h-full" />
+        <aside className={cn(SZUK, "flex flex-col gap-4 overflow-y-auto pr-1")}>{kalkulator}{befogado}{ajanlatLista}</aside>
+      </div>
+    );
+  } else if (terv === "7") {
+    tartalom = (
+      <div className="relative h-[calc(100vh-10rem)] min-h-[560px]">
+        <Terkep className="h-full" />
+        <details open className="absolute inset-x-3 bottom-3 max-h-[46%] overflow-hidden rounded-2xl bg-white/90 shadow-xl ring-1 ring-black/5 backdrop-blur-xl open:flex open:flex-col">
+          <summary className="cursor-pointer select-none px-4 py-2 text-sm font-bold">Ajánlat · kalkulátor és árlétra</summary>
+          <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 overflow-y-auto px-3 pb-3">
+            <div className={cn(SZUK, "flex flex-col gap-3")}>{kalkulator}</div>
+            <div className={cn(SZUK, "flex flex-col gap-3")}>{merre}{befogado}{ajanlatLista}</div>
+          </div>
+        </details>
+      </div>
+    );
+  } else if (terv === "8") {
+    tartalom = (
+      <div className="flex flex-col gap-3">
+        <section className="flex gap-2 overflow-x-auto pb-1" aria-label="Legutóbbi Timocom-ajánlatok">
+          {lista.slice(0, 10).map((a) => (
+            <Link key={a.id} href={`/fuvarozas2/terkep?terv=8&id=${a.id}`}
+              className={cn("min-w-[200px] rounded-xl bg-card px-3 py-2 text-xs shadow-[var(--shadow-card)] ring-1", aktiv?.id === a.id ? "ring-primary" : "ring-foreground/5")}>
+              <div className="truncate font-semibold">{a.ajanlat.helyek.length ? `${a.ajanlat.helyek[0].varos} → ${a.ajanlat.helyek[a.ajanlat.helyek.length - 1].varos}` : "Ajánlat"}</div>
+              <div className="truncate text-muted-foreground">{a.ajanlat.megbizo ?? ""}</div>
+            </Link>
+          ))}
+          <div className="min-w-[260px]">{befogado}</div>
+        </section>
+        <div className="grid h-[calc(100vh-15rem)] min-h-[500px] grid-cols-[480px_minmax(0,1fr)] gap-3">
+          <aside className={cn(SZUK, "flex flex-col gap-4 overflow-y-auto pr-1")}>{kalkulator}{merre}</aside>
+          <Terkep className="h-full" />
+        </div>
+      </div>
+    );
+  } else if (terv === "9") {
+    tartalom = (
+      <div className="grid h-[calc(100vh-10rem)] min-h-[560px] grid-cols-2 gap-3">
+        <Terkep className="h-full" />
+        <aside className={cn(SZUK, "flex flex-col gap-4 overflow-y-auto pr-1")}>{kalkulator}{merre}{befogado}{ajanlatLista}</aside>
+      </div>
+    );
+  } else if (terv === "10") {
+    tartalom = (
+      <div className="flex flex-col gap-3">
+        <section className="rounded-2xl bg-card p-3 shadow-[var(--shadow-card)]">{kalkulator}</section>
+        <Terkep className="h-[62vh] min-h-[440px]" />
+        <details className="rounded-2xl bg-card p-3 shadow-[var(--shadow-card)]">
+          <summary className="cursor-pointer text-sm font-bold">Merre keress · Timocom-ajánlatok</summary>
+          <div className="mt-3 flex flex-col gap-4">{merre}{befogado}{ajanlatLista}</div>
+        </details>
       </div>
     );
   } else {
