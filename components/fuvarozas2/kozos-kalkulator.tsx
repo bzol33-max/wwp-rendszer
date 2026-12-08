@@ -161,7 +161,11 @@ function Reszletek({ e, jarmuCimke }: { e: KozosEredmeny; jarmuCimke: string | n
   );
 }
 
-export function KozosKalkulator({ jarmuvek, kezdoMegallok }: { jarmuvek: { kod: string; cimke: string }[]; kezdoMegallok: string[] }) {
+export function KozosKalkulator({ jarmuvek, kezdoMegallok, terkepNelkul = false }: {
+  jarmuvek: { kod: string; cimke: string }[]; kezdoMegallok: string[];
+  /** A Térkép + Ajánlat tervekben (2026-12-08) a 3D térkép mellett a saját lapos térkép elmarad. */
+  terkepNelkul?: boolean;
+}) {
   const [megallok, setMegallok] = useState<Megallo[]>(() => {
     const k = kezdoMegallok.filter((x) => x.trim());
     const alap = k.length >= 2 ? k.map((x) => ujMegallo(x)) : [ujMegallo(k[0] ?? ""), ujMegallo()];
@@ -298,10 +302,12 @@ export function KozosKalkulator({ jarmuvek, kezdoMegallok }: { jarmuvek: { kod: 
         </div>
       </form>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
-        <div className="rounded-2xl border border-foreground/10 bg-card p-3">
-          <RouteMap routes={utvonalak} />
-        </div>
+      <div className={cn("grid gap-4 lg:items-start", !terkepNelkul && "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]")}>
+        {terkepNelkul ? null : (
+          <div className="rounded-2xl border border-foreground/10 bg-card p-3">
+            <RouteMap routes={utvonalak} />
+          </div>
+        )}
         {kijelolt ? (
           <Reszletek e={kijelolt.e} jarmuCimke={jarmuCimke(kijelolt.e.jarmuKod)} />
         ) : (
