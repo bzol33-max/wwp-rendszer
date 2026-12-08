@@ -92,6 +92,7 @@
   .ms b{font-weight:600} .ms .fstop{flex:none;box-shadow:none;margin-top:1px} .ms.kesz{opacity:.55}
   #credit{position:absolute;right:30px;bottom:122px;font-size:11px;color:var(--mf);background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;z-index:3}
   @media (max-width:1100px){.kpis{display:none}}
+html.beagyazva #top h1,html.beagyazva #backLink,html.beagyazva #chain,html.beagyazva #add,html.beagyazva #rev,html.beagyazva #home,html.beagyazva #go{display:none!important}
 </style>
 </head>
 <body>
@@ -238,7 +239,11 @@
   $('#add').onclick=()=>{const c=readStops(true);if(c.length>=10){setStatus('A HU-GO tervező legfeljebb 10 megállót enged.',true);return;}c.push('');renderStops(c);chain.querySelectorAll('input')[c.length-1].focus();};
   $('#rev').onclick=()=>renderStops(readStops(true).reverse());
   $('#home').onclick=()=>{const c=readStops(false);if(c.length&&c[c.length-1]!==c[0]&&c.length<10){c.push(c[0]);renderStops(c);}};
-  renderStops(store.get('stops',['4234 Szakoly','']));
+  // 2026-12-08: a Térkép · Ajánlat lapon (?beagyazva=1) a megállókat a lap kalkulátora adja
+  // (postMessage, azonos eredet) — a saját címsor rejtve, a mentett megállók nem töltődnek be.
+  const BEAGYAZVA=new URLSearchParams(location.search).has('beagyazva');
+  if(BEAGYAZVA){document.documentElement.classList.add('beagyazva');renderStops(['','']);}
+  else renderStops(store.get('stops',['4234 Szakoly','']));
   $('#cons').value=store.get('cons',28); $('#maxEmpty').value=store.get('maxEmpty',100);
 
   // ---------- HU-GO
@@ -289,7 +294,7 @@
 
   async function calc(){
     if(!ready){pendingCalc=true;return;}
-    const names=readStops(false); store.set('stops',readStops(true));
+    const names=readStops(false); if(!BEAGYAZVA) store.set('stops',readStops(true));
     if(names.length<2){setStatus('Adj meg legalább két címet.',true);return;}
     if(names.length>10){setStatus('A HU-GO tervező legfeljebb 10 megállót enged.',true);return;}
     stop(); $('#go').disabled=true;
@@ -543,6 +548,18 @@
   function closeTruck(){openKey=null;$('#truckCard').classList.remove('show');}
   $('#kClose').onclick=closeTruck; $('#kRoute').onclick=()=>openKey&&fitFleet(openKey);
   $('#kZoom').onclick=()=>{const g=gpsPos[openKey]; if(g) map.flyTo({center:[g.lon,g.lat],zoom:14,pitch:60,duration:1600});};
+
+  // ---------- 2026-12-08: a Térkép · Ajánlat lap kalkulátora küldi a kijelölt útvonal megállóit.
+  if(BEAGYAZVA){
+    window.addEventListener('message',e=>{
+      if(e.origin!==location.origin||!e.data||e.data.tipus!=='wwp-utvonal') return;
+      const m=Array.isArray(e.data.megallok)?e.data.megallok.filter(x=>x&&isFinite(x.lat)&&isFinite(x.lon)).slice(0,10):[];
+      if(m.length<2) return;
+      const nevek=m.map((x,i)=>{const n=(String(x.label||'').trim()||(x.lat+','+x.lon));geoCache[n.toLowerCase()]={lat:+x.lat,lon:+x.lon,name:n};return n;});
+      renderStops(nevek); calc();
+    });
+    try{window.parent.postMessage({tipus:'wwp-terkep-kesz'},location.origin);}catch(_){}
+  }
 })();
 </script>
 </body>

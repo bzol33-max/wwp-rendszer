@@ -8,7 +8,6 @@
 // ajánlatának minősítése) egyben. A számolás szerver-oldali: szamoljKozosKalkulaciot.
 
 import { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import { searchAddressSuggestions } from "@/lib/fuvarozas/idovonal-akciok";
 import { szamoljKozosKalkulaciot, type KozosEredmeny } from "@/lib/fuvarozas2/kalkulator";
@@ -16,11 +15,6 @@ import type { GeocodedAddress } from "@/lib/fuvarozas/utdijkalkulacio";
 import { cn } from "@/lib/utils";
 import { ArLetraTabla } from "@/components/fuvarozas2/ar-letra";
 
-// A Leaflet a böngésző `window`-ját használja betöltéskor: csak kliensen.
-const RouteMap = dynamic(() => import("@/components/fuvarozas/route-map").then((m) => m.RouteMap), {
-  ssr: false,
-  loading: () => <div className="flex h-72 w-full items-center justify-center rounded-lg border text-xs text-muted-foreground">Térkép betöltése…</div>,
-});
 
 const ft = (n: number | null | undefined) => (n == null ? "—" : `${new Intl.NumberFormat("hu-HU").format(Math.round(n))} Ft`);
 const szam = (n: number) => new Intl.NumberFormat("hu-HU").format(Math.round(n));
@@ -161,10 +155,10 @@ function Reszletek({ e, jarmuCimke }: { e: KozosEredmeny; jarmuCimke: string | n
   );
 }
 
-export function KozosKalkulator({ jarmuvek, kezdoMegallok, terkepNelkul = false }: {
+export function KozosKalkulator({ jarmuvek, kezdoMegallok, onKijelolt }: {
   jarmuvek: { kod: string; cimke: string }[]; kezdoMegallok: string[];
-  /** A Térkép + Ajánlat tervekben (2026-12-08) a 3D térkép mellett a saját lapos térkép elmarad. */
-  terkepNelkul?: boolean;
+  /** A kijelölt (vagy épp kiszámolt) útvonal megállói — a 3D térkép ebből rajzol. */
+  onKijelolt?: (megallok: { label: string; lat: number; lon: number }[]) => void;
 }) {
   const [megallok, setMegallok] = useState<Megallo[]>(() => {
     const k = kezdoMegallok.filter((x) => x.trim());
@@ -240,26 +234,16 @@ export function KozosKalkulator({ jarmuvek, kezdoMegallok, terkepNelkul = false 
   }
 
   const kijelolt = csempek.find((c) => c.id === kivalasztott) ?? csempek[csempek.length - 1] ?? null;
+  // A kijelölt útvonal a hívóhoz (3D térkép). Csak akkor szól, ha a megállók változtak.
+  const kijeloltAlairas = kijelolt ? kijelolt.e.stops.map((p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`).join("|") : "";
+  const kuldo = useRef(onKijelolt);
+  useEffect(() => { kuldo.current = onKijelolt; });
+  useEffect(() => {
+    if (!kijelolt || !kuldo.current) return;
+    kuldo.current(kijelolt.e.stops.map((p) => ({ label: p.label, lat: p.lat, lon: p.lon })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- az aláírás változása a jel
+  }, [kijeloltAlairas]);
   const jarmuCimke = (kod: string | null) => (kod ? jarmuvek.find((j) => j.kod === kod)?.cimke ?? kod : null);
-
-  // Élő előnézet: a javaslatból kiválasztott címek azonnal a térképre kerülnek.
-  const elonezet = megallok
-    .map((m, i) => ({ m, i }))
-    .filter(({ m }) => m.point)
-    .map(({ m, i }) => ({ role: megalloCimke(i, megallok.length), label: m.point!.label, lon: m.point!.lon, lat: m.point!.lat }));
-  const alairas = (l: { lon: number; lat: number }[]) => l.map((p) => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`).join("|");
-  const utvonalak = [
-    ...csempek.map((c) => ({
-      id: c.id,
-      color: szin(c.id),
-      stops: c.e.stops.map((s, i) => ({ role: megalloCimke(i, c.e.stops.length), label: s.label, lon: s.lon, lat: s.lat })),
-      geometryLonLat: c.e.route.geometryLonLat,
-      kiemelt: c.id === kijelolt?.id,
-    })),
-    ...(elonezet.length >= 2 && !csempek.some((c) => alairas(c.e.stops) === alairas(elonezet))
-      ? [{ id: -1, color: "#94a3b8", stops: elonezet, geometryLonLat: null as [number, number][] | null }]
-      : []),
-  ];
 
   return (
     <div className="flex flex-col gap-4">
@@ -302,12 +286,8 @@ export function KozosKalkulator({ jarmuvek, kezdoMegallok, terkepNelkul = false 
         </div>
       </form>
 
-      <div className={cn("grid gap-4 lg:items-start", !terkepNelkul && "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]")}>
-        {terkepNelkul ? null : (
-          <div className="rounded-2xl border border-foreground/10 bg-card p-3">
-            <RouteMap routes={utvonalak} />
-          </div>
-        )}
+      {/* 2026-12-08: a kijelölt útvonalat a Térkép · Ajánlat lap 3D térképe rajzolja (onKijelolt). */}
+      <div className="grid gap-4">
         {kijelolt ? (
           <Reszletek e={kijelolt.e} jarmuCimke={jarmuCimke(kijelolt.e.jarmuKod)} />
         ) : (

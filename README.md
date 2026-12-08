@@ -7,7 +7,7 @@ Next.js 16 (App Router) + React 19 + PostgreSQL. Élesben a Railway-en fut, a `m
 | Útvonal | Mi ez | Kód |
 |---|---|---|
 | `/keszlet`, `/felvasarlas`, `/erkezes` | Raklapkészlet, felvásárlás, dolgozói mobil nézet | `lib/keszlet`, `components/keszlet` |
-| `/fuvarozas2`, `/m`, `/utvonaltervezo.html` | Fuvarozás (Kocsik: Ma + hét, Ajánlat · Térkép: Útvonaltervező · Megbízások · Pénz), mobil nézetek | `lib/fuvarozas`, `lib/fuvarozas2`, `lib/megbizasok`, `public/utvonaltervezo.html` |
+| `/fuvarozas2`, `/m`, `/utvonaltervezo.html` | Fuvarozás (Kocsik: Ma + hét · Megbízások · Térkép · Ajánlat: 3D Útvonaltervező + kalkulátor egy lapon · Pénz), mobil nézetek | `lib/fuvarozas`, `lib/fuvarozas2`, `lib/megbizasok`, `public/utvonaltervezo.html` |
 | `/jarmuvek` | Járművek törzsadata, okmányok, Ecofleet-telemetria | `lib/jarmuvek`, `lib/jarmu-telemetria` |
 | `/szamlak` | Számlák (Számlázz.hu-szinkron, kontókivonat-párosítás) | `lib/szamlak` |
 | `/dolgozok`, `/jelenlet` | Bérek, előlegek, jelenlét, feladatok | `lib/dolgozok`, `lib/jelenlet` |

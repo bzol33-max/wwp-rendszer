@@ -33,6 +33,8 @@ const nextConfig: NextConfig = {
       // lapok régi könyvjelzői a helyükre visznek.
       // A kézi kalkulátor az Ajánlat (Timocom) lapon; a ?honnan=&hova= továbbmegy.
       { source: "/fuvarozas2/kalkulator", destination: "/fuvarozas2/timocom", permanent: false },
+      // 2026-12-08: a Térkép és az Ajánlat egy lap (Térkép · Ajánlat) — a Térkép régi címe oda visz.
+      { source: "/fuvarozas2/terkep", destination: "/fuvarozas2/timocom", permanent: false },
       // Megszűnt (2026-10-12, Budaházi Zoltán): Diszpécser, GPS → Ma; Elszámolás → a Megbízások pénz-nézete.
       { source: "/fuvarozas2/diszpecser", destination: "/fuvarozas2", permanent: false },
       { source: "/fuvarozas2/gps", destination: "/fuvarozas2", permanent: false },

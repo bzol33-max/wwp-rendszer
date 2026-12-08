@@ -20,6 +20,7 @@ export type Alful = { href: string; label: string; csakFuvarozas?: boolean };
 export type Fofül = { kulcs: string; label: string; alfulek: Alful[] };
 
 // 2026-12-03 (Zoltán): öt főfül ebben a sorrendben — Kocsik · Megbízások · Térkép · Ajánlat · Pénz.
+// 2026-12-08: a Térkép és az Ajánlat egy főfül lett — Kocsik · Megbízások · Térkép · Ajánlat (egy lap) · Pénz.
 // Az Ajánlat a Kocsik alfüléből saját főfül lett; a hrefek és a `csakFuvarozas` jelölések nem változtak.
 export const FOFULEK: Fofül[] = [
   // 2026-10-12 (a tulajdonos: „régi és új lapok közt kell keresgetni”): minden
@@ -44,19 +45,13 @@ export const FOFULEK: Fofül[] = [
     ],
   },
   {
-    // 2026-11-18: az Útvonaltervező (public/utvonaltervezo.html, 3D térkép élő
-    // GPS-szel és a kocsik mai útjával). 2026-12-08 (Zoltán): nem nyílik külön
-    // oldalként — a /fuvarozas2/terkep lap a fülsor alatt, keretben mutatja.
-    kulcs: "terkep",
-    label: "Térkép",
-    alfulek: [{ href: "/fuvarozas2/terkep", label: "Útvonaltervező", csakFuvarozas: true }],
-  },
-  {
-    // Ajánlat: Timocom → WWP (a böngésző „→ WWP” gombja ide küld) + kézi kalkulátor
-    // + a kiürülő kocsik keresési irányai. A cím szándékosan /timocom marad.
+    // Térkép · Ajánlat (2026-12-08, Zoltán: a Térkép és az Ajánlat egy lap, „9 · Fele-fele”):
+    // balra a 3D Útvonaltervező (public/utvonaltervezo.html, keretben), jobbra Timocom → WWP
+    // (a böngésző „→ WWP” gombja ide küld) + kalkulátor + a kiürülő kocsik keresési irányai.
+    // A cím szándékosan /timocom marad; a régi /fuvarozas2/terkep ide irányít (next.config.ts).
     kulcs: "ajanlat",
-    label: "Ajánlat",
-    alfulek: [{ href: "/fuvarozas2/timocom", label: "Ajánlat", csakFuvarozas: true }],
+    label: "Térkép · Ajánlat",
+    alfulek: [{ href: "/fuvarozas2/timocom", label: "Térkép · Ajánlat", csakFuvarozas: true }],
   },
   {
     kulcs: "penz",

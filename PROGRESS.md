@@ -1,5 +1,10 @@
 # PROGRESS
 
+## 2026-12-08 — Térkép · Ajánlat egy lapon („9 · Fele-fele”, Zoltán választása 10 élő tervből)
+- A Térkép és az Ajánlat egy főfül: „Térkép · Ajánlat” (`/fuvarozas2/timocom`, a régi `/fuvarozas2/terkep` ide irányít). Balra a 3D Útvonaltervező keretben (`public/utvonaltervezo.html?beagyazva=1`), jobbra kalkulátor + Merre keress + ajánlat behozása + legutóbbi 8 Timocom-ajánlat. A fülsor megmarad, mint a Kocsik/Megbízások lapon.
+- Egy útszámítás: a kalkulátor kijelölt útvonalának megállóit `postMessage` adja át (`components/fuvarozas2/terkep-ajanlat.tsx`, `KozosKalkulator` `onKijelolt`), a térkép ugyanazzal a HU-GO-val (J5) rajzol — szakaszok, üres km radar, lejátszó, tachó, kocsik élő útja és műholdas megálló-nézet megmaradt. Beágyazva a térkép saját címsora rejtve, a mentett megállói nem töltődnek be. Önállóan megnyitva (`/utvonaltervezo.html`) a régi működés.
+- Használati napló (14 nap) alapján: a behozó leírása (egyszeri beállítás) csukva indul, a lista a legutóbbi 8 ajánlat. Kikerült a kalkulátor Leaflet-térképe (`components/fuvarozas/route-map.tsx` törölve; a leaflet csomag a proto miatt marad).
+
 ## 2026-12-08 — Megbízások kereső: nincs böngésző-kitöltés, kattintható, áttekinthetőbb lista
 - A böngésző saját kitöltése (telefonkönyv/névjegyek, korábbi keresések) feljött és rátakart a javaslatokra: a látható mező név nélküli sima szövegmező, autocomplete/1Password/LastPass tiltással, a súgóból kikerültek a „cég / város / számlaszám” szavak; a keresett szó rejtett `q` mezőben megy el. Az adatlap keresője ugyanígy.
 - Érintésnél a mező elhagyása nem zárja be a listát, ha a fókusz a javaslatra megy (a koppintás eddig elveszhetett).
