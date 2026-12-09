@@ -35,7 +35,11 @@ import { toroljGeokodCachet } from "@/lib/fuvarozas/erintes-felismeres";
 import { toroljIdovonalCachet } from "@/lib/fuvarozas/idovonal-cache";
 import { getUtvonalJelentes, rendszamKulcs } from "@/lib/fuvarozas/ecofleet";
 import { getLastDataCachelve } from "@/lib/ecofleet/kliens";
-import { kartyaEcofleetbol } from "@/lib/fuvarozas2/kocsi-kartya-ecofleet";
+import { idotartam, kartyaEcofleetbol } from "@/lib/fuvarozas2/kocsi-kartya-ecofleet";
+import { meddigErCachelve, type MeddigCel, type MeddigSor, type MeddigTacho } from "@/lib/fuvarozas2/meddig-er";
+import { tanultRakodas, type TanultRakodasIdo } from "@/lib/fuvarozas/eta-lanc";
+import { tanultRakodasIdok } from "@/lib/fuvarozas/menetido-tanulas";
+import { geokodolCachelve as geokodHaza } from "@/lib/fuvarozas/erintes-felismeres";
 import { cachelve } from "@/lib/fuvarozas/idovonal-cache";
 import { kovetkezoMunkanapISO } from "@/lib/fuvarozas/idozona";
 import { findJarmuByKod, type JarmuSzin } from "@/lib/fuvarozas/vehicles";
@@ -104,6 +108,8 @@ export type MaKocsiAllapot = { szoveg: string; szin: "mint" | "amber" | "red" | 
 
 export type { TukorSor, TukorAllas } from "@/lib/fuvarozas2/ma-tukor";
 
+export type MeddigKijelzes = { cel: string; ok: boolean; ido: string; marad: string | null; hianyKm: number | null; hol: string | null; cim: string };
+
 export type MaKocsi = {
   kod: string | null;
   cimke: string;
@@ -115,6 +121,8 @@ export type MaKocsi = {
   rakomanyCim?: string | null;
   kartyaNev?: string | null;
   allasSzoveg?: string | null;
+  /** „Meddig ér ma” (2026-12-09): haza (Szakoly), és ha a napzárás más hely felé visz, oda is. */
+  meddig?: MeddigKijelzes[];
   sofor: string | null;
   /** Ha a kocsi még nem üzemel („gyártás alatt”, „még nincs beállítva”). */
   helykitolto: string | null;
@@ -814,6 +822,7 @@ export async function getMaVaszon(): Promise<MaVaszon> {
   // Hétvégén / ünnepen nincs „ma nincs fuvar” szalag (szombaton ritkán, vasárnap soha nem megyünk).
   const maPihenonap = pihenoNapE(ma) || !munkanap(ma);
 
+  const meddigAdat = new Map<string, { honnan: { lat: number; lon: number }; tacho: MeddigTacho }>();
   const kocsik: MaKocsi[] = osszesJarmu.map((j) => {
     const torzs = findJarmuByKod(j.kod, jarmuLista);
     const becenev = torzs?.sofor ?? null;
@@ -870,6 +879,19 @@ export async function getMaVaszon(): Promise<MaVaszon> {
     // Álló kocsinál (nem „Vezetés”) a hátralévő vezetési idő nem fogy: 3 óráig a régebbi tachó-adat is érvényes
     // (az Ecofleet állás közben ritkán küld — Micó a lerakón 21 perces adattal „—”-t kapott, 2026-12-07).
     const tachoAll = !!tachoT?.allapot && !/vezet/i.test(tachoT.allapot);
+    if (eco && ke?.tachoSajat && ke.napKezdete) {
+      const e = eco as { latitude?: unknown; longitude?: unknown; tcoData?: Record<string, unknown> };
+      const t = e.tcoData ?? {};
+      const perc = (v: unknown) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Math.round(Number(v) / 60));
+      const hatra = perc(t.drivetimeLeftDay);
+      const lat = Number(e.latitude), lon = Number(e.longitude);
+      if (hatra != null && Number.isFinite(lat) && Number.isFinite(lon) && lat !== 0) {
+        meddigAdat.set(j.kod, {
+          honnan: { lat, lon },
+          tacho: { hatraPerc: hatra, szunetigPerc: perc(t.nextDrivingBreak), muszakPerc: perc(t.remainingShiftTime), hosszabbithat: Number(t.countOfExtendedDrives ?? 2) < 2 },
+        });
+      }
+    }
     const tk = tachoKijelzes(tachoT, most) ?? (tachoAll ? tachoKijelzes(tachoT, most, 180) : null);
     // Ha van tachó (friss, vagy álló kocsinál a korával), a fő sor abból jön — a GPS-becslés csak tartalék.
     const tm = maTachoSor(tachoT, most);
@@ -961,6 +983,42 @@ export async function getMaVaszon(): Promise<MaVaszon> {
       }),
     };
   });
+  // „Meddig ér ma”: a mai nyitott megállókon át haza (Szakoly), és ha az aktuális fuvar
+  // későbbi napon zárul (pl. holnapi lerakó), a napzárás helye felé is.
+  if (meddigAdat.size > 0) {
+    const tanult = await tanultRakodasIdok().catch(() => [] as TanultRakodasIdo[]);
+    const haza = await geokodHaza("Szakoly, Rákóczi utca 26").catch(() => null);
+    const fuvarNap = new Map(sorok.map((s) => [s.id, s]));
+    await Promise.all(kocsik.map(async (k) => {
+      const adat = k.kod ? meddigAdat.get(k.kod) : undefined;
+      if (!adat || !haza) return;
+      // Az aktuális fuvar: az első, amelynek van nyitott megállója a tükörben.
+      const nyitottSorok = k.sorok.filter((r): r is Extract<TukorSor, { tipus: "megallo" }> => r.tipus === "megallo" && r.allapot !== "kesz");
+      const aktId = nyitottSorok[0]?.fuvarId ?? null;
+      const f = aktId ? fuvarNap.get(aktId) : undefined;
+      const db = nyitottSorok.filter((r) => r.fuvarId === aktId).length;
+      const nyitott = aktId ? [...(megalloMap.get(aktId) ?? [])].sort((a, b) => a.sorszam - b.sorszam).slice(-db) : [];
+      const napja = (g: MegalloSor) => g.tervezett_nap ?? (g.tipus === "felrako" ? f?.felrakas_nap : f?.lerakas_nap) ?? ma;
+      const pontok = await Promise.all(nyitott.map(async (g) => ({ g, hely: await geokodHaza(g.cim_nyers).catch(() => null) })));
+      const ervenyes = pontok.filter((x): x is { g: MegalloSor; hely: NonNullable<typeof x.hely> } => !!x.hely);
+      const rakodas = (g: MegalloSor) => tanultRakodas(g.telepules ?? g.cim_nyers, g.cim_nyers, tanult) ?? 45;
+      // A kocsi most a megállón áll: a rakodásból hátralévő rész az indulás előtt.
+      const elso = nyitottSorok.find((r) => r.fuvarId === aktId);
+      const ottAll = elso?.allapot === "most" && ervenyes[0];
+      const erkezett = ottAll ? idobelyeg(ervenyes[0].g.gps_erkezes ?? ervenyes[0].g.sofor_megerkezett_at) : null;
+      const kezdo = ottAll ? Math.max(0, rakodas(ervenyes[0].g) - (erkezett ? percKulonbseg(most, erkezett) : 0)) : 0;
+      const utana = ottAll ? ervenyes.slice(1) : ervenyes;
+      const kozbenso = (lista: typeof ervenyes) => lista.map((x) => ({ pont: { lat: x.hely.lat, lon: x.hely.lon }, rakodasPerc: rakodas(x.g) }));
+      const celok: MeddigCel[] = [{ nev: "Haza", pont: { lat: haza.lat, lon: haza.lon }, kozbenso: kozbenso(utana.filter((x) => napja(x.g) <= ma)), kezdoVarakozasPerc: kezdo }];
+      const utolso = utana[utana.length - 1];
+      if (utolso && napja(utolso.g) > ma && !/szakoly/i.test(utolso.g.cim_nyers)) {
+        const nev = varosNev(utolso.g.cim_nyers) ?? utolso.g.telepules ?? "Következő hely";
+        celok.push({ nev, pont: { lat: utolso.hely.lat, lon: utolso.hely.lon }, kozbenso: kozbenso(utana.slice(0, -1)), kezdoVarakozasPerc: kezdo });
+      }
+      const eredmenyek = await Promise.all(celok.map((c) => meddigErCachelve(k.kod ?? "", adat.honnan, c, adat.tacho, most)));
+      k.meddig = eredmenyek.filter((x): x is MeddigSor => !!x).map((x) => meddigKijelzes(x));
+    }));
+  }
   while (kocsik.length < KOCSI_OSZLOP) {
     kocsik.push({
       kod: null, cimke: `${kocsik.length + 1}. kocsi`, sofor: null, helykitolto: "még nincs beállítva",
@@ -1131,4 +1189,17 @@ export async function visszavonNyugtat(kulcs: string): Promise<{ ok: true } | { 
   );
   revalidatePath("/fuvarozas2");
   return { ok: true };
+}
+
+function meddigKijelzes(m: MeddigSor): MeddigKijelzes {
+  const r = m.eredmeny;
+  const h = m.hosszabbitva;
+  const hossz = h ? (h.hazaer ? `\nA heti 10 órás hosszabbítással odaér ~${ORA(h.erkezes)}.` : `\nA heti 10 órás hosszabbítással: ${h.hol ?? "?"} környékéig, még ${h.hianyKm} km.`) : "";
+  const cel = m.cel === "Haza" ? "Szakoly" : m.cel;
+  if (r.hazaer) {
+    return { cel: m.cel, ok: true, ido: ORA(r.erkezes), marad: idotartam(r.maradPerc), hianyKm: null, hol: null,
+      cim: `${cel}: odaér ~${ORA(r.erkezes)} (${r.osszKm} km), marad ${idotartam(r.maradPerc)} vezetés.\nHU-GO útvonal × tanult menetidő-szorzó, kötelező szünettel, a mai megállók rakodásával; a tachó szerinti vezethető idővel.` };
+  }
+  return { cel: m.cel, ok: false, ido: ORA(r.vegeIdo), marad: null, hianyKm: r.hianyKm, hol: m.hol,
+    cim: `${cel}: nem ér oda ma. A vezetési idő ~${ORA(r.vegeIdo)}-kor fogy el${m.hol ? ` ${m.hol} környékén` : ""}, még ${r.hianyKm} km hiányzik (${r.osszKm} km-ből).${hossz}\nHU-GO útvonal × tanult menetidő-szorzó, kötelező szünettel, a mai megállók rakodásával; a tachó szerinti vezethető idővel.` };
 }

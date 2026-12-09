@@ -4555,3 +4555,9 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - Ok: a „kezdett” a GPS-utakból jött, de az Ecofleet csak lezárt utat ad vissza — az első út végéig „—” állt (reggel mindkét vezető kocsinál).
 - Javítás: elsődlegesen a tachó napkezdete (tcoData.startOfDay, csak a kocsi saját tachójából és csak ha mai), tartaléknak a GPS. Teszt: `teszt-kocsi-kartya-ecofleet` 30 ok.
 - Nyitott: a „km ma” ugyanezért 0 az első út végéig (GPS-utakból jön).
+
+## 2026-12-09 — Kocsikártya „Meddig ér ma” (HAZA sor, terv 3)
+- HU-GO útvonal a kocsi élő GPS-helyétől: haza (Szakoly) a mai nyitott megállókon át; ha az aktuális fuvar későbbi napon zárul (pl. holnapi lerakó), oda is (második sor a lerakó városával).
+- Idő: tachó (drivetimeLeftDay, nextDrivingBreak, remainingShiftTime), kötelező 45 p szünet, műszak vége, a megállók tanult rakodási ideje (nincs: 45 p), HU-GO × tanult menetidő-szorzó. Súgóban: meddig jutna a heti 10 órás hosszabbítással (ha countOfExtendedDrives < 2).
+- Csak dolgozó kocsinál (a tachó szerint ma kezdett, saját tachó). Kocsinként/célonként 10 percig gyorsítótár; a lap nem vár a HU-GO-ra, ha van korábbi érték.
+- Új: `meddig-er-alap.ts` (tiszta), `meddig-er.ts` (HU-GO + cache), `teszt-meddig-er` 16 ok. Élő próba 14:02: Micó Ikrénytől 409 km, 3 ó 7 p vezethető → Nagyút (M3), 162 km hiányzik.

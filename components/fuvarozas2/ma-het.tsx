@@ -578,6 +578,20 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
             </div>
           ))}
         </div>
+        {/* „Meddig ér ma” (2026-12-09, „3 · HAZA sor”): haza mindig, a napzárás helye felé is, ha más. Mind a 4 kártyán ott a HAZA sor. */}
+        {(k.meddig?.length ? k.meddig : [null]).map((m, i) => (
+          <div
+            key={m?.cel ?? i}
+            title={m?.cim ?? "Hazaér-e ma a tachó szerinti vezethető idővel — csak dolgozó kocsinál, élő GPS- és tachó-adattal"}
+            className={cn("flex items-center gap-2 whitespace-nowrap border-t border-white/12 px-2.5 py-1 text-[13px] text-white",
+              m == null ? "bg-[#13222e]" : m.ok ? "bg-[rgba(46,160,90,.30)]" : "bg-[rgba(230,120,40,.32)]")}
+          >
+            <b className="shrink-0 text-[11px] uppercase tracking-wide opacity-80">{m == null || m.cel === "Haza" ? "Haza" : m.cel}</b>
+            {m == null ? <b className="opacity-70">—</b>
+              : m.ok ? (<><b>✓ ~{m.ido}</b><span className="truncate opacity-85">marad {m.marad}</span></>)
+              : (<><b className="shrink-0">✗ {m.hianyKm} km hiányzik</b><span className="truncate opacity-85">vége ~{m.ido}{m.hol ? ` · ${m.hol}` : ""}</span></>)}
+          </div>
+        ))}
       </header>
 
       {jelzesek.length ? (
