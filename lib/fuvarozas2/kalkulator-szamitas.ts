@@ -79,6 +79,12 @@ export type KozosBemenet = {
    * (Zoltán, 2026-10-06: „csak a beírt út távolságával számoljon”).
    */
   telephelyrol?: boolean;
+  /**
+   * Honnan indul a kocsi (2026-12-09): ha meg van adva, az üres odaút innen számít az első
+   * megállóig (a telephely helyett) — pl. ahol a kocsi az előző fuvarját befejezi. Szöveg vagy
+   * koordinátás cím. Ilyenkor a hazaút (utolsó megálló → telephely) is számít, hacsak nincs visszfuvar.
+   */
+  indulas?: GeocodedAddress | string | null;
 };
 
 export type KozosEredmeny = {
@@ -110,6 +116,10 @@ export type KozosEredmeny = {
   vanVisszfuvar: boolean;
   /** Beszámolta-e a telephelyi üres km-t. (Régi, tárolt eredményekben hiányzik — azokban igen.) */
   telephelyrol?: boolean;
+  /** Az indulási hely, ha nem a telephelyről indult (2026-12-09). */
+  indulas?: GeocodedAddress | null;
+  /** Az üres szakaszok a térképhez: odaút (indulás → első megálló) és hazaút (utolsó → telephely), ha számoltuk. */
+  uresPontok?: { oda: GeocodedAddress | null; haza: GeocodedAddress | null };
   figyelmeztetesek: string[];
 };
 
@@ -138,8 +148,18 @@ export async function kozosKalkulacio(bemenet: KozosBemenet): Promise<{ ok: true
   // Üres szakaszok: telephely → első megálló, és (ha nincs visszfuvar) utolsó megálló → telephely.
   let uresKm = 0, uresUtdij = 0, uresPerc = 0;
   const uresReszek: string[] = [];
-  const telephelyrol = bemenet.telephelyrol !== false;
+  let indulas: GeocodedAddress | null = null;
+  if (bemenet.indulas && (typeof bemenet.indulas !== "string" || bemenet.indulas.trim())) {
+    try {
+      indulas = typeof bemenet.indulas === "string" ? await geocodeAddress(bemenet.indulas.trim()) : bemenet.indulas;
+    } catch {
+      figyelmeztetesek.push("Az indulási hely nem található — az odaút üres km-je nélkül a kalkuláció optimista.");
+    }
+  }
+  // Megadott indulási hely: az odaút onnan, a hazaút a telephelyre — ehhez kell a telephely.
+  const telephelyrol = bemenet.telephelyrol !== false || indulas != null;
   let telephely: GeocodedAddress | null = null;
+  let uresOda: GeocodedAddress | null = null, uresHaza: GeocodedAddress | null = null;
   if (!telephelyrol) {
     uresReszek.push("telephelyi üres km nincs beszámítva — csak a beírt út");
   } else {
@@ -152,19 +172,25 @@ export async function kozosKalkulacio(bemenet: KozosBemenet): Promise<{ ok: true
       figyelmeztetesek.push("A telephely címe nem található — az üres km nélkül a kalkuláció optimista.");
     }
   }
-  if (telephely) {
+  const odaInnen = indulas ?? telephely;
+  if (odaInnen) {
+    const nev = indulas ? indulas.label : "telephely";
     try {
-      const oda = await pontbolPontba(telephely, stops[0]);
+      const oda = await pontbolPontba(odaInnen, stops[0]);
       uresKm += oda.km; uresUtdij += oda.utdij; uresPerc += oda.perc;
-      uresReszek.push(`telephely → első megálló ${Math.round(oda.km)} km`);
+      uresReszek.push(`${nev} → első megálló ${Math.round(oda.km)} km`);
+      uresOda = odaInnen;
     } catch {
-      figyelmeztetesek.push("A telephely → első megálló üres szakasz nem számolható — nélküle a kalkuláció optimista.");
+      figyelmeztetesek.push(`A ${nev} → első megálló üres szakasz nem számolható — nélküle a kalkuláció optimista.`);
     }
+  }
+  if (telephely) {
     if (!bemenet.vanVisszfuvar) {
       try {
         const vissza = await pontbolPontba(stops[stops.length - 1], telephely);
         uresKm += vissza.km; uresUtdij += vissza.utdij; uresPerc += vissza.perc;
         uresReszek.push(`utolsó megálló → telephely ${Math.round(vissza.km)} km`);
+        uresHaza = telephely;
       } catch {
         figyelmeztetesek.push("Az utolsó megálló → telephely hazaút nem számolható — nélküle a kalkuláció optimista.");
       }
@@ -209,6 +235,7 @@ export async function kozosKalkulacio(bemenet: KozosBemenet): Promise<{ ok: true
       gazolaj,
       onkoltseg, letra, arfolyamCimke: arf ? `MNB ${arf.ft.toLocaleString("hu-HU", { maximumFractionDigits: 2 })} Ft/EUR (${arf.nap})` : null, megbizoiAjanlat,
       jarmuKod: bemenet.jarmuKod ?? null, vanVisszfuvar: !!bemenet.vanVisszfuvar, telephelyrol,
+      indulas, uresPontok: { oda: uresOda, haza: uresHaza },
       figyelmeztetesek,
     },
   };

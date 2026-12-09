@@ -63,8 +63,8 @@ async function pontok(cimek: string[], vegso: number): Promise<Map<string, Pont 
 
 const hhmm = (iso: string) => iso.slice(11, 16);
 
-/** A kocsi felszabadulása az ütemterv utolsó valódi fuvarjából. */
-function szabadBol(k: TervezesHet["kocsik"][number], ma: string, most: string, telephely: { varos: string; pont: Pont | null }): KeresSzabad | null {
+/** A kocsi felszabadulása az ütemterv utolsó valódi fuvarjából. (2026-12-09: a kalkulátor indulási javaslata is ezt használja — indulas-javaslat.ts.) */
+export function szabadBol(k: TervezesHet["kocsik"][number], ma: string, most: string, telephely: { varos: string; pont: Pont | null }): KeresSzabad | null {
   const fuvarok = (k.utemterv?.fuvarok ?? []).filter((f) => !f.id.startsWith("bej:") && f.megallok.length > 0);
   const vege = (f: (typeof fuvarok)[number]) => f.megallok[f.megallok.length - 1].tavozas;
   const utolso = [...fuvarok].sort((a, b) => vege(a).localeCompare(vege(b))).pop();

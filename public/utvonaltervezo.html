@@ -556,6 +556,10 @@ html.beagyazva #top h1,html.beagyazva #backLink,html.beagyazva #chain,html.beagy
       const m=Array.isArray(e.data.megallok)?e.data.megallok.filter(x=>x&&isFinite(x.lat)&&isFinite(x.lon)).slice(0,10):[];
       if(m.length<2) return;
       const nevek=m.map((x,i)=>{const n=(String(x.label||'').trim()||(x.lat+','+x.lon));geoCache[n.toLowerCase()]={lat:+x.lat,lon:+x.lon,name:n};return n;});
+      // 2026-12-09: a kalkulátor üres odaútja / hazaútja szaggatott „Üres” szakasz a térképen.
+      const ures=Array.isArray(e.data.ures)?e.data.ures:[];
+      for(let i=0;i<nevek.length-1;i++){const k=nevek[i].toLowerCase()+'→'+nevek[i+1].toLowerCase(); if(ures[i]) legTypes[k]='E'; else if(legTypes[k]==='E') delete legTypes[k];}
+      store.set('legTypes',legTypes);
       renderStops(nevek); calc();
     });
     try{window.parent.postMessage({tipus:'wwp-terkep-kesz'},location.origin);}catch(_){}

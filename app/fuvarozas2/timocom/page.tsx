@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 // ?honnan=…&hova=… az első két megálló — pl. a Tervezés „Kalkulátor ezzel a réssel”).
 // 2026-12-09 (Zoltán): a „Merre keress fuvart?” irányai (Q2, 2026-10-17) megszűntek — a Kocsik
 // lap „fuvart keresek” és Rés linkje ?honnan=…&hova=… címmel tölti ki a kalkulátort.
-export default async function Page({ searchParams }: { searchParams: Promise<{ id?: string; honnan?: string; hova?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ id?: string; honnan?: string; hova?: string; indulas?: string; kocsi?: string }> }) {
   const sp = await searchParams;
   const [aktiv, jarmuvek] = await Promise.all([
     sp.id ? getTimocomAjanlat(sp.id) : Promise.resolve(null),
@@ -38,14 +38,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
           jarmuvek={jarmuvek}
           kalkulatorKulcs={aktiv.id}
           kezdoMegallok={aktiv.ajanlat.helyek.map(kalkulatorMegallo)}
+          felrakasNap={(aktiv.ajanlat.helyek.find((h) => h.tipus === "fel") ?? aktiv.ajanlat.helyek[0])?.datumTol ?? null}
           felette={<TimocomAjanlatKartya sor={aktiv} />}
           alatta={alatta}
         />
       ) : (
         <TerkepAjanlat
           jarmuvek={jarmuvek}
-          kalkulatorKulcs={`kezi-${honnan}-${hova}`}
+          kalkulatorKulcs={`kezi-${honnan}-${hova}-${sp.indulas ?? ""}`}
           kezdoMegallok={[honnan, hova]}
+          kezdoIndulas={sp.indulas ? { hely: sp.indulas.slice(0, 200), kocsi: sp.kocsi?.slice(0, 40) ?? null } : null}
           felette={sp.id ? <p className="text-sm text-muted-foreground">Ez az ajánlat nem található.</p> : null}
           alatta={alatta}
         />

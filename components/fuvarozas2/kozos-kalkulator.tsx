@@ -7,10 +7,10 @@
 // mért fogyasztás, önköltség, árlétra +10/20/30% Ft-ban és EUR-ban, a megbízó
 // ajánlatának minősítése) egyben. A számolás szerver-oldali: szamoljKozosKalkulaciot.
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { searchAddressSuggestions } from "@/lib/fuvarozas/idovonal-akciok";
-import { szamoljKozosKalkulaciot, type KozosEredmeny } from "@/lib/fuvarozas2/kalkulator";
+import { getIndulasJavaslat, szamoljKozosKalkulaciot, type IndulasJavaslat, type KozosEredmeny } from "@/lib/fuvarozas2/kalkulator";
 import type { GeocodedAddress } from "@/lib/fuvarozas/utdijkalkulacio";
 import { cn } from "@/lib/utils";
 import { ArLetraTabla } from "@/components/fuvarozas2/ar-letra";
@@ -36,6 +36,16 @@ const TAROLO = "wwp-f2-kalkulator-csempek";
 
 type Csempe = { id: number; e: KozosEredmeny };
 type Megallo = { id: number; value: string; point: GeocodedAddress | null };
+
+/** "YYYY-MM-DD" → „ma” / „holnap” / „12.11.” (a böngésző helyi napja szerint). */
+function napCimke(nap: string): string {
+  const d = new Date();
+  const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  if (nap === iso(d)) return "ma";
+  d.setDate(d.getDate() + 1);
+  if (nap === iso(d)) return "holnap";
+  return `${nap.slice(5, 7)}.${nap.slice(8, 10)}.`;
+}
 
 let szamlalo = 0;
 const ujId = () => ++szamlalo;
@@ -114,7 +124,7 @@ function Reszletek({ e, jarmuCimke }: { e: KozosEredmeny; jarmuCimke: string | n
         <h3 className="font-bold">{e.stops.map((s) => s.label).join(" → ")}</h3>
         {e.netto ? null : <p className="text-xs text-[var(--f2-amb)]">Régi számítás bruttó útdíjjal és gázolajárral — számold újra a nettó értékekhez.</p>}
         <p className="text-xs text-muted-foreground">
-          {jarmuCimke ?? "flotta-átlag"} · {e.telephelyrol === false ? "csak a beírt út" : e.vanVisszfuvar ? "telephelyről, visszfuvarral" : "telephelyről, hazaúttal"} · {e.napok} nap
+          {jarmuCimke ?? "flotta-átlag"} · {e.telephelyrol === false ? "csak a beírt út" : `${e.indulas ? `indul: ${e.indulas.label}` : "telephelyről"}, ${e.vanVisszfuvar ? "visszfuvarral" : "hazaúttal"}`} · {e.napok} nap
         </p>
       </div>
       <div>
@@ -156,21 +166,29 @@ function Reszletek({ e, jarmuCimke }: { e: KozosEredmeny; jarmuCimke: string | n
   );
 }
 
-export function KozosKalkulator({ jarmuvek, kezdoMegallok, onKijelolt }: {
+export function KozosKalkulator({ jarmuvek, kezdoMegallok, felrakasNap = null, kezdoIndulas = null, onKijelolt }: {
   jarmuvek: { kod: string; cimke: string }[]; kezdoMegallok: string[];
-  /** A kijelölt (vagy épp kiszámolt) útvonal megállói — a 3D térkép ebből rajzol. */
-  onKijelolt?: (megallok: { label: string; lat: number; lon: number }[]) => void;
+  /** Az ajánlat felrakási napja ("YYYY-MM-DD") — az indulási javaslathoz (melyik kocsi végez addig). */
+  felrakasNap?: string | null;
+  /** Előre kitöltött indulás (a Kocsik lap „fuvart keresek” linkjéből). */
+  kezdoIndulas?: { hely: string; kocsi: string | null } | null;
+  /** A kijelölt (vagy épp kiszámolt) útvonal megállói — a 3D térkép ebből rajzol; ures: szakaszonként üres-e (odaút, hazaút). */
+  onKijelolt?: (megallok: { label: string; lat: number; lon: number }[], ures: boolean[]) => void;
 }) {
   const [megallok, setMegallok] = useState<Megallo[]>(() => {
     const k = kezdoMegallok.filter((x) => x.trim());
     const alap = k.length >= 2 ? k.map((x) => ujMegallo(x)) : [ujMegallo(k[0] ?? ""), ujMegallo()];
     return k.length >= 2 ? [...alap, ujMegallo()] : alap;
   });
-  const [jarmu, setJarmu] = useState("");
+  const [jarmu, setJarmu] = useState(kezdoIndulas?.kocsi && jarmuvek.some((j) => j.kod === kezdoIndulas.kocsi) ? kezdoIndulas.kocsi : "");
   const [ajanlat, setAjanlat] = useState("");
   const [visszfuvar, setVisszfuvar] = useState(false);
-  // Alapból csak a beírt megállók közti távval számol (Zoltán, 2026-10-06).
-  const [telephelyrol, setTelephelyrol] = useState(false);
+  // Honnan indul a kocsi (2026-12-09): üresen csak a beírt út számít (Zoltán, 2026-10-06);
+  // kitöltve az odaút innen üresen + a hazaút a telephelyre (visszfuvar nélkül).
+  const [indulas, setIndulas] = useState<{ value: string; point: GeocodedAddress | null }>({ value: kezdoIndulas?.hely ?? "", point: null });
+  const indulasKezzel = useRef(!!kezdoIndulas?.hely);
+  const [javaslatok, setJavaslatok] = useState<IndulasJavaslat[] | null>(null);
+  const [javaslatToltes, setJavaslatToltes] = useState(false);
   const [szamol, setSzamol] = useState(false);
   const [csempek, setCsempek] = useState<Csempe[]>([]);
   const [betoltve, setBetoltve] = useState(false);
@@ -221,7 +239,8 @@ export function KozosKalkulator({ jarmuvek, kezdoMegallok, onKijelolt }: {
         jarmuKod: jarmu || undefined,
         ajanlatFt,
         vanVisszfuvar: visszfuvar,
-        telephelyrol,
+        telephelyrol: false,
+        indulas: indulas.value.trim() ? (indulas.point ?? indulas.value.trim()) : null,
       });
       if (!r.ok) { toast.error(r.hiba); return; }
       const uj = { id: ujId(), e: r.eredmeny };
@@ -234,14 +253,55 @@ export function KozosKalkulator({ jarmuvek, kezdoMegallok, onKijelolt }: {
     }
   }
 
+  // Indulási javaslat: melyik kocsi hol végez a terve szerint (a Tervezés hét-ütemtervéből),
+  // az első felrakóhoz és a felrakás napjához rangsorolva. A javasoltat beírja, ha még üres a mező.
+  const elsoMegallo = megallok[0]?.value.trim() ?? "";
+  const kerJavaslatot = useCallback(async (elso: string) => {
+    if (!elso) { setJavaslatok(null); return; }
+    setJavaslatToltes(true);
+    try {
+      const j = await getIndulasJavaslat(elso, felrakasNap);
+      setJavaslatok(j);
+      const jo = j.find((x) => x.javasolt);
+      if (jo && !indulasKezzel.current) {
+        setIndulas({ value: jo.varos, point: jo.pont ? { label: jo.varos, lat: jo.pont.lat, lon: jo.pont.lon } : null });
+        setJarmu(jo.kod);
+      }
+    } catch {
+      setJavaslatok([]);
+    } finally {
+      setJavaslatToltes(false);
+    }
+  }, [felrakasNap]);
+  const elsoBetoltve = useRef(false);
+  useEffect(() => {
+    if (elsoBetoltve.current) return;
+    elsoBetoltve.current = true;
+    const elso = kezdoMegallok[0]?.trim() ?? "";
+    // Csak behozott ajánlatnál / kitöltött linknél kérünk magunktól (üres kalkulátornál nem).
+    if (elso && kezdoMegallok.filter((x) => x.trim()).length >= 2) Promise.resolve().then(() => kerJavaslatot(elso));
+  }, [kezdoMegallok, kerJavaslatot]);
+  function valasszKocsit(j: IndulasJavaslat) {
+    indulasKezzel.current = true;
+    setIndulas({ value: j.varos, point: j.pont ? { label: j.varos, lat: j.pont.lat, lon: j.pont.lon } : null });
+    setJarmu(j.kod);
+  }
+
   const kijelolt = csempek.find((c) => c.id === kivalasztott) ?? csempek[csempek.length - 1] ?? null;
   // A kijelölt útvonal a hívóhoz (3D térkép). Csak akkor szól, ha a megállók változtak.
-  const kijeloltAlairas = kijelolt ? kijelolt.e.stops.map((p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`).join("|") : "";
+  const terkepPontok = kijelolt ? [
+    ...(kijelolt.e.uresPontok?.oda ? [kijelolt.e.uresPontok.oda] : []),
+    ...kijelolt.e.stops,
+    ...(kijelolt.e.uresPontok?.haza ? [kijelolt.e.uresPontok.haza] : []),
+  ] : [];
+  const terkepUres = kijelolt ? terkepPontok.slice(1).map((_, i) =>
+    (i === 0 && !!kijelolt.e.uresPontok?.oda) || (i === terkepPontok.length - 2 && !!kijelolt.e.uresPontok?.haza)) : [];
+  const kijeloltAlairas = terkepPontok.map((p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`).join("|");
   const kuldo = useRef(onKijelolt);
   useEffect(() => { kuldo.current = onKijelolt; });
   useEffect(() => {
     if (!kijelolt || !kuldo.current) return;
-    kuldo.current(kijelolt.e.stops.map((p) => ({ label: p.label, lat: p.lat, lon: p.lon })));
+    kuldo.current(terkepPontok.map((p) => ({ label: p.label, lat: p.lat, lon: p.lon })), terkepUres);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- az aláírás változása a jel
   }, [kijeloltAlairas]);
   const jarmuCimke = (kod: string | null) => (kod ? jarmuvek.find((j) => j.kod === kod)?.cimke ?? kod : null);
@@ -256,10 +316,53 @@ export function KozosKalkulator({ jarmuvek, kezdoMegallok, onKijelolt }: {
               placeholder={megalloCimke(i, megallok.length)}
               value={m.value}
               onChange={(v) => allit(m.id, { value: v, point: null })}
-              onSelect={(a) => allit(m.id, { value: a.label, point: a })}
+              onSelect={(a) => { allit(m.id, { value: a.label, point: a }); if (i === 0) void kerJavaslatot(a.label); }}
               onRemove={i < megallok.length - 1 && megallok.length > 2 ? () => torol(m.id) : undefined}
             />
           ))}
+        </div>
+        <div className="flex flex-col gap-2 rounded-xl bg-muted/40 p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">A kocsi indul innen</span>
+            <CimMezo
+              placeholder="üresen: csak a beírt út"
+              value={indulas.value}
+              onChange={(v) => { indulasKezzel.current = true; setIndulas({ value: v, point: null }); }}
+              onSelect={(a) => { indulasKezzel.current = true; setIndulas({ value: a.label, point: a }); }}
+              onRemove={indulas.value ? () => { indulasKezzel.current = true; setIndulas({ value: "", point: null }); } : undefined}
+            />
+            {indulas.value.trim() ? (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={visszfuvar} onChange={(e) => setVisszfuvar(e.target.checked)} />
+                Van visszfuvar (a hazautat nem erre terheljük)
+              </label>
+            ) : null}
+            {!javaslatok && elsoMegallo ? (
+              <button type="button" onClick={() => void kerJavaslatot(elsoMegallo)} disabled={javaslatToltes}
+                className="text-xs font-semibold text-primary underline disabled:opacity-60">
+                {javaslatToltes ? "keresem, hol végeznek a kocsik…" : "melyik kocsi hol végez?"}
+              </button>
+            ) : null}
+          </div>
+          {javaslatok?.length ? (
+            <div className="flex flex-wrap gap-1.5" aria-label="Hol végeznek a kocsik">
+              {javaslatok.map((j) => {
+                const aktiv = jarmu === j.kod && indulas.value === j.varos;
+                return (
+                  <button key={j.kod} type="button" onClick={() => valasszKocsit(j)}
+                    title={j.kesik ? "A felrakás napja után végez" : j.telephelyen ? "Nincs tervezett fuvara — a telephelyről" : "Az utolsó tervezett lerakója"}
+                    className={cn("rounded-full px-3 py-1 text-xs ring-1",
+                      aktiv ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-foreground/15 hover:ring-primary",
+                      j.kesik && !aktiv && "opacity-60")}>
+                    <b>{j.sofor}</b> · {j.telephelyen ? "telephelyen" : `végez ${j.varos}`} · {napCimke(j.nap)}{j.ido ? ` ${j.ido}` : ""}
+                    {j.javasolt ? " · javaslat" : j.kesik ? " · később végez" : ""}
+                  </button>
+                );
+              })}
+            </div>
+          ) : javaslatok && !javaslatok.length ? (
+            <p className="text-xs text-muted-foreground">Nem sikerült kiolvasni, hol végeznek a kocsik — írd be kézzel, honnan indul.</p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-end gap-3 text-sm">
           <label className="flex flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Kocsi (a mért fogyasztáshoz)
@@ -271,16 +374,6 @@ export function KozosKalkulator({ jarmuvek, kezdoMegallok, onKijelolt }: {
           <label className="flex flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">A megbízó ajánlata (nettó Ft)
             <input value={ajanlat} onChange={(e) => setAjanlat(e.target.value)} inputMode="numeric" placeholder="pl. 240 000" className="w-40 rounded-lg border border-foreground/15 bg-background px-3 py-2 text-sm normal-case tracking-normal text-foreground" />
           </label>
-          <label className="flex items-center gap-2 pb-2">
-            <input type="checkbox" checked={telephelyrol} onChange={(e) => setTelephelyrol(e.target.checked)} />
-            Telephelyről indul (üres km beszámítása)
-          </label>
-          {telephelyrol ? (
-            <label className="flex items-center gap-2 pb-2">
-              <input type="checkbox" checked={visszfuvar} onChange={(e) => setVisszfuvar(e.target.checked)} />
-              Van visszfuvar (a hazautat nem erre terheljük)
-            </label>
-          ) : null}
           <button type="submit" disabled={szamol} className="ml-auto rounded-lg bg-primary px-5 py-2 text-sm font-bold text-primary-foreground disabled:opacity-60">
             {szamol ? "Számítás…" : "Számítás"}
           </button>

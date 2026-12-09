@@ -264,10 +264,13 @@ function TavolletBlokk({ t, utkozik }: { t: TavolletTipus; utkozik: boolean }) {
 // ───────────────────────── Napok-lista (nem mai napok) ─────────────────────────
 
 /** A Térkép · Ajánlat lap, a kalkulátor kitöltve (2026-12-09: a „Merre keress” irányai megszűntek — a link a kiürülés helyét adja át). */
-const ajanlatLap = (honnan?: string | null, hova?: string | null) => {
+const ajanlatLap = (honnan?: string | null, hova?: string | null, indulas?: { hely: string | null; kocsi: string | null }) => {
   const p = new URLSearchParams();
   if (honnan) p.set("honnan", honnan);
   if (hova) p.set("hova", hova);
+  // 2026-12-09: a kocsi kiürülési helye az indulási mezőbe kerül (onnan üresen az első felrakóig).
+  if (indulas?.hely) p.set("indulas", indulas.hely);
+  if (indulas?.kocsi) p.set("kocsi", indulas.kocsi);
   const q = p.toString();
   return q ? `/fuvarozas2/timocom?${q}` : "/fuvarozas2/timocom";
 };
@@ -637,7 +640,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
             {sav.szabad.honnan ? ` ${sav.szabad.honnan}-től${sav.szabad.km != null ? ` ${km(sav.szabad.km)} km` : ""}` : ""}
             {" · "}
             <Link
-              href={ajanlatLap(sav.szabad.honnan)}
+              href={ajanlatLap(null, null, { hely: sav.szabad.honnan, kocsi: k.kod })}
               className="font-semibold text-foreground underline"
             >
               fuvart keresek

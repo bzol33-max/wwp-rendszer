@@ -1,5 +1,10 @@
 # PROGRESS
 
+## 2026-12-09 — Kalkulátor: „A kocsi indul innen” + melyik kocsi hol végez (Zoltán)
+- Behozott ajánlatnál (pl. Győr → Debrecen) a kalkulátor lekéri, melyik kocsi hol és mikor végez a terve szerint (Tervezés hét-ütemterv, `szabadBol`), rangsorolja a felrakóhoz és a felrakás napjához (`lib/fuvarozas2/indulas-javaslat-alap.ts`, teszt `scripts/teszt-indulas-javaslat.ts`), és a javasolt kocsi végzési helyét beírja az új „A kocsi indul innen” mezőbe (átírható; a kocsi-csipekkel váltható). A kocsi-választó is a javasolt kocsira áll.
+- Számítás (`kozosKalkulacio` `indulas`): üres odaút indulás → első felrakó + hazaút utolsó lerakó → telephely (visszfuvar nélkül), mind az önköltségben; a 3D térkép az üres szakaszokat szaggatottan rajzolja. Üres mezővel csak a beírt út (mint eddig). A „Telephelyről indul” pipa megszűnt (a telephely címét kell beírni / a telephelyen álló kocsit választani).
+- A Kocsik lap „fuvart keresek” linkje ?indulas=…&kocsi=… címmel nyit.
+
 ## 2026-12-09 — „Behozott Timocom-ajánlatok” lista kivéve (Zoltán: „ennek sem sok haszna”)
 - A Térkép · Ajánlat lapon jobbra csak a kalkulátor és az ajánlat behozása maradt; `TimocomLista` törölve. A „→ WWP” gomb továbbra is rögtön a behozott ajánlatra nyit (?id=…). A `timocom_ajanlat` sorok megmaradnak (a Tervezés nyitott ajánlatai használják).
 
