@@ -4,7 +4,8 @@
 // sokkal informatívabb legyen; lássam külön a megbízás távolságát és a lerakóig/felrakóig
 // lévő üres távolságot, mindkettőnél a számokat” — 5 terv). IDEIGLENES: a kártya tetején
 // 1–5 között lehet váltani (a választás a böngészőben megmarad); a döntés után a nem
-// választott tervek törlődnek.
+// választott tervek törlődnek. A rácsok oszlopai inline stílusban vannak: a Térkép · Ajánlat lap
+// keskeny paneljén a `grid-cols-*` osztályokat egy lapszintű szabály egy oszlopba teszi.
 
 import { useEffect, useState, type ReactNode } from "react";
 import type { KozosEredmeny } from "@/lib/fuvarozas2/kalkulator";
@@ -138,7 +139,7 @@ function Terv2({ e, a, jarmuCimke }: { e: KozosEredmeny; a: Adat; jarmuCimke: st
   return (
     <div className="flex flex-col gap-2.5">
       <Fejlec e={e} jarmuCimke={jarmuCimke} />
-      <div className="grid grid-cols-[minmax(0,1fr)_150px] gap-3">
+      <div className="grid gap-3" style={{ gridTemplateColumns: "minmax(0, 1fr) 150px" }}>
         <ol className="flex flex-col text-xs">
           {pontok.map((p, i) => (
             <li key={i} className="flex flex-col">
@@ -210,7 +211,7 @@ function Terv4({ e, a, jarmuCimke }: { e: KozosEredmeny; a: Adat; jarmuCimke: st
   return (
     <div className="flex flex-col gap-2.5">
       <Fejlec e={e} jarmuCimke={jarmuCimke} />
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
         {tile("Önköltség", ft(a.ossz), `${a.ftKm != null ? szam(a.ftKm) : "—"} Ft / rakott km`)}
         {tile("Javasolt ár +20%", javasolt ? ft(javasolt.ft) : "—", javasolt?.eur != null ? `${szam(javasolt.eur)} € · +10%: ${szam(a.fokok[0]?.ft ?? 0)}` : "árlétra", true)}
         {tile("Üres km", `${a.uresPct}%`, `${szam(a.km - (a.sz.find((s) => s.tipus === "rakott")?.km ?? 0))} km a ${szam(a.km)}-ből`)}
