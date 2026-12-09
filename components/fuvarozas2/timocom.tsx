@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -213,38 +212,3 @@ export function TimocomAjanlatKartya({ sor }: { sor: TimocomSor }) {
   );
 }
 
-export function TimocomLista({ sorok, aktivId }: { sorok: TimocomSor[]; aktivId: string | null }) {
-  if (!sorok.length) return null;
-  return (
-    <Card>
-      <CardHeader className="pb-2"><CardTitle className="text-base">Behozott Timocom-ajánlatok</CardTitle></CardHeader>
-      <CardContent className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="text-left text-xs text-muted-foreground">
-            <tr><th className="py-1">Útvonal</th><th>Felrakás</th><th>Megbízó</th><th>Ár</th><th>Állapot</th></tr>
-          </thead>
-          <tbody>
-            {sorok.map((s) => {
-              const a = s.ajanlat;
-              const fel = a.helyek[0];
-              return (
-                <tr key={s.id} className={`border-t ${s.id === aktivId ? "bg-muted/60" : ""}`}>
-                  <td className="py-1">
-                    <Link href={`/fuvarozas2/timocom?id=${s.id}`} className="underline">
-                      {a.helyek.length ? `${a.helyek[0].varos} → ${a.helyek[a.helyek.length - 1].varos}` : "?"}
-                    </Link>
-                    {a.figyelmeztetesek.some((f) => /ADR|Hulladék|Felépítmény|Hossz|Súly/.test(f)) ? <span className="ml-1 text-amber-600" title={a.figyelmeztetesek.join("\n")}>⚠</span> : null}
-                  </td>
-                  <td className="tabular-nums">{fel ? helySav(fel) : "?"}</td>
-                  <td>{a.megbizo ?? "?"}</td>
-                  <td>{a.ar ? arCimke(a.ar) : "—"}</td>
-                  <td>{ALLAPOT[s.allapot] ?? s.allapot}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </CardContent>
-    </Card>
-  );
-}

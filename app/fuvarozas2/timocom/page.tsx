@@ -1,8 +1,8 @@
 import { Fuvarozas2Fulek } from "@/components/fuvarozas2/fulek";
 import { TerkepAjanlat } from "@/components/fuvarozas2/terkep-ajanlat";
-import { TimocomAjanlatKartya, TimocomBefogado, TimocomLista } from "@/components/fuvarozas2/timocom";
+import { TimocomAjanlatKartya, TimocomBefogado } from "@/components/fuvarozas2/timocom";
 import { getKalkulatorJarmuvek } from "@/lib/fuvarozas2/kalkulator";
-import { getTimocomAjanlat, getTimocomAjanlatok } from "@/lib/fuvarozas2/timocom";
+import { getTimocomAjanlat } from "@/lib/fuvarozas2/timocom";
 import { kalkulatorMegallo } from "@/lib/fuvarozas2/timocom-ajanlat";
 
 export const dynamic = "force-dynamic";
@@ -16,9 +16,8 @@ export const dynamic = "force-dynamic";
 // lap „fuvart keresek” és Rés linkje ?honnan=…&hova=… címmel tölti ki a kalkulátort.
 export default async function Page({ searchParams }: { searchParams: Promise<{ id?: string; honnan?: string; hova?: string }> }) {
   const sp = await searchParams;
-  const [aktiv, lista, jarmuvek] = await Promise.all([
+  const [aktiv, jarmuvek] = await Promise.all([
     sp.id ? getTimocomAjanlat(sp.id) : Promise.resolve(null),
-    getTimocomAjanlatok(8),
     getKalkulatorJarmuvek(),
   ]);
   const honnan = sp.honnan ?? "";
@@ -26,13 +25,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
 
   // 2026-12-08 (Zoltán, „9 · Fele-fele”): a Térkép és az Ajánlat egy lap — balra a 3D térkép,
   // jobbra az Ajánlat. A használati napló alapján a behozó leírása (egyszeri beállítás)
-  // csukva indul, és a lista a legutóbbi 8 behozott ajánlat.
-  const alatta = (
-    <>
-      <TimocomBefogado key={aktiv?.id ?? "uj"} vanAktiv />
-      <TimocomLista sorok={lista} aktivId={aktiv?.id ?? null} />
-    </>
-  );
+  // csukva indul. 2026-12-09: a „Behozott Timocom-ajánlatok” lista kikerült (a „→ WWP” gomb
+  // úgyis rögtön az ajánlatra nyit; a sorok a táblában maradnak, a Tervezés használja őket).
+  const alatta = <TimocomBefogado key={aktiv?.id ?? "uj"} vanAktiv />;
   return (
     <div className="flex flex-col gap-3">
       {/* A keskeny jobb panelben a képernyőszélesség szerinti rácsok egy oszlopba esnek. */}

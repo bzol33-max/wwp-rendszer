@@ -1,5 +1,8 @@
 # PROGRESS
 
+## 2026-12-09 — „Behozott Timocom-ajánlatok” lista kivéve (Zoltán: „ennek sem sok haszna”)
+- A Térkép · Ajánlat lapon jobbra csak a kalkulátor és az ajánlat behozása maradt; `TimocomLista` törölve. A „→ WWP” gomb továbbra is rögtön a behozott ajánlatra nyit (?id=…). A `timocom_ajanlat` sorok megmaradnak (a Tervezés nyitott ajánlatai használják).
+
 ## 2026-12-09 — „Merre keress fuvart?” kivéve (Zoltán döntése)
 - A Térkép · Ajánlat lapról lekerültek az irány-kártyák (`components/fuvarozas2/kereses-javaslat.tsx` törölve); a lap már nem futtatja a javaslat-betöltőt (címkeresés, akár 4–11 mp), a Timocom-lista csak 8 sort kér le.
 - A Kocsik lap „fuvart keresek” és Rés-kártya linkje ?honnan=…&hova=… címmel tölti a kalkulátort (a kiürülés helye, Rés esetén a cél vagy Szakoly).
