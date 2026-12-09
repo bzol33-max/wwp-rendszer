@@ -87,6 +87,17 @@ export type KozosBemenet = {
   indulas?: GeocodedAddress | string | null;
 };
 
+/** Egy szakasz külön (2026-12-09): üres odaút, a megbízás (rakott) és az üres hazaút — nettó Ft. */
+export type KalkSzakasz = {
+  tipus: "oda" | "rakott" | "haza";
+  honnan: string;
+  hova: string;
+  km: number;
+  perc: number;
+  utdijFt: number;
+  uzemanyagFt: number;
+};
+
 export type KozosEredmeny = {
   stops: GeocodedAddress[];
   /** A rakott út (az összes megállón át), a térképhez geometriával. */
@@ -120,6 +131,8 @@ export type KozosEredmeny = {
   indulas?: GeocodedAddress | null;
   /** Az üres szakaszok a térképhez: odaút (indulás → első megálló) és hazaút (utolsó → telephely), ha számoltuk. */
   uresPontok?: { oda: GeocodedAddress | null; haza: GeocodedAddress | null };
+  /** Szakaszonként (2026-12-09). Régi tárolt eredményekben hiányzik. */
+  szakaszok?: KalkSzakasz[];
   figyelmeztetesek: string[];
 };
 
@@ -160,6 +173,8 @@ export async function kozosKalkulacio(bemenet: KozosBemenet): Promise<{ ok: true
   const telephelyrol = bemenet.telephelyrol !== false || indulas != null;
   let telephely: GeocodedAddress | null = null;
   let uresOda: GeocodedAddress | null = null, uresHaza: GeocodedAddress | null = null;
+  type Ures = { km: number; perc: number; utdij: number };
+  let odaSzakasz: Ures | null = null, hazaSzakasz: Ures | null = null;
   if (!telephelyrol) {
     uresReszek.push("telephelyi üres km nincs beszámítva — csak a beírt út");
   } else {
@@ -179,7 +194,7 @@ export async function kozosKalkulacio(bemenet: KozosBemenet): Promise<{ ok: true
       const oda = await pontbolPontba(odaInnen, stops[0]);
       uresKm += oda.km; uresUtdij += oda.utdij; uresPerc += oda.perc;
       uresReszek.push(`${nev} → első megálló ${Math.round(oda.km)} km`);
-      uresOda = odaInnen;
+      uresOda = odaInnen; odaSzakasz = oda;
     } catch {
       figyelmeztetesek.push(`A ${nev} → első megálló üres szakasz nem számolható — nélküle a kalkuláció optimista.`);
     }
@@ -190,7 +205,7 @@ export async function kozosKalkulacio(bemenet: KozosBemenet): Promise<{ ok: true
         const vissza = await pontbolPontba(stops[stops.length - 1], telephely);
         uresKm += vissza.km; uresUtdij += vissza.utdij; uresPerc += vissza.perc;
         uresReszek.push(`utolsó megálló → telephely ${Math.round(vissza.km)} km`);
-        uresHaza = telephely;
+        uresHaza = telephely; hazaSzakasz = vissza;
       } catch {
         figyelmeztetesek.push("Az utolsó megálló → telephely hazaút nem számolható — nélküle a kalkuláció optimista.");
       }
@@ -208,6 +223,12 @@ export async function kozosKalkulacio(bemenet: KozosBemenet): Promise<{ ok: true
   const napok = napokMenetidobol(route.durationMin + uresPerc, beallitas.sofor_napi_vezetes_max_perc);
   const rakottUtdijFt = Math.round(route.tollHuf?.netTotal ?? 0);
   const utdijFt = Math.round(rakottUtdijFt + uresUtdij);
+  const uzem = (km: number) => Math.round((km * l100 / 100) * gazolaj.ar);
+  const szakaszok: KalkSzakasz[] = [
+    ...(odaSzakasz && uresOda ? [{ tipus: "oda" as const, honnan: uresOda.label, hova: stops[0].label, km: Math.round(odaSzakasz.km), perc: Math.round(odaSzakasz.perc), utdijFt: Math.round(odaSzakasz.utdij), uzemanyagFt: uzem(odaSzakasz.km) }] : []),
+    { tipus: "rakott" as const, honnan: stops[0].label, hova: stops[stops.length - 1].label, km: Math.round(route.distanceKm), perc: Math.round(route.durationMin), utdijFt: Math.round(route.tollHuf?.netTotal ?? 0), uzemanyagFt: uzem(route.distanceKm) },
+    ...(hazaSzakasz && uresHaza ? [{ tipus: "haza" as const, honnan: stops[stops.length - 1].label, hova: uresHaza.label, km: Math.round(hazaSzakasz.km), perc: Math.round(hazaSzakasz.perc), utdijFt: Math.round(hazaSzakasz.utdij), uzemanyagFt: uzem(hazaSzakasz.km) }] : []),
+  ];
   const onkoltseg = szamoljOnkoltseget({ rakottKm, uresKm, fogyasztasL100: l100, gazolajFt: gazolaj.ar, utdijFt, napok, napiKoltsegFt: beallitas.napi_koltseg_ft });
   // EUR-árfolyam a mai napra (MNB, a legutóbbi közzétett) — az árlétra EUR-oszlopához.
   const maNap = budapestNapISO(new Date());
@@ -235,7 +256,7 @@ export async function kozosKalkulacio(bemenet: KozosBemenet): Promise<{ ok: true
       gazolaj,
       onkoltseg, letra, arfolyamCimke: arf ? `MNB ${arf.ft.toLocaleString("hu-HU", { maximumFractionDigits: 2 })} Ft/EUR (${arf.nap})` : null, megbizoiAjanlat,
       jarmuKod: bemenet.jarmuKod ?? null, vanVisszfuvar: !!bemenet.vanVisszfuvar, telephelyrol,
-      indulas, uresPontok: { oda: uresOda, haza: uresHaza },
+      indulas, uresPontok: { oda: uresOda, haza: uresHaza }, szakaszok,
       figyelmeztetesek,
     },
   };

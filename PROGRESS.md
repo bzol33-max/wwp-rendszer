@@ -1,5 +1,9 @@
 # PROGRESS
 
+## 2026-12-09 — Kalkulátor eredmény-kártya: 5 terv (Zoltán: „sokkal informatívabb, kevesebb hely”)
+- A számítás szakaszonként is visszaadja: üres odaút, megbízás (rakott), üres hazaút — km, menetidő, nettó útdíj, nettó üzemanyag (`KozosEredmeny.szakaszok`, `KalkSzakasz`).
+- Új `components/fuvarozas2/kalk-eredmeny.tsx`: 5 terv (1 Sáv + tábla, 2 Útvonal-lánc, 3 Szakasz-kártyák, 4 Döntés-fókusz, 5 Sűrű táblázat), a kártya tetején váltható (IDEIGLENES, a választás után a többi törlődik). A régi `Reszletek` kártya törölve.
+
 ## 2026-12-09 — Kalkulátor: „A kocsi indul innen” + melyik kocsi hol végez (Zoltán)
 - Behozott ajánlatnál (pl. Győr → Debrecen) a kalkulátor lekéri, melyik kocsi hol és mikor végez a terve szerint (Tervezés hét-ütemterv, `szabadBol`), rangsorolja a felrakóhoz és a felrakás napjához (`lib/fuvarozas2/indulas-javaslat-alap.ts`, teszt `scripts/teszt-indulas-javaslat.ts`), és a javasolt kocsi végzési helyét beírja az új „A kocsi indul innen” mezőbe (átírható; a kocsi-csipekkel váltható). A kocsi-választó is a javasolt kocsira áll.
 - Számítás (`kozosKalkulacio` `indulas`): üres odaút indulás → első felrakó + hazaút utolsó lerakó → telephely (visszfuvar nélkül), mind az önköltségben; a 3D térkép az üres szakaszokat szaggatottan rajzolja. Üres mezővel csak a beírt út (mint eddig). A „Telephelyről indul” pipa megszűnt (a telephely címét kell beírni / a telephelyen álló kocsit választani).

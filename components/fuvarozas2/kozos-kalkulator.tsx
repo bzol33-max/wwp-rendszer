@@ -13,7 +13,7 @@ import { searchAddressSuggestions } from "@/lib/fuvarozas/idovonal-akciok";
 import { getIndulasJavaslat, szamoljKozosKalkulaciot, type IndulasJavaslat, type KozosEredmeny } from "@/lib/fuvarozas2/kalkulator";
 import type { GeocodedAddress } from "@/lib/fuvarozas/utdijkalkulacio";
 import { cn } from "@/lib/utils";
-import { ArLetraTabla } from "@/components/fuvarozas2/ar-letra";
+import { KalkEredmeny } from "@/components/fuvarozas2/kalk-eredmeny";
 
 
 const ft = (n: number | null | undefined) => (n == null ? "—" : `${new Intl.NumberFormat("hu-HU").format(Math.round(n))} Ft`);
@@ -102,65 +102,6 @@ function CimMezo({ placeholder, value, onChange, onSelect, onRemove }: {
             </button>
           ))}
         </div>
-      ) : null}
-    </div>
-  );
-}
-
-function Sor({ cim, ertek, al, kiemelt }: { cim: string; ertek: string; al?: string; kiemelt?: boolean }) {
-  return (
-    <div className={cn("flex items-baseline justify-between gap-3 border-b border-foreground/5 py-1.5", kiemelt && "border-0 pt-2 text-base font-bold")}>
-      <span className={kiemelt ? "" : "text-muted-foreground"}>{cim}{al ? <span className="block text-[11px] font-normal text-muted-foreground">{al}</span> : null}</span>
-      <span className="shrink-0 font-mono tabular-nums">{ertek}</span>
-    </div>
-  );
-}
-
-function Reszletek({ e, jarmuCimke }: { e: KozosEredmeny; jarmuCimke: string | null }) {
-  const o = e.onkoltseg;
-  return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-foreground/10 bg-card p-4 text-sm">
-      <div>
-        <h3 className="font-bold">{e.stops.map((s) => s.label).join(" → ")}</h3>
-        {e.netto ? null : <p className="text-xs text-[var(--f2-amb)]">Régi számítás bruttó útdíjjal és gázolajárral — számold újra a nettó értékekhez.</p>}
-        <p className="text-xs text-muted-foreground">
-          {jarmuCimke ?? "flotta-átlag"} · {e.telephelyrol === false ? "csak a beírt út" : `${e.indulas ? `indul: ${e.indulas.label}` : "telephelyről"}, ${e.vanVisszfuvar ? "visszfuvarral" : "hazaúttal"}`} · {e.napok} nap
-        </p>
-      </div>
-      <div>
-        <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Út (HU-GO)</div>
-        <Sor cim="Rakott táv" ertek={`${szam(e.rakottKm)} km`} al={`menetidő ${ido(e.menetidoPerc)}`} />
-        <Sor cim="Útdíj a rakott útra (nettó)" ertek={ft(e.rakottUtdijFt)} />
-        <Sor cim="Üres táv" ertek={`${szam(e.uresKm)} km`} al={e.uresReszletek} />
-      </div>
-      <div>
-        <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Önköltség · nettó</div>
-        <Sor
-          cim="Üzemanyag"
-          ertek={ft(o.uzemanyagFt)}
-          al={`${szam(e.literek)} l · ${e.fogyasztasL100} l/100 km (${e.fogyasztasForras}) · ${e.gazolaj.ar} Ft/l nettó = (NAV ${e.gazolaj.navAr} − ${e.gazolaj.kedvezmeny} Ft/l kedvezmény) / 1,27, ${e.gazolaj.cimke}${e.gazolaj.friss ? "" : " (nem sikerült frissíteni)"}`}
-        />
-        <Sor cim="Útdíj (rakott + üres)" ertek={ft(o.utdijFt)} />
-        <Sor cim="Napi költség (sofőr + kocsi)" ertek={ft(o.napiFt)} al={`${e.napok} nap × 50 000 Ft`} />
-        <Sor cim="Önköltség összesen" ertek={ft(o.osszesenFt)} kiemelt />
-        <p className="text-xs text-muted-foreground">{o.ftPerRakottKm != null ? `${szam(o.ftPerRakottKm)} Ft / rakott km — ennél olcsóbban veszteség.` : ""}</p>
-      </div>
-      <div>
-        <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Ajánlat · nettó</div>
-        {e.letra ? <ArLetraTabla letra={e.letra} arfolyamCimke={e.arfolyamCimke} /> : <p className="text-xs text-muted-foreground">Régi eredmény — számold újra az árlétrához.</p>}
-        {e.megbizoiAjanlat ? (() => {
-          const s = e.megbizoiAjanlat;
-          return (
-            <div className="mt-1.5 grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-lg border-2 border-primary px-3 py-2">
-              <span><b>A megbízó ajánlata</b> <span className="block text-[11px] text-muted-foreground">{szam(s.ftKm)} Ft/km · eredmény {ft(s.eredmenyFt)} (önköltség {s.marginSzazalek >= 0 ? "+" : ""}{s.marginSzazalek}%)</span></span>
-              <span className="font-mono font-bold tabular-nums">{ft(s.dijFt)}</span>
-              <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", MINOSITES_SZIN[s.minosites])}>{MINOSITES_NEV[s.minosites]}</span>
-            </div>
-          );
-        })() : null}
-      </div>
-      {e.figyelmeztetesek.length ? (
-        <ul className="list-disc pl-5 text-xs text-[var(--f2-amb)]">{e.figyelmeztetesek.map((f) => <li key={f}>{f}</li>)}</ul>
       ) : null}
     </div>
   );
@@ -383,7 +324,7 @@ export function KozosKalkulator({ jarmuvek, kezdoMegallok, felrakasNap = null, k
       {/* 2026-12-08: a kijelölt útvonalat a Térkép · Ajánlat lap 3D térképe rajzolja (onKijelolt). */}
       <div className="grid gap-4">
         {kijelolt ? (
-          <Reszletek e={kijelolt.e} jarmuCimke={jarmuCimke(kijelolt.e.jarmuKod)} />
+          <KalkEredmeny e={kijelolt.e} jarmuCimke={jarmuCimke(kijelolt.e.jarmuKod)} />
         ) : (
           <div className="rounded-2xl border border-dashed border-foreground/15 bg-card p-6 text-sm text-muted-foreground">
             Add meg a megállókat, és nyomd meg a „Számítás” gombot. Az eredmények csempeként alul maradnak, egymással összevethetők.
