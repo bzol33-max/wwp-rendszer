@@ -26,7 +26,11 @@ export type KartyaEcofleet = {
   tachoSajat: boolean;
   /** „áll 47 p óta”, „Vezetés 1 ó 52 p óta”, „jár”. */
   allasSzoveg: string | null;
+  /** A mai munkanap kezdete a tachó szerint (tcoData.startOfDay) — csak a kocsi saját tachójából, csak ha mai (Budapest). */
+  napKezdete: Date | null;
 };
+
+const budapestNap = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Budapest" }).format(d);
 
 /** 47 → „47 p”, 190 → „3 ó 10 p”, 1 800 → „1 nap 6 ó”. */
 export function idotartam(perc: number): string {
@@ -40,7 +44,7 @@ export function idotartam(perc: number): string {
 
 /** Egy getLastData-sorból a kocsikártya mezői. `vontatoRendszam` nélkül a tachó/kártya nem köthető → null. */
 export function kartyaEcofleetbol(sor: unknown, vontatoRendszam: string | null, most: Date): KartyaEcofleet {
-  if (!objektum(sor)) return { tankL: null, kartyaNev: null, tachoSajat: false, allasSzoveg: null };
+  if (!objektum(sor)) return { tankL: null, kartyaNev: null, tachoSajat: false, allasSzoveg: null, napKezdete: null };
   const tank = szam(sor.fuel);
   const t = objektum(sor.tcoData) ? sor.tcoData : null;
   const sajat = !!t && !!rsz(vontatoRendszam) && rsz(t.lastVehicle) === rsz(vontatoRendszam);
@@ -55,7 +59,9 @@ export function kartyaEcofleetbol(sor: unknown, vontatoRendszam: string | null, 
     const allapot = sajat && typeof t?.currentState === "string" ? t.currentState.trim() : "";
     allas = allapot && kezd && kezd.getTime() <= most.getTime() ? `${allapot} ${idotartam((most.getTime() - kezd.getTime()) / 60_000)} óta` : "jár";
   }
-  return { tankL: tank !== null && tank >= 0 ? Math.round(tank) : null, kartyaNev: nev, tachoSajat: sajat, allasSzoveg: allas };
+  const kezdet = sajat ? ecofleetIdopont(t?.startOfDay) : null;
+  const napKezdete = kezdet && kezdet.getTime() <= most.getTime() && budapestNap(kezdet) === budapestNap(most) ? kezdet : null;
+  return { tankL: tank !== null && tank >= 0 ? Math.round(tank) : null, kartyaNev: nev, tachoSajat: sajat, allasSzoveg: allas, napKezdete };
 }
 
 /**

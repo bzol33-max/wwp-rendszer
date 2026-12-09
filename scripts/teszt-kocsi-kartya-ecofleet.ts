@@ -32,7 +32,7 @@ const jar = kartyaEcofleetbol({ ...nmz, enginestate: 1, tcoData: { ...nmz.tcoDat
 eq("jár: tachó-állapot mióta", jar.allasSzoveg, "Vezetés 1 ó 52 p óta");
 eq("jár, idegen tachó: csak „jár”", kartyaEcofleetbol({ ...auij, enginestate: 1 }, "AUIJ-468", most).allasSzoveg, "jár");
 eq("rendszám nélkül nem köt", kartyaEcofleetbol(nmz, null, most).tachoSajat, false);
-eq("hiányzó sor", kartyaEcofleetbol(null, "NMZ-492", most), { tankL: null, kartyaNev: null, tachoSajat: false, allasSzoveg: null });
+eq("hiányzó sor", kartyaEcofleetbol(null, "NMZ-492", most), { tankL: null, kartyaNev: null, tachoSajat: false, allasSzoveg: null, napKezdete: null });
 eq("hiányzó tank → null, nem 0", kartyaEcofleetbol({ ...nmz, fuel: null }, "NMZ-492", most).tankL, null);
 
 eq("időtartam 47", idotartam(47), "47 p");
@@ -44,6 +44,13 @@ eq("rakomány nincs adat", rakomanyTengelybol(null), null);
 eq("tank piros", tankSzint(140), "piros");
 eq("tank sárga", tankSzint(250), "sarga");
 eq("tank rendben", tankSzint(610), null);
+
+// Napkezdet a tachóból (2026-12-09, valódi alak).
+const reggel = new Date("2026-12-09T06:18:00Z"); // 07:18 Budapest
+const tco = { name: "Teszt", lastVehicle: "NMZ-492", currentState: "Vezetés", stateBeginTime: "2026-12-09 05:46:42+0000", startOfDay: "2026-12-09 04:09:42" };
+eq("napkezdet: helyi idő", kartyaEcofleetbol({ ...nmz, enginestate: 1, tcoData: tco }, "NMZ-492", reggel).napKezdete?.toISOString(), "2026-12-09T03:09:42.000Z");
+eq("napkezdet: idegen tachó → nincs", kartyaEcofleetbol({ ...nmz, tcoData: tco }, "AUIJ-468", reggel).napKezdete, null);
+eq("napkezdet: tegnapi → nincs", kartyaEcofleetbol({ ...nmz, tcoData: { ...tco, startOfDay: "2026-12-08 04:09:42" } }, "NMZ-492", reggel).napKezdete, null);
 
 // Rakomány a megbízásokból (2026-12-07).
 const m = (fuvarId: string, felLe: string, allapot: string) => ({ tipus: "megallo", fuvarId, felLe, allapot });

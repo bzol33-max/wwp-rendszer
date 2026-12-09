@@ -915,7 +915,8 @@ export async function getMaVaszon(): Promise<MaVaszon> {
         if (!t?.adatIdopont || t.muszakHatraPerc == null) return null;
         return ORA(new Date(t.adatIdopont.getTime() + t.muszakHatraPerc * 60_000));
       })(),
-      maKezdett: elo?.szolgalatKezdet ? ORA(elo.szolgalatKezdet) : null,
+      // A tachó napkezdete az elsődleges: a GPS-utak csak lezárt út után jönnek, így az első út végéig „—” volt (2026-12-09).
+      maKezdett: ke?.napKezdete ? ORA(ke.napKezdete) : elo?.szolgalatKezdet ? ORA(elo.szolgalatKezdet) : null,
       jelzesek, bejegyzesekMa: bejMa, bejegyzesekHolnap: bejHolnap, tavolletMa: tavMa, tavolletHolnap: tavHolnap,
       allapot: j.ecofleet_object_id ? kocsiAllapot(elo) : helykitolto || varakozo ? null : { szoveg: "nincs GPS", szin: "amber", hely: null },
       vezetesSor,

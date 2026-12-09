@@ -4537,3 +4537,8 @@ szerver-akción át, szerkesztési joggal). A Ma oldal nem változott.
 - „végez” cella: napi pihenőnél „~15:53” (nem „p ~15:53”); kártyanév teljesen a súgóban.
 - Teszt: `teszt-kocsi-kartya-ecofleet` 27 ok; ma-het, ma-kartya, 2kor-kocsi-sav, ma-tacho, ma-tukor tiszta; typecheck + eslint tiszta.
 - Nyitott: a mobilnézet Micónál „szervizig 0 km”-t ír — gyanús, nincs megnézve.
+
+## 2026-12-09 — Kocsikártya „kezdett”
+- Ok: a „kezdett” a GPS-utakból jött, de az Ecofleet csak lezárt utat ad vissza — az első út végéig „—” állt (reggel mindkét vezető kocsinál).
+- Javítás: elsődlegesen a tachó napkezdete (tcoData.startOfDay, csak a kocsi saját tachójából és csak ha mai), tartaléknak a GPS. Teszt: `teszt-kocsi-kartya-ecofleet` 30 ok.
+- Nyitott: a „km ma” ugyanezért 0 az első út végéig (GPS-utakból jön).

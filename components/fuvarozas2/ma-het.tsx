@@ -562,7 +562,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
         {/* Műszerfal-sáv (2026-12-05, „8”): 6 egyforma cella, mind a 4 kocsinál ugyanott; nincs adat → „—”. */}
         <div className="grid grid-cols-6 border-t border-white/15 bg-[#0d1b24] pb-1.5 pt-1 text-center tabular-nums">
           {([
-            ["kezdett", k.maKezdett ?? "—", "GPS: a mai első indulás", ""],
+            ["kezdett", k.maKezdett ?? "—", "A mai munkanap kezdete a tachográf szerint (ha nincs: a GPS első indulása)", ""],
             ["végez", vegezIdo, vegezCim + (maMerleg?.vegez ? `\n${vegezSzoveg}` : ""), "text-[var(--kl)]"],
             ["legk.", k.tachoMuszakVege ?? "—", "A tachográf szerint eddig tart a mai műszak", ""],
             ["tank", k.tankL != null ? `${k.tankL.toLocaleString("hu-HU")} l` : "—", "Tartályszint (Ecofleet)", tankSzin],
