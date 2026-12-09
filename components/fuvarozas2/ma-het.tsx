@@ -263,13 +263,19 @@ function TavolletBlokk({ t, utkozik }: { t: TavolletTipus; utkozik: boolean }) {
 
 // ───────────────────────── Napok-lista (nem mai napok) ─────────────────────────
 
-/** Az Ajánlat lap a kocsi keresési irányaival — a réshez ott lehet fuvart keresni (2026-12-03: az alsó Ajánlatok · Rés panel megszűnt). */
-const ajanlatLap = (kocsi: string) => `/fuvarozas2/timocom?kocsi=${encodeURIComponent(kocsi)}`;
+/** A Térkép · Ajánlat lap, a kalkulátor kitöltve (2026-12-09: a „Merre keress” irányai megszűntek — a link a kiürülés helyét adja át). */
+const ajanlatLap = (honnan?: string | null, hova?: string | null) => {
+  const p = new URLSearchParams();
+  if (honnan) p.set("honnan", honnan);
+  if (hova) p.set("hova", hova);
+  const q = p.toString();
+  return q ? `/fuvarozas2/timocom?${q}` : "/fuvarozas2/timocom";
+};
 
 function ResKartya({ r }: { r: Res }) {
   return (
     <Link
-      href={ajanlatLap(r.kocsi)}
+      href={ajanlatLap(r.honnan, r.haza ? "4234 Szakoly" : r.hova)}
       className="block rounded-xl bg-white px-3 py-2 ring-2 ring-[var(--f2-red)]/50 hover:ring-[var(--f2-red)]"
     >
       <div className="text-sm font-semibold text-[var(--f2-red)]">Rés · {r.hugo ? "" : "≈ "}{km(r.km)} km üres</div>
@@ -631,7 +637,7 @@ export function MaHetKocsi({ k, adat, het, sav, hetSor, szerk, jegyek, sorszam =
             {sav.szabad.honnan ? ` ${sav.szabad.honnan}-től${sav.szabad.km != null ? ` ${km(sav.szabad.km)} km` : ""}` : ""}
             {" · "}
             <Link
-              href={k.kod ? ajanlatLap(k.kod) : "/fuvarozas2/timocom"}
+              href={ajanlatLap(sav.szabad.honnan)}
               className="font-semibold text-foreground underline"
             >
               fuvart keresek

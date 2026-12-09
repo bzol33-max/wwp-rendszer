@@ -1,5 +1,7 @@
 # Ajánlat oldal · Q2 — keresési javaslat a felszabaduló kocsikra
 
+> **2026-12-09: megszűnt** (Zoltán döntése) — a „Merre keress fuvart?” kártyák lekerültek a Térkép · Ajánlat lapról; a Kocsik lap linkjei ?honnan=…&hova=… címmel töltik a kalkulátort. A számítás (`lib/fuvarozas2/kereses-javaslat*.ts`) csak a /proto lapok miatt maradt.
+
 > **Állapot (2026-10-25, audit E10):** megvalósult (ab05d80; `lib/fuvarozas2/kereses-javaslat*.ts`, `components/fuvarozas2/kereses-javaslat.tsx`).
 
 Budaházi Zoltán, 2026-10-17: „ha Gergő kedden délelőtt végez Kisvárdán, a vezetési

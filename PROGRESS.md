@@ -1,5 +1,10 @@
 # PROGRESS
 
+## 2026-12-09 — „Merre keress fuvart?” kivéve (Zoltán döntése)
+- A Térkép · Ajánlat lapról lekerültek az irány-kártyák (`components/fuvarozas2/kereses-javaslat.tsx` törölve); a lap már nem futtatja a javaslat-betöltőt (címkeresés, akár 4–11 mp), a Timocom-lista csak 8 sort kér le.
+- A Kocsik lap „fuvart keresek” és Rés-kártya linkje ?honnan=…&hova=… címmel tölti a kalkulátort (a kiürülés helye, Rés esetén a cél vagy Szakoly).
+- `lib/fuvarozas2/kereses-javaslat*.ts` és a tesztje csak a /proto lapok miatt marad.
+
 ## 2026-12-08 — Fuvarozás: minden pénzösszeg nettó (Zoltán: „mi bruttó mi nettó, egységes legyen”)
 - Eddig a bevétel nettó volt (fuvardíj, számla, Timocom), a költség bruttó (NAV gázolajár, Oplusz-bizonylat, HU-GO útdíj) → az önköltség és az árlétra az üzemanyagon és az útdíjon ~27%-kal magas volt, az eredmény alacsony. A cég általános áfa-alany (…-2-…), így nettó az alap.
 - Új: `lib/fuvarozas/afa.ts` (27%, `nettoFt`, `nettoGazolajAr`, régi kalkulációk átváltása, SQL-segéd), teszt `scripts/teszt-afa.ts` (8 ok, a `teszt`-be felvéve).
