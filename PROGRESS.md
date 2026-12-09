@@ -1,5 +1,9 @@
 # PROGRESS
 
+## 2026-12-09 — Eredmény-kártya: az „1 · Sáv + tábla” a végleges; HU-GO a valódi méretekkel
+- Zoltán az 1-es tervet választotta: `kalk-eredmeny.tsx` csak ezt tartalmazza (a 2–5 és a váltósáv törölve).
+- Kalkulátor ↔ 3D térkép eltérés oka: a kalkulátor HU-GO hívása 0 méretű járművel és engedett komppal ment (a térkép 4 × 2,55 × 16,5 m, komp nélkül) → más (rövidebb, a szerelvénynek nem járható) utat adott (Tompaládony → Szombathely 30 vs 36 km). Javítva: `utdijkalkulacio.ts` a valódi méretekkel, komp nélkül, új gyorsítótár-kulccsal; a tárolt kalkulációk VERZIO 4 → újraszámolódnak.
+
 ## 2026-12-09 — Kalkulátor eredmény-kártya: 5 terv (Zoltán: „sokkal informatívabb, kevesebb hely”)
 - A számítás szakaszonként is visszaadja: üres odaút, megbízás (rakott), üres hazaút — km, menetidő, nettó útdíj, nettó üzemanyag (`KozosEredmeny.szakaszok`, `KalkSzakasz`).
 - Új `components/fuvarozas2/kalk-eredmeny.tsx`: 5 terv (1 Sáv + tábla, 2 Útvonal-lánc, 3 Szakasz-kártyák, 4 Döntés-fókusz, 5 Sűrű táblázat), a kártya tetején váltható (IDEIGLENES, a választás után a többi törlődik). A régi `Reszletek` kártya törölve.

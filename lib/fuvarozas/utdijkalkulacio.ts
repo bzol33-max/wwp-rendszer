@@ -163,6 +163,12 @@ export const FIXED_VEHICLE = {
   weight: 40,
 };
 
+// A szerelvény valódi méretei (2026-12-09): méret nélkül (0) a HU-GO olyan utat is adott, ahol
+// 4 m magas / 16,5 m hosszú kamion nem mehet, és kompot is választhatott — ezért tért el a
+// kalkulátor a 3D térképtől (public/utvonaltervezo.html, ugyanezekkel számol). Tompaládony →
+// Szombathely: méret nélkül 30 km, valós méretekkel 36 km.
+const SZERELVENY = { height: 4, width: 2.55, length: 16.5 } as const;
+
 export type RoutePoint = { lon: number; lat: number };
 
 export type TollCalcParams = {
@@ -344,6 +350,8 @@ export async function calculateToll(params: TollCalcParams): Promise<TollRoute> 
       params.euroCategory,
       params.weight,
       params.withGeometry ?? false,
+      // 2026-12-09: a valódi méretekkel számolt út más — a régi (méret nélküli) gyorsítótár ne jöjjön vissza.
+      "meret-4x2.55x16.5-komp-nelkul",
       params.points.map((p) => kulcsKoordinata(p.lat, p.lon)),
     ],
     CACHE_UTVONAL_PERC,
@@ -363,9 +371,9 @@ async function calculateTollNyers(params: TollCalcParams): Promise<TollRoute> {
       euroCategory: params.euroCategory,
       weight: params.weight,
       axleWeight: 0,
-      height: 0,
-      width: 0,
-      length: 0,
+      height: SZERELVENY.height,
+      width: SZERELVENY.width,
+      length: SZERELVENY.length,
       useFallback: true,
       // A "guidance" (útvonal-navigáció) bekapcsolása kell ahhoz, hogy a
       // válasz a vonalgeometriát (route.geometry) is tartalmazza — enélkül
@@ -374,7 +382,7 @@ async function calculateTollNyers(params: TollCalcParams): Promise<TollRoute> {
       // (lásd TollCalcParams.withGeometry) — a gyakori, tömeges háttérhívások
       // (költségbecslés, idővonal) az eredeti, bevált kérésalakot kapják.
       guidance: params.withGeometry ?? false,
-      ferry: true,
+      ferry: false,
       motorway: true,
       waypoints: params.points.map((p) => [p.lon, p.lat]),
     }),

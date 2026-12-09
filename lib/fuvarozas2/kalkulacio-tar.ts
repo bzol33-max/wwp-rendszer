@@ -23,7 +23,8 @@ import { eurAtvaltas } from "@/lib/fuvarozas2/koltseg-szamitas";
 
 // 2: árlétra (+10/20/30%, EUR) és EUR-díj átváltása (2026-10-11).
 // 3: 2026-12-08 — nettó útdíj és gázolajár (lib/fuvarozas/afa.ts).
-const VERZIO = 3;
+// 4: 2026-12-09 — HU-GO a szerelvény valódi méreteivel, komp nélkül (utdijkalkulacio.ts).
+const VERZIO = 4;
 const ELAVUL_NAP = 7;
 
 export type TaroltKalkulacio = {

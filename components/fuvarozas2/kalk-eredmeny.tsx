@@ -1,13 +1,11 @@
 "use client";
 
 // Kalkulátor eredmény-kártya (2026-12-09, Zoltán: „tervezd újra teljesen, sok helyet foglal,
-// sokkal informatívabb legyen; lássam külön a megbízás távolságát és a lerakóig/felrakóig
-// lévő üres távolságot, mindkettőnél a számokat” — 5 terv). IDEIGLENES: a kártya tetején
-// 1–5 között lehet váltani (a választás a böngészőben megmarad); a döntés után a nem
-// választott tervek törlődnek. A rácsok oszlopai inline stílusban vannak: a Térkép · Ajánlat lap
-// keskeny paneljén a `grid-cols-*` osztályokat egy lapszintű szabály egy oszlopba teszi.
+// sokkal informatívabb legyen; lássam külön a megbízás és az üres odaút/hazaút távolságát és
+// számait”). 5 élő tervből az „1 · Sáv + tábla” lett a végleges: arányos sáv (üres–megbízás–
+// üres), szakaszonként km · idő · útdíj · üzemanyag, összesen, Ft/rakott km és az árlétra.
 
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { KozosEredmeny } from "@/lib/fuvarozas2/kalkulator";
 import type { KalkSzakasz } from "@/lib/fuvarozas2/kalkulator-szamitas";
 import { cn } from "@/lib/utils";
@@ -99,8 +97,8 @@ function Reszlet({ e }: { e: KozosEredmeny }) {
   );
 }
 
-// ───────────────────────── 1 · Arányos sáv + tábla ─────────────────────────
-function Terv1({ e, a, jarmuCimke }: { e: KozosEredmeny; a: Adat; jarmuCimke: string | null }) {
+// Arányos sáv + szakasz-tábla + árlétra.
+function SavTabla({ e, a, jarmuCimke }: { e: KozosEredmeny; a: Adat; jarmuCimke: string | null }) {
   return (
     <div className="flex flex-col gap-2.5">
       <Fejlec e={e} jarmuCimke={jarmuCimke} jobb={<div className="text-right"><div className="text-[10px] text-muted-foreground">önköltség</div><div className="font-mono text-lg font-bold tabular-nums">{ft(a.ossz)}</div></div>} />
@@ -133,176 +131,10 @@ function Terv1({ e, a, jarmuCimke }: { e: KozosEredmeny; a: Adat; jarmuCimke: st
   );
 }
 
-// ───────────────────────── 2 · Útvonal-lánc + összegző oszlop ─────────────────────────
-function Terv2({ e, a, jarmuCimke }: { e: KozosEredmeny; a: Adat; jarmuCimke: string | null }) {
-  const pontok = [a.sz[0].honnan, ...a.sz.map((s) => s.hova)];
-  return (
-    <div className="flex flex-col gap-2.5">
-      <Fejlec e={e} jarmuCimke={jarmuCimke} />
-      <div className="grid gap-3" style={{ gridTemplateColumns: "minmax(0, 1fr) 150px" }}>
-        <ol className="flex flex-col text-xs">
-          {pontok.map((p, i) => (
-            <li key={i} className="flex flex-col">
-              <div className="flex items-center gap-2 font-semibold"><span className="size-2.5 shrink-0 rounded-full bg-foreground" />{varos(p)}</div>
-              {a.sz[i] ? (
-                <div className={cn("ml-[4px] border-l-2 py-1 pl-3", a.sz[i].tipus === "rakott" ? "border-primary" : "border-dashed border-amber-400")}>
-                  <span className={cn("font-semibold", SZOVEG[a.sz[i].tipus])}>{NEV[a.sz[i].tipus]}</span>
-                  <span className="tabular-nums"> · <b>{szam(a.sz[i].km)} km</b> · {a.sz[i].perc ? ido(a.sz[i].perc) : "—"} · útdíj {szam(a.sz[i].utdijFt)} · üa. {szam(a.sz[i].uzemanyagFt)} Ft</span>
-                </div>
-              ) : null}
-            </li>
-          ))}
-        </ol>
-        <div className="flex flex-col gap-1.5 rounded-xl bg-muted/50 p-2.5 text-xs">
-          <div className="text-[10px] text-muted-foreground">Önköltség</div>
-          <div className="font-mono text-lg font-bold tabular-nums">{ft(a.ossz)}</div>
-          <div className="tabular-nums">{a.ftKm != null ? szam(a.ftKm) : "—"} <span className="text-muted-foreground">Ft/rakott km</span></div>
-          <div className="tabular-nums">{szam(a.km)} km · {ido(a.perc)} <span className="text-muted-foreground">· üres {a.uresPct}%</span></div>
-          <div className="mt-1 flex flex-col gap-1">
-            {a.fokok.map((f) => <div key={f.szazalek} className={cn("flex justify-between rounded px-1.5", f.szazalek === 20 && "bg-primary/10 font-bold")}><span>+{f.szazalek}%</span><span className="tabular-nums">{szam(f.ft)}</span></div>)}
-          </div>
-        </div>
-      </div>
-      <Ajanlat e={e} />
-      <Reszlet e={e} />
-    </div>
-  );
-}
-
-// ───────────────────────── 3 · Szakasz-kártyák ─────────────────────────
-function Terv3({ e, a, jarmuCimke }: { e: KozosEredmeny; a: Adat; jarmuCimke: string | null }) {
-  return (
-    <div className="flex flex-col gap-2.5">
-      <Fejlec e={e} jarmuCimke={jarmuCimke} />
-      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${a.sz.length}, minmax(0, 1fr))` }}>
-        {a.sz.map((s, i) => (
-          <div key={i} className={cn("rounded-xl p-2.5 text-xs ring-1", s.tipus === "rakott" ? "bg-primary/5 ring-primary/30" : "bg-amber-50 ring-amber-200")}>
-            <div className={cn("text-[10px] font-bold uppercase tracking-wide", SZOVEG[s.tipus])}>{NEV[s.tipus]}</div>
-            <div className="truncate text-[11px] text-muted-foreground">{varos(s.honnan)} → {varos(s.hova)}</div>
-            <div className="mt-1 font-mono text-xl font-bold tabular-nums">{szam(s.km)}<span className="text-xs font-normal"> km</span></div>
-            <div className="tabular-nums text-muted-foreground">{s.perc ? ido(s.perc) : "—"} óra</div>
-            <div className="mt-1 flex justify-between tabular-nums"><span className="text-muted-foreground">útdíj</span>{szam(s.utdijFt)}</div>
-            <div className="flex justify-between tabular-nums"><span className="text-muted-foreground">üzemanyag</span>{szam(s.uzemanyagFt)}</div>
-            <div className="flex justify-between border-t border-foreground/10 font-bold tabular-nums"><span>költség</span>{szam(s.utdijFt + s.uzemanyagFt)}</div>
-          </div>
-        ))}
-      </div>
-      <div className="flex items-center justify-between gap-2 rounded-xl bg-foreground px-3 py-2 text-background">
-        <div className="text-xs tabular-nums">{szam(a.km)} km · {ido(a.perc)} · üres {a.uresPct}% · + napi {ft(a.napi)}</div>
-        <div className="text-right"><span className="text-[10px] opacity-70">önköltség </span><b className="font-mono tabular-nums">{ft(a.ossz)}</b><span className="text-[10px] opacity-70"> · {a.ftKm != null ? szam(a.ftKm) : "—"} Ft/rkm</span></div>
-      </div>
-      <Letra a={a} />
-      <Ajanlat e={e} />
-      <Reszlet e={e} />
-    </div>
-  );
-}
-
-// ───────────────────────── 4 · Döntés-fókusz ─────────────────────────
-function Terv4({ e, a, jarmuCimke }: { e: KozosEredmeny; a: Adat; jarmuCimke: string | null }) {
-  const javasolt = a.fokok.find((f) => f.szazalek === 20);
-  const tile = (cim: string, ertek: string, al: string, kiemelt = false) => (
-    <div className={cn("rounded-xl p-2.5", kiemelt ? "bg-primary text-primary-foreground" : "bg-muted/60")}>
-      <div className={cn("text-[10px] font-semibold uppercase tracking-wide", kiemelt ? "opacity-80" : "text-muted-foreground")}>{cim}</div>
-      <div className="font-mono text-lg font-bold tabular-nums">{ertek}</div>
-      <div className={cn("text-[10px]", kiemelt ? "opacity-80" : "text-muted-foreground")}>{al}</div>
-    </div>
-  );
-  return (
-    <div className="flex flex-col gap-2.5">
-      <Fejlec e={e} jarmuCimke={jarmuCimke} />
-      <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
-        {tile("Önköltség", ft(a.ossz), `${a.ftKm != null ? szam(a.ftKm) : "—"} Ft / rakott km`)}
-        {tile("Javasolt ár +20%", javasolt ? ft(javasolt.ft) : "—", javasolt?.eur != null ? `${szam(javasolt.eur)} € · +10%: ${szam(a.fokok[0]?.ft ?? 0)}` : "árlétra", true)}
-        {tile("Üres km", `${a.uresPct}%`, `${szam(a.km - (a.sz.find((s) => s.tipus === "rakott")?.km ?? 0))} km a ${szam(a.km)}-ből`)}
-      </div>
-      <div className="flex flex-col divide-y divide-foreground/5 text-xs">
-        {a.sz.map((s, i) => (
-          <div key={i} className="flex items-center gap-2 py-1.5">
-            <span className={cn("h-6 w-1.5 shrink-0 rounded-full", SZIN[s.tipus])} />
-            <span className="w-28 shrink-0 font-semibold">{NEV[s.tipus]}</span>
-            <span className="min-w-0 flex-1 truncate text-muted-foreground">{varos(s.honnan)} → {varos(s.hova)}</span>
-            <span className="w-16 text-right font-bold tabular-nums">{szam(s.km)} km</span>
-            <span className="w-10 text-right tabular-nums text-muted-foreground">{s.perc ? ido(s.perc) : "—"}</span>
-            <span className="w-20 text-right tabular-nums">{ft(s.utdijFt + s.uzemanyagFt)}</span>
-          </div>
-        ))}
-        <div className="flex items-center gap-2 py-1.5 text-muted-foreground">
-          <span className="h-6 w-1.5 shrink-0" /><span className="flex-1">Napi költség (sofőr + kocsi) · {e.napok} nap</span><span className="w-20 text-right tabular-nums">{ft(a.napi)}</span>
-        </div>
-      </div>
-      <Ajanlat e={e} />
-      <Reszlet e={e} />
-    </div>
-  );
-}
-
-// ───────────────────────── 5 · Sűrű táblázat ─────────────────────────
-function Terv5({ e, a, jarmuCimke }: { e: KozosEredmeny; a: Adat; jarmuCimke: string | null }) {
-  const sor = (kulcs: string, cim: ReactNode, km: string, ido_: string, utdij: string, uzem: string, ossz: string, kiemelt = false) => (
-    <tr key={kulcs} className={cn("border-t border-foreground/5", kiemelt && "border-foreground/20 font-bold")}>
-      <td className="py-1 pr-2">{cim}</td><td className="text-right">{km}</td><td className="text-right">{ido_}</td><td className="text-right">{utdij}</td><td className="text-right">{uzem}</td><td className="text-right">{ossz}</td>
-    </tr>
-  );
-  return (
-    <div className="flex flex-col gap-2">
-      <Fejlec e={e} jarmuCimke={jarmuCimke} />
-      <table className="w-full text-xs tabular-nums">
-        <thead className="text-[10px] text-muted-foreground">
-          <tr><th className="text-left font-medium">Nettó</th><th className="text-right font-medium">km</th><th className="text-right font-medium">idő</th><th className="text-right font-medium">útdíj</th><th className="text-right font-medium">üzemanyag</th><th className="text-right font-medium">költség</th></tr>
-        </thead>
-        <tbody>
-          {a.sz.map((s, i) => sor(`sz${i}`,
-            <><span className={cn("font-semibold", SZOVEG[s.tipus])}>{NEV[s.tipus]}</span><span className="block text-[10px] text-muted-foreground">{varos(s.honnan)} → {varos(s.hova)}</span></>,
-            szam(s.km), s.perc ? ido(s.perc) : "—", szam(s.utdijFt), szam(s.uzemanyagFt), szam(s.utdijFt + s.uzemanyagFt)))}
-          {sor("napi", <span className="text-muted-foreground">Napi költség · {e.napok} nap</span>, "", "", "", "", szam(a.napi))}
-          {sor("ossz", "Önköltség", szam(a.km), ido(a.perc), szam(a.utdij), szam(a.uzem), szam(a.ossz), true)}
-        </tbody>
-      </table>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-muted/50 px-3 py-1.5 text-xs tabular-nums">
-        <span><b>{a.ftKm != null ? szam(a.ftKm) : "—"}</b> Ft/rakott km</span>
-        <span>üres <b>{a.uresPct}%</b></span>
-        {a.fokok.map((f) => <span key={f.szazalek} className={f.szazalek === 20 ? "font-bold text-primary" : ""}>+{f.szazalek}%: {szam(f.ft)}{f.eur != null ? ` / ${szam(f.eur)} €` : ""}</span>)}
-      </div>
-      <Ajanlat e={e} />
-      <Reszlet e={e} />
-    </div>
-  );
-}
-
-const TERVEK = [
-  { n: 1, nev: "Sáv + tábla", C: Terv1 },
-  { n: 2, nev: "Útvonal-lánc", C: Terv2 },
-  { n: 3, nev: "Szakasz-kártyák", C: Terv3 },
-  { n: 4, nev: "Döntés-fókusz", C: Terv4 },
-  { n: 5, nev: "Sűrű táblázat", C: Terv5 },
-];
-const TAR = "wwp-f2-kalk-eredmeny-terv";
-
 export function KalkEredmeny({ e, jarmuCimke }: { e: KozosEredmeny; jarmuCimke: string | null }) {
-  const [terv, setTerv] = useState(1);
-  useEffect(() => {
-    let el = true;
-    Promise.resolve().then(() => {
-      try { const t = Number(localStorage.getItem(TAR)); if (el && t >= 1 && t <= TERVEK.length) setTerv(t); } catch { /* nincs tároló */ }
-    });
-    return () => { el = false; };
-  }, []);
-  const valt = (n: number) => { setTerv(n); try { localStorage.setItem(TAR, String(n)); } catch { /* nincs tároló */ } };
-  const a = adat(e);
-  const T = TERVEK.find((t) => t.n === terv) ?? TERVEK[0];
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-foreground/10 bg-card p-3 text-sm">
-      <nav className="flex flex-wrap items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-[11px] ring-1 ring-amber-200" aria-label="Eredmény-tervek">
-        <b className="mr-1 text-amber-900">Terv:</b>
-        {TERVEK.map((t) => (
-          <button key={t.n} type="button" onClick={() => valt(t.n)}
-            className={cn("rounded-full px-2 py-0.5 font-semibold", t.n === terv ? "bg-amber-600 text-white" : "text-amber-900 hover:bg-amber-100")}>
-            {t.n === terv ? `${t.n} · ${t.nev}` : t.n}
-          </button>
-        ))}
-      </nav>
-      <T.C e={e} a={a} jarmuCimke={jarmuCimke} />
+      <SavTabla e={e} a={adat(e)} jarmuCimke={jarmuCimke} />
     </div>
   );
 }
