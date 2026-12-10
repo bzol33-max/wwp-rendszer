@@ -138,12 +138,23 @@ const TAMOGATOTT_MIME_TIPUSOK = new Set([
   ...EXCEL_MIME_TIPUSOK, // Excel-megbízás (2026-10-06: Endo-Star, régi .xls sablon) — lib/fuvarozas/import/excel.ts
 ]);
 async function listazDriveFajlok(drive: ReturnType<typeof driveClient>): Promise<DriveFile[]> {
-  const res = await drive.files.list({
-    q: `'${DRIVE_FOLDER_ID}' in parents and trashed = false`,
-    fields: "files(id, name, mimeType)",
-    pageSize: 200,
-  });
-  return (res.data.files ?? [])
+  // LAPOZVA (2026-12-10): egy lekérés legfeljebb egy oldalt ad. 2026-11-12
+  // óta több mint 200 fájl van a mappában, és a régi egyoldalas (pageSize
+  // 200) lekérés a többit — köztük az új megbízásokat — sosem látta.
+  const osszes: { id?: string | null; name?: string | null; mimeType?: string | null }[] = [];
+  let pageToken: string | undefined;
+  for (let oldal = 0; oldal < 50; oldal++) {
+    const res = await drive.files.list({
+      q: `'${DRIVE_FOLDER_ID}' in parents and trashed = false`,
+      fields: "nextPageToken, files(id, name, mimeType)",
+      pageSize: 1000,
+      pageToken,
+    });
+    osszes.push(...(res.data.files ?? []));
+    pageToken = res.data.nextPageToken ?? undefined;
+    if (!pageToken) break;
+  }
+  return osszes
     .filter((f): f is DriveFile => !!f.id && !!f.name && !!f.mimeType)
     .filter((f) => TAMOGATOTT_MIME_TIPUSOK.has(f.mimeType))
     .filter((f) => !nyilvanvaloanNemMegbizas(f.name));
