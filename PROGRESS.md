@@ -1,5 +1,11 @@
 # PROGRESS
 
+## 2026-12-11 — GPS-érintés: fel nem rakott fuvar lerakója nem viheti el más fuvar érkezését
+- Élesben (AOPU-427, Gergő): a #478 (Nyíregyháza → Balkány) még fel sem rakott lerakója kapta a #483 balkányi érkezését (azonos cím), ezért „ott 08:49 óta” látszott, a #483 lerakója pedig GPS-érintés nélkül maradt.
+- Ok: `idovonal.ts` párosítás — felrakó-látogatás híján a lerakót csak a felrakási ablak kezdetéhez mérte. Javítás: `felrakoNelkulLerakhat` — ilyenkor csak akkor teljesülhet, ha a felrakó nem ítélhető meg (nincs geokódolható felrakó), a fuvar lezárt, a nyomvonal a felrakóról indul, vagy a felrakás korábbról igazolt (tárolt GPS-érkezés / kézi „Felrakva”, a figyelő adja át: `felrakoIgazoltFuvarok`).
+- Teszt: `scripts/teszt-erintes.mts` 3g (a régi kóddal 2 hiba, az újjal 92/92); teljes `npm run teszt`, typecheck, lint zöld.
+- Migráció 055: a #478 lerakójának téves 12-11-i GPS-érintése nullázva (élesben lefutott, ellenőrizve).
+
 ## 2026-12-09 — Eredmény-kártya: az „1 · Sáv + tábla” a végleges; HU-GO a valódi méretekkel
 - Zoltán az 1-es tervet választotta: `kalk-eredmeny.tsx` csak ezt tartalmazza (a 2–5 és a váltósáv törölve).
 - Kalkulátor ↔ 3D térkép eltérés oka: a kalkulátor HU-GO hívása 0 méretű járművel és engedett komppal ment (a térkép 4 × 2,55 × 16,5 m, komp nélkül) → más (rövidebb, a szerelvénynek nem járható) utat adott (Tompaládony → Szombathely 30 vs 36 km). Javítva: `utdijkalkulacio.ts` a valódi méretekkel, komp nélkül, új gyorsítótár-kulccsal; a tárolt kalkulációk VERZIO 4 → újraszámolódnak.
