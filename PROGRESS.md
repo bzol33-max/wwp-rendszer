@@ -1,5 +1,11 @@
 # PROGRESS
 
+## 2026-12-11 — Becslés: péntek felrakás → hétfői lerakás esetén a kocsi hazamegy (Zoltán)
+- Eddig a motor a fuvar megállói között nem nézte a megbízás szerinti napot: Gergő #479-ét (Nyíradony péntek → Nagykáta hétfő) péntek ~21:12-re vitte le, utána „szombat 01:31 hazaér”-t írt.
+- Új szabály (`heti-utemterv-alap.ts` `UtemFuvar.hazaKozben` / `kozbenHaza`): ha egy megálló napja későbbi, mint a mostani nap másnapja, a kocsi rakottan hazamegy (Szakoly, ott végez), és a megálló napján 06:00-kor onnan indul. A már felrakott, úton lévő kocsira is él (a mostani helyéről). A másnapi előbb lerakás (2026-12-03) változatlan.
+- `heti-utemterv.ts`: a szükséges HU-GO szakaszok (előző pont → telephely, telephely → megálló) csak valódi több napos résnél kerülnek lekérésre (`kozbenHazaIndexek`).
+- Teszt: `scripts/teszt-het-utemterv.ts` 15 (régi kóddal 2 hiba, újjal 91/91); `npm run teszt`, typecheck, lint zöld.
+
 ## 2026-12-11 — GPS-érintés: fel nem rakott fuvar lerakója nem viheti el más fuvar érkezését
 - Élesben (AOPU-427, Gergő): a #478 (Nyíregyháza → Balkány) még fel sem rakott lerakója kapta a #483 balkányi érkezését (azonos cím), ezért „ott 08:49 óta” látszott, a #483 lerakója pedig GPS-érintés nélkül maradt.
 - Ok: `idovonal.ts` párosítás — felrakó-látogatás híján a lerakót csak a felrakási ablak kezdetéhez mérte. Javítás: `felrakoNelkulLerakhat` — ilyenkor csak akkor teljesülhet, ha a felrakó nem ítélhető meg (nincs geokódolható felrakó), a fuvar lezárt, a nyomvonal a felrakóról indul, vagy a felrakás korábbról igazolt (tárolt GPS-érkezés / kézi „Felrakva”, a figyelő adja át: `felrakoIgazoltFuvarok`).

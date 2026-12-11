@@ -476,5 +476,24 @@ const kisvarda = (id: string, n: string, rakLe = 45): UtemFuvar =>
   eq("14 fel nem rakott fuvar reggel indul", megT(rn, 0)[0][2], "2026-10-14T06:20");
 }
 
+// 15. Fuvaron belüli hazamenet (2026-12-11, Gergő #479): pénteken rakodik Nyíradonyban, a lerakó a
+//     megbízás szerint hétfői (Nagykáta) — nem viszi le péntek este, hanem rakottan hazamegy (Szakoly),
+//     és hétfőn reggel onnan indul. Ha a lerakó csak másnapi, marad az előbb lerakás (2026-12-03).
+{
+  const PH: UtemParam = { ...P, hazaVaros: "Szakoly", tilalmak: [] };
+  const hk = { 1: { oda: { perc: 30, km: 25, becsles: false }, vissza: { perc: 210, km: 215, becsles: false } } };
+  const f = { ...F("479", "ber", 130000, [M("felrako", "Nyíradony", "2026-12-11", null, null, 45), M("lerako", "Nagykáta", "2026-12-14", null, null, 45)], [[200, 200]], [20, 15]), hazaKozben: hk };
+  const napok4 = ["2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14"];
+  const r = utemterv([f], K("2026-12-11T15:00"), PH, napok4);
+  eq("15 felrakás pénteken", megT(r, 0)[0].slice(2, 5), ["2026-12-11T15:20", "2026-12-11T15:20", "2026-12-11T16:05"]);
+  eq("15 péntek: hazaér Szakolyba", r.napok.find((n) => n.nap === "2026-12-11")?.vegez, { ido: "2026-12-11T16:35", varos: "Szakoly", mod: "haza" });
+  eq("15 lerakás hétfőn reggel, Szakolyról", megT(r, 0)[1][2], "2026-12-14T09:30");
+  eq("15 szombaton nincs vezetés", nap(r, "2026-12-12")?.vezetesPerc, 0);
+  // Másnapi lerakó: marad a mai érkezés (előbb lerakás), hazamenet nélkül.
+  const g = { ...F("x", "ber", 100000, [M("felrako", "Nyíradony", "2026-12-10", null, null, 45), M("lerako", "Nagykáta", "2026-12-11", null, null, 45)], [[200, 200]], [20, 15]), hazaKozben: hk };
+  const r2 = utemterv([g], K("2026-12-10T10:00"), PH, ["2026-12-10", "2026-12-11"]);
+  eq("15 másnapi lerakó: aznap odaér", megT(r2, 0)[1][2], "2026-12-10T14:25");
+}
+
 console.log(`teszt-het-utemterv: ${ok} ok, ${bad} hiba`);
 if (bad) process.exit(1);

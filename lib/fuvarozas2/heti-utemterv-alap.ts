@@ -57,6 +57,14 @@ export type UtemFuvar = {
   haza?: { perc: number; km: number; becsles: boolean };
   /** Ráállás a telephelyről az első megállóig — ha a kocsi előtte hazament. */
   raallasOtthonrol?: { perc: number; km: number; becsles: boolean };
+  /**
+   * Fuvaron belüli hazamenet (2026-12-11, Zoltán): ha egy megálló (jellemzően a lerakó) a megbízás szerint
+   * nem másnap, hanem később van (péntek felrakás → hétfő lerakás), a kocsi nem viszi le előbb: a hazaVaros-ra
+   * megy, ott végez, és a megálló napjának reggelén indul onnan. Kulcs: a megálló indexe; `oda` az előző
+   * pontról (0-s indexnél a kocsi mostani helyéről) a telephelyig, `vissza` a telephelyről a megállóig.
+   * A „másnap” előbb lerakás (2026-12-03) marad: az csak egy napnyi eltérésnél él.
+   */
+  hazaKozben?: Record<number, { oda: { perc: number; km: number; becsles: boolean }; vissza: { perc: number; km: number; becsles: boolean } }>;
 };
 export type UtemKezdes = {
   ido: string;                 // a lánc legkorábbi kezdése (pl. holnap 06:00, vagy most)
@@ -255,6 +263,22 @@ export function utemterv(fuvarok: UtemFuvar[], kezdes: UtemKezdes, p: UtemParam,
   };
   let otthon = false;
 
+  /**
+   * Fuvaron belüli hazamenet (UtemFuvar.hazaKozben): ha a megálló napja későbbi, mint a mostani nap
+   * másnapja, rakottan hazamegy, ott végez, és a megálló napjának reggelén onnan indul. Igaz, ha így ment.
+   */
+  const kozbenHaza = (f: UtemFuvar, i: number, m: UtemMegallo, napKm: Map<string, number>): boolean => {
+    const h = f.hazaKozben?.[i];
+    if (!h || !p.hazaVaros || m.nap <= napEltol(napja(t), 1)) return false;
+    vezet(h.oda.perc, h.oda.km, true, napKm);
+    g(napja(t)).vegez = { ido: helyi(t), varos: p.hazaVaros, mod: "haza" };
+    const indulas = foglaltUtan(Math.max(t, valos(`${m.nap}T${p.napKezdes}`)));
+    allas(indulas - t);
+    t = indulas;
+    vezet(h.vissza.perc, h.vissza.km, true, napKm);
+    return true;
+  };
+
   for (let fi = 0; fi < fuvarok.length; fi++) {
     const f = fuvarok[fi];
     const elozo = fi > 0 ? fuvarok[fi - 1] : null;
@@ -279,11 +303,15 @@ export function utemterv(fuvarok: UtemFuvar[], kezdes: UtemKezdes, p: UtemParam,
         // ha a lerakó csak másnapra szól, akkor is azt kell látni, mikor ér oda (2026-12-03: Micó 17:24-kor
         // Debrecennél járt, a becslés mégis „holnap 06:24”-et írt, mert reggel 6-tól számolta az utat).
         const uton = fi === 0 && !!f.raallasRakott && !f.rakottanAll;
-        const indulas = foglaltUtan(eloreAll || uton ? t : Math.max(t, valos(`${m.nap}T${p.napKezdes}`)));
-        allas(indulas - t);
-        t = indulas;
-        vezet(raallas.perc, raallas.km, !!f.raallasRakott, napKm);
-      } else {
+        if (uton && kozbenHaza(f, i, m, napKm)) {
+          // Rakottan úton, de a lerakó csak napok múlva van: hazamegy vele, és a lerakó napján indul.
+        } else {
+          const indulas = foglaltUtan(eloreAll || uton ? t : Math.max(t, valos(`${m.nap}T${p.napKezdes}`)));
+          allas(indulas - t);
+          t = indulas;
+          vezet(raallas.perc, raallas.km, !!f.raallasRakott, napKm);
+        }
+      } else if (!kozbenHaza(f, i, m, napKm)) {
         const sz = f.szakaszok[i - 1] ?? { perc: 0, km: 0, becsles: false };
         vezet(sz.perc, sz.km, true, napKm);
       }

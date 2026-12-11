@@ -335,6 +335,11 @@ export async function szamoljUtemtervet(b: UtemBemenet, opciok: UtemOpciok = {})
       const { f, megallok, honnan } = elok[i];
       igeny(honnan.pont, megallok[0]?.pont ?? null);
       for (let j = 1; j < megallok.length; j++) igeny(megallok[j - 1].pont, megallok[j].pont);
+      // Fuvaron belüli hazamenet (UtemFuvar.hazaKozben): a megálló nem másnap, hanem később van.
+      for (const j of kozbenHazaIndexek(megallok, i === 0 && elok[i].raallasRakott && !!l.most ? b.ma : null)) {
+        igeny(j === 0 ? l.most : megallok[j - 1].pont, b.telephely.pont);
+        igeny(b.telephely.pont, megallok[j].pont);
+      }
       const kov = elok[i + 1];
       const vegNap = megallok[megallok.length - 1].nap;
       if (!kov || kov.megallok[0].nap > napEltol(vegNap, 1)) {
@@ -402,6 +407,14 @@ export async function szamoljUtemtervet(b: UtemBemenet, opciok: UtemOpciok = {})
           && ((k) => !!k && (k < b.ma || maNemMunkanap))((megallokFuvar.get(f.id) ?? []).filter((x) => x.kesz && x.keszNap).map((x) => x.keszNap!).sort().pop()) ? { rakottanAll: true } : {}),
         ...(hazaKell.has(f.id) && megallok[megallok.length - 1].pont ? { haza: ismertSzakasz(megallok[megallok.length - 1].pont!, b.telephely.pont) } : {}),
         ...(otthonrolKell.has(f.id) && megallok[0].pont ? { raallasOtthonrol: ismertSzakasz(b.telephely.pont, megallok[0].pont!) } : {}),
+        ...((() => {
+          const hk: NonNullable<UtemFuvar["hazaKozben"]> = {};
+          for (const j of kozbenHazaIndexek(megallok, idx === 0 && raallasRakott && !!l.most ? b.ma : null)) {
+            const honnanPont = j === 0 ? l.most : megallok[j - 1].pont;
+            if (honnanPont && megallok[j].pont) hk[j] = { oda: ismertSzakasz(honnanPont, b.telephely.pont), vissza: ismertSzakasz(b.telephely.pont, megallok[j].pont!) };
+          }
+          return Object.keys(hk).length ? { hazaKozben: hk } : {};
+        })()),
       }));
       let kezdes: UtemKezdes = { ido: `${elso}T${NAP_KEZDES}`, folyamatosPerc: 0, napiPerc: 0 };
       if (maMod) {
@@ -416,6 +429,18 @@ export async function szamoljUtemtervet(b: UtemBemenet, opciok: UtemOpciok = {})
       ki.set(l.kod, null);
     }
   }
+  return ki;
+}
+
+/**
+ * Mely megállók előtt megy haza a kocsi a fuvaron belül (UtemFuvar.hazaKozben): ahol a megálló napja
+ * későbbi, mint az előző megálló napjának másnapja. A 0. megálló csak a már felrakott, úton lévő
+ * kocsinál számít (`rakottanUtonMa` = a mai nap) — ott az előző megálló kész, a viszonyítás a ma.
+ */
+function kozbenHazaIndexek(megallok: { nap: string }[], rakottanUtonMa: string | null): number[] {
+  const ki: number[] = [];
+  if (rakottanUtonMa && megallok[0] && megallok[0].nap > napEltol(rakottanUtonMa, 1)) ki.push(0);
+  for (let j = 1; j < megallok.length; j++) if (megallok[j].nap > napEltol(megallok[j - 1].nap, 1)) ki.push(j);
   return ki;
 }
 
