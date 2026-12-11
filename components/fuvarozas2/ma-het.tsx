@@ -151,7 +151,7 @@ function MegalloSor({ r, becsult, maOdaerhet, ma }: { r: Extract<TukorSor, { tip
       </Link>
       {maOdaerhet && !r.teny && r.allapot !== "kesz" ? (
         <div className="pl-9 text-[13px] font-semibold text-[var(--f2-amb)]" title="A terv a megbízás napja (hazamegy, akkor viszi). Ha átveszik előbb, a vezetési időbe még belefér — érdemes telefonálni (nyitvatartást a rendszer nem ismer).">
-          ☎ {napSzo(maOdaerhet, ma)} ~{hhmm(maOdaerhet)}-ra odaérhet — ha átveszik
+          ☎ {napSzo(maOdaerhet, ma)} ~{hhmm(maOdaerhet)} odaérhet — ha átveszik
         </div>
       ) : null}
       {kiemelt && r.allas ? <div className="pl-9"><AllasSor a={r.allas} varos={r.varos} /></div> : null}
@@ -306,7 +306,7 @@ function FuvarKartya({ f, e, szerep, j, szerk = false }: { f: NapCella["fuvarok"
     return (
       <Link href={reszlet(f.id)} className={cn("block px-1 text-[13px] hover:underline", MEDDO)}>
         ↑ #{f.id} {f.cim} · {szerep === "utolso"
-          ? `lerakás ${f.leVaros} (megbízás szerint)${le ? (le.erkezes.slice(0, 10) < f.leNap ? ` · a kocsi már ${napSzo(le.erkezes)} ~${hhmm(le.erkezes)} odaér` : ` · várható ${hhmm(le.erkezes)}`) : ""}${le?.maOdaerhet ? ` · ☎ ${napSzo(le.maOdaerhet)} ~${hhmm(le.maOdaerhet)}-ra odaérhet, ha átveszik` : ""}`
+          ? `lerakás ${f.leVaros} (megbízás szerint)${le ? (le.erkezes.slice(0, 10) < f.leNap ? ` · a kocsi már ${napSzo(le.erkezes)} ~${hhmm(le.erkezes)} odaér` : ` · várható ${hhmm(le.erkezes)}`) : ""}${le?.maOdaerhet ? ` · ☎ ${napSzo(le.maOdaerhet)} ~${hhmm(le.maOdaerhet)} odaérhet, ha átveszik` : ""}`
           : "úton"}
       </Link>
     );

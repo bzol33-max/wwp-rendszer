@@ -5,6 +5,7 @@
 - Új szabály (`heti-utemterv-alap.ts` `UtemFuvar.hazaKozben` / `kozbenHaza`): ha egy megálló napja későbbi, mint a mostani nap másnapja, a kocsi rakottan hazamegy (Szakoly, ott végez), és a megálló napján 06:00-kor onnan indul. A már felrakott, úton lévő kocsira is él (a mostani helyéről). A másnapi előbb lerakás (2026-12-03) változatlan.
 - `heti-utemterv.ts`: a szükséges HU-GO szakaszok (előző pont → telephely, telephely → megálló) csak valódi több napos résnél kerülnek lekérésre (`kozbenHazaIndexek`).
 - Teszt: `scripts/teszt-het-utemterv.ts` 15 (régi kóddal 2 hiba, újjal 91/91); `npm run teszt`, typecheck, lint zöld.
+- Kiegészítés (Zoltán: „sok mindentől függ — vezetési idő, nyitvatartás —, tálald meg a megfelelő jelölést”): a terv a megbízás napja marad, de ha egyenesen még aznap odaérne és a napi vezetési keret (a 4,5 órás szünettel) belefér, a megálló alatt „☎ ma ~HH:MM odaérhet — ha átveszik” jelzés látszik (`MegalloEredmeny.maOdaerhet`, `ma-het.tsx`), a lerakás napjának sorában is. Nyitvatartást a rendszer nem ismer. Teszt: 96/96.
 
 ## 2026-12-11 — GPS-érintés: fel nem rakott fuvar lerakója nem viheti el más fuvar érkezését
 - Élesben (AOPU-427, Gergő): a #478 (Nyíregyháza → Balkány) még fel sem rakott lerakója kapta a #483 balkányi érkezését (azonos cím), ezért „ott 08:49 óta” látszott, a #483 lerakója pedig GPS-érintés nélkül maradt.
