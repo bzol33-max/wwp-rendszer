@@ -489,10 +489,21 @@ const kisvarda = (id: string, n: string, rakLe = 45): UtemFuvar =>
   eq("15 péntek: hazaér Szakolyba", r.napok.find((n) => n.nap === "2026-12-11")?.vegez, { ido: "2026-12-11T16:35", varos: "Szakoly", mod: "haza" });
   eq("15 lerakás hétfőn reggel, Szakolyról", megT(r, 0)[1][2], "2026-12-14T09:30");
   eq("15 szombaton nincs vezetés", nap(r, "2026-12-12")?.vezetesPerc, 0);
+  eq("15 jelzés: ma még odaérhetne (16:05 + 200 p)", r.fuvarok[0].megallok[1].maOdaerhet, "2026-12-11T19:25");
+  // Kevés vezetési idő (ma már 8 órát vezetett): nem fér bele, nincs jelzés.
+  const rk = utemterv([f], K("2026-12-11T15:00", 0, 480), PH, napok4);
+  eq("15 vezetési idő nem fér bele: nincs jelzés", rk.fuvarok[0].megallok[1].maOdaerhet, undefined);
   // Másnapi lerakó: marad a mai érkezés (előbb lerakás), hazamenet nélkül.
   const g = { ...F("x", "ber", 100000, [M("felrako", "Nyíradony", "2026-12-10", null, null, 45), M("lerako", "Nagykáta", "2026-12-11", null, null, 45)], [[200, 200]], [20, 15]), hazaKozben: hk };
   const r2 = utemterv([g], K("2026-12-10T10:00"), PH, ["2026-12-10", "2026-12-11"]);
   eq("15 másnapi lerakó: aznap odaér", megT(r2, 0)[1][2], "2026-12-10T14:25");
+  eq("15 másnapi lerakónál nincs külön jelzés", r2.fuvarok[0].megallok[1].maOdaerhet, undefined);
+  // Felrakott, úton lévő kocsi (Micó #481): hétfői lerakó → hazamegy, de jelzi, hogy ma odaérhet.
+  const u = { ...F("481", "ber", 260000, [M("lerako", "Nyíregyháza", "2026-12-14", null, null, 60)], [], [240, 270]), raallasRakott: true,
+    hazaKozben: { 0: { oda: { perc: 270, km: 295, becsles: false }, vissza: { perc: 30, km: 35, becsles: false } } } };
+  const ru = utemterv([u], K("2026-12-11T12:00", 0, 280), PH, napok4);
+  eq("15 rakott kocsi: hétfőn rak le", megT(ru, 0)[0][2], "2026-12-14T06:30");
+  eq("15 rakott kocsi: ma odaérhet jelzés", ru.fuvarok[0].megallok[0].maOdaerhet, "2026-12-11T16:00");
 }
 
 console.log(`teszt-het-utemterv: ${ok} ok, ${bad} hiba`);

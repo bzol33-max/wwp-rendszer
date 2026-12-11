@@ -118,7 +118,7 @@ function AllasSor({ a, varos }: { a: TukorAllas; varos: string | null }) {
 }
 
 /** Egy megálló egy sorban: FEL/LE · város · TERV → TÉNY. Állás-sor és kontakt csak az aktuális megállónál. */
-function MegalloSor({ r, becsult, ma }: { r: Extract<TukorSor, { tipus: "megallo" }>; becsult?: string; ma?: string }) {
+function MegalloSor({ r, becsult, maOdaerhet, ma }: { r: Extract<TukorSor, { tipus: "megallo" }>; becsult?: string; /** Későbbi napra szóló megállónál: aznap még odaérne (vezetési időn belül) — telefonálni, átveszik-e. */ maOdaerhet?: string; ma?: string }) {
   // A megbízás szerinti nap/ablak (terv) MELLETT a becsült odaérés is látszik — akkor is, ha a megálló csak
   // másnapra szól: ha a kocsi már ma odaér, oda lehet telefonálni, lerakhat-e előbb (Zoltán, 2026-12-03).
   const odaer = becsult && !r.teny && r.allapot !== "kesz" ? becsult : null;
@@ -149,6 +149,11 @@ function MegalloSor({ r, becsult, ma }: { r: Extract<TukorSor, { tipus: "megallo
           {eltSzoveg ? <span className={cn("font-semibold", tenySzin)}>{eltSzoveg}</span> : null}
         </span>
       </Link>
+      {maOdaerhet && !r.teny && r.allapot !== "kesz" ? (
+        <div className="pl-9 text-[13px] font-semibold text-[var(--f2-amb)]" title="A terv a megbízás napja (hazamegy, akkor viszi). Ha átveszik előbb, a vezetési időbe még belefér — érdemes telefonálni (nyitvatartást a rendszer nem ismer).">
+          ☎ {napSzo(maOdaerhet, ma)} ~{hhmm(maOdaerhet)}-ra odaérhet — ha átveszik
+        </div>
+      ) : null}
       {kiemelt && r.allas ? <div className="pl-9"><AllasSor a={r.allas} varos={r.varos} /></div> : null}
       {kiemelt && (r.ceg || r.telefon) ? (
         <div className="flex flex-wrap gap-x-3 pl-9 text-[13px]">
@@ -165,17 +170,21 @@ function CsoportSorok({ sorok, e, ma }: { sorok: TukorSor[]; e?: FuvarEredmeny; 
   // (csak ha a típus is egyezik — különben inkább nem írunk becslést).
   const hatra = sorok.map((r, i) => ({ r, i })).filter((x) => x.r.tipus === "megallo" && x.r.allapot !== "kesz");
   const becsult = new Map<number, string>();
+  const maOdaerhet = new Map<number, string>();
   const em = e?.megallok ?? [];
   for (let k = 1; k <= Math.min(hatra.length, em.length); k++) {
     const sor = hatra[hatra.length - k];
     const m = em[em.length - k];
-    if (sor.r.tipus === "megallo" && sor.r.felLe === m.tipus) becsult.set(sor.i, m.erkezes);
+    if (sor.r.tipus === "megallo" && sor.r.felLe === m.tipus) {
+      becsult.set(sor.i, m.erkezes);
+      if (m.maOdaerhet) maOdaerhet.set(sor.i, m.maOdaerhet);
+    }
   }
   return (
     <>
       {sorok.map((r, i) => r.tipus === "allas"
         ? <AllasSor key={`a${i}`} a={r.allas} varos={null} />
-        : r.tipus === "megallo" ? <MegalloSor key={`m${i}`} r={r} becsult={becsult.get(i)} ma={ma} /> : null)}
+        : r.tipus === "megallo" ? <MegalloSor key={`m${i}`} r={r} becsult={becsult.get(i)} maOdaerhet={maOdaerhet.get(i)} ma={ma} /> : null)}
     </>
   );
 }
@@ -297,7 +306,7 @@ function FuvarKartya({ f, e, szerep, j, szerk = false }: { f: NapCella["fuvarok"
     return (
       <Link href={reszlet(f.id)} className={cn("block px-1 text-[13px] hover:underline", MEDDO)}>
         ↑ #{f.id} {f.cim} · {szerep === "utolso"
-          ? `lerakás ${f.leVaros} (megbízás szerint)${le ? (le.erkezes.slice(0, 10) < f.leNap ? ` · a kocsi már ${napSzo(le.erkezes)} ~${hhmm(le.erkezes)} odaér` : ` · várható ${hhmm(le.erkezes)}`) : ""}`
+          ? `lerakás ${f.leVaros} (megbízás szerint)${le ? (le.erkezes.slice(0, 10) < f.leNap ? ` · a kocsi már ${napSzo(le.erkezes)} ~${hhmm(le.erkezes)} odaér` : ` · várható ${hhmm(le.erkezes)}`) : ""}${le?.maOdaerhet ? ` · ☎ ${napSzo(le.maOdaerhet)} ~${hhmm(le.maOdaerhet)}-ra odaérhet, ha átveszik` : ""}`
           : "úton"}
       </Link>
     );

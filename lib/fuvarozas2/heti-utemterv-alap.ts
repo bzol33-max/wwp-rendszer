@@ -90,6 +90,12 @@ export type MegalloEredmeny = {
   nap?: string;
   erkezes: string; kezdes: string; tavozas: string; varakozasPerc: number;
   tartalekPerc: number | null; // ablakIg − erkezes (percben); nincs ablakIg → null
+  /**
+   * Fuvaron belüli hazamenetnél (UtemFuvar.hazaKozben): mikor érne oda még aznap, ha egyenesen menne —
+   * csak ha a vezetési idő (napi keret, szünet) belefér. A terv a megbízás napja; ez csak jelzés, hogy
+   * érdemes-e telefonálni, átveszik-e előbb (nyitvatartást nem ismerünk). (2026-12-11, Zoltán)
+   */
+  maOdaerhet?: string;
 };
 export type FuvarEredmeny = {
   id: string;
@@ -267,9 +273,18 @@ export function utemterv(fuvarok: UtemFuvar[], kezdes: UtemKezdes, p: UtemParam,
    * Fuvaron belüli hazamenet (UtemFuvar.hazaKozben): ha a megálló napja későbbi, mint a mostani nap
    * másnapja, rakottan hazamegy, ott végez, és a megálló napjának reggelén onnan indul. Igaz, ha így ment.
    */
+  let maOdaerhet: string | null = null;
   const kozbenHaza = (f: UtemFuvar, i: number, m: UtemMegallo, napKm: Map<string, number>): boolean => {
     const h = f.hazaKozben?.[i];
     if (!h || !p.hazaVaros || m.nap <= napEltol(napja(t), 1)) return false;
+    // Egyenes út még aznap: csak ha a napi vezetési keret belefér (a 4,5 órás szünettel); kamionstopot nem nézünk.
+    const egyenes = i === 0 ? f.raallas.perc : (f.szakaszok[i - 1]?.perc ?? 0);
+    const keret = p.napiMaxPerc > 0 ? p.napiMaxPerc - napi : Infinity;
+    if (egyenes > 0 && egyenes <= keret) {
+      const szunet = p.szunetUtanPerc > 0 && folyamatos + egyenes > p.szunetUtanPerc ? p.szunetPerc : 0;
+      const erk = t + egyenes + szunet;
+      if (napja(erk) === napja(t)) maOdaerhet = helyi(erk);
+    }
     vezet(h.oda.perc, h.oda.km, true, napKm);
     g(napja(t)).vegez = { ido: helyi(t), varos: p.hazaVaros, mod: "haza" };
     const indulas = foglaltUtan(Math.max(t, valos(`${m.nap}T${p.napKezdes}`)));
@@ -316,6 +331,8 @@ export function utemterv(fuvarok: UtemFuvar[], kezdes: UtemKezdes, p: UtemParam,
         vezet(sz.perc, sz.km, true, napKm);
       }
       const erkezes = t;
+      const ezMaOdaerhet = maOdaerhet;
+      maOdaerhet = null;
       g(napja(erkezes)).vegez = null;
       // Előreállás: a kocsi előző nap odaért — aznap ott végez, a rakodás a tervezett napon indul.
       const korabban = eloreAll && napja(erkezes) < m.nap;
@@ -337,6 +354,7 @@ export function utemterv(fuvarok: UtemFuvar[], kezdes: UtemKezdes, p: UtemParam,
         erkezes: helyi(erkezes), kezdes: helyi(kezd), tavozas: helyi(tavozas),
         varakozasPerc: varakozas,
         tartalekPerc: m.ablakIg ? valos(m.ablakIg) - erkezes : null,
+        ...(ezMaOdaerhet ? { maOdaerhet: ezMaOdaerhet } : {}),
       });
     }
 
