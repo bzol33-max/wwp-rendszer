@@ -759,11 +759,13 @@ export function megalloJeloltjei(
 
 export function jelolMegallokat(
   fuvarokMegalloi: TervezettMegallo[][],
-  szakaszok: IdovonalSzakasz[]
+  szakaszok: IdovonalSzakasz[],
+  /** Fuvaronként: a felrakó már korábban igazolva (tárolt GPS-érkezés vagy kézi „Felrakva”) — ld. felrakoNelkulLerakhat. */
+  felrakoIgazolva: boolean[] = []
 ): TervezettMegallo[][] {
   const allasok = szakaszok.filter((sz): sz is Extract<IdovonalSzakasz, { tipus: "allas" }> => sz.tipus === "allas");
   const pontok = idovonalPontjai(szakaszok);
-  const elso = parositMegallokat(fuvarokMegalloi, allasok, pontok);
+  const elso = parositMegallokat(fuvarokMegalloi, allasok, pontok, felrakoIgazolva);
 
   // A csak napra szóló lerakó-ablak előrehozása a fuvar első GPS-felrakásáig
   // (lásd TervezettMegallo.ablakTagithato): a korábban lerakott megálló így
@@ -782,7 +784,7 @@ export function jelolMegallokat(
       return { ...m, ablakKezdet: new Date(rakodas) };
     });
   });
-  return tagitva ? parositMegallokat(tagitott, allasok, pontok) : elso;
+  return tagitva ? parositMegallokat(tagitott, allasok, pontok, felrakoIgazolva) : elso;
 }
 
 /**
@@ -806,10 +808,34 @@ export function lerakasFelrakasUtan(
   return true;
 }
 
+/**
+ * Teljesülhet-e a lerakó GPS szerint úgy, hogy a nyomvonalban nincs a fuvar
+ * felrakójának elfogadható látogatása. Csak akkor, ha a felrakót a GPS nem
+ * tudja megítélni (nincs felrakó, vagy egyik sem geokódolható), vagy a
+ * felrakás már korábban igazolva van (tárolt GPS-érkezés, kézi „Felrakva”,
+ * előre rakodás). Élesben (2026-12-11, AOPU-427) enélkül a még fel sem
+ * rakott #478 Balkány-lerakója vitte el a #483 balkányi érkezését: a kocsi
+ * ugyanarra a címre vitte a #483-at, és a #478 „ott 08:49 óta” lett.
+ */
+export function felrakoNelkulLerakhat(
+  megallok: TervezettMegallo[],
+  felrakoIgazolva: boolean,
+  kezdoPont: { lat: number; lon: number } | null = null
+): boolean {
+  // A lezárt (Teljesítve) fuvar felrakása megtörtént — a lezárás előtti lerakó-látogatását megkaphatja.
+  if (felrakoIgazolva || megallok.some((m) => m.fuvarLezarva)) return true;
+  const felrakok = megallok.filter((m) => m.tipus === "felrako" && m.lat != null && m.lon != null && m.pontossag !== "ismeretlen");
+  if (felrakok.length === 0) return true;
+  // A nyomvonal a felrakóról indul (ott állt / rakodott az ablak előtt):
+  // a felrakás a trip-előzmény előtt történt, ez is igazolás.
+  return !!kezdoPont && felrakok.some((m) => haversineKm(kezdoPont.lat, kezdoPont.lon, m.lat as number, m.lon as number) <= cimSugarKm(m.pontossag));
+}
+
 function parositMegallokat(
   fuvarokMegalloi: TervezettMegallo[][],
   allasok: Extract<IdovonalSzakasz, { tipus: "allas" }>[],
-  pontok: { lat: number; lon: number; at: number }[]
+  pontok: { lat: number; lon: number; at: number }[],
+  felrakoIgazolva: boolean[] = []
 ): TervezettMegallo[][] {
   // A nap ÖSSZES tervezett megállója egy listában, hogy a párosítás a jármű
   // egész napjára érvényes legyen, ne fuvaronként külön. Enélkül ugyanaz a
@@ -893,6 +919,7 @@ function parositMegallokat(
 
   for (const p of parok) {
     if (fuvarokMegalloi[p.fi][p.mi].tipus !== "lerako") continue;
+    if (!felrakasFuvaronkent[p.fi].elso && !felrakoNelkulLerakhat(fuvarokMegalloi[p.fi], !!felrakoIgazolva[p.fi], pontok[0] ?? null)) continue;
     if (!lerakasFelrakasUtan(p.latogatas, felrakasFuvaronkent[p.fi])) continue;
     lefoglal(p);
   }

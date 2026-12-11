@@ -340,6 +340,33 @@ function vezetes(honnan: { lat: number; lon: number }, hova: { lat: number; lon:
   eq("a felrakó kész, a távozás a meghosszabbított vég", jelolMegallokat([f], all)[0][0].tenylegesTavozas?.getTime(), veg);
 }
 
+// 3g) Két fuvar azonos lerakóval, a második még fel sincs rakva (élesben
+//     2026-12-11, AOPU-427): a #483 Nyíradony→Balkány le van szállítva, a
+//     #478 Nyíregyháza→Balkány felrakása délután lesz. A balkányi érkezés a
+//     #483-é, a #478 lerakója nem kaphatja meg; korábbról igazolt felrakással
+//     (kézi „Felrakva” / tárolt GPS) viszont igen.
+{
+  const NYIRADONY = { lat: 47.6897, lon: 21.9106 };
+  const NYIREGYHAZA = { lat: 47.9554, lon: 21.7167 };
+  const BALKANY = { lat: 47.7695, lon: 21.863 };
+  const SZAKOLY = { lat: 47.7631, lon: 21.9157 };
+  const nap = (o: number, p = 0) => t(o, p, 11);
+  const f478 = [megallo(0, "felrako", NYIREGYHAZA, nap(0)), megallo(1, "lerako", BALKANY, nap(0))];
+  const f483 = [megallo(0, "felrako", NYIRADONY, nap(0)), megallo(1, "lerako", BALKANY, nap(0))];
+  const ma: IdovonalSzakasz[] = [
+    { tipus: "indulas", idopont: nap(6, 30), cim: null, lat: SZAKOLY.lat, lon: SZAKOLY.lon },
+    vezetes(SZAKOLY, NYIRADONY, nap(6, 30), nap(6, 56)),
+    allas(NYIRADONY, nap(6, 56), 82),
+    vezetes(NYIRADONY, BALKANY, nap(8, 18), nap(8, 49)),
+    allas(BALKANY, nap(8, 49), 50),
+  ];
+  const [a478, a483] = jelolMegallokat([f478, f483], ma);
+  eq("fel nem rakott fuvar lerakója nem kapja a másik fuvar érkezését", a478[1].tenylegesIdo, null);
+  eq("a leszállított fuvar lerakója kapja a balkányi érkezést", a483[1].tenylegesIdo?.toISOString(), nap(8, 49).toISOString());
+  const [b478] = jelolMegallokat([f478, f483], ma, [true, false]);
+  eq("korábbról igazolt felrakásnál a lerakó teljesülhet", b478[1].tenylegesIdo?.toISOString(), nap(8, 49).toISOString());
+}
+
 // 3e) Lezárt fuvar nem kaphat a lezárása utáni látogatást: a tegnapi #134
 //     (Gyöngyöshalász→Debrecen, ma 09:25-kor Teljesítve) felrakója és a mai
 //     #135 felrakója ugyanaz a cím; a mai 11:01-es érkezés a #135-é.

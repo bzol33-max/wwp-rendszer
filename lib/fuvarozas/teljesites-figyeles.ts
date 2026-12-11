@@ -67,6 +67,22 @@ async function nyitottTavozasuFuvarok(ids: string[]): Promise<Set<string>> {
 }
 
 /**
+ * Mely fuvarok felrakója igazolt már korábbról (tárolt GPS-érkezés vagy kézi
+ * „Felrakva”, pl. előre rakodás) — ezeknél a lerakó akkor is teljesülhet, ha
+ * a felrakás kiesik a trip-ablakból (lásd idovonal.ts felrakoNelkulLerakhat).
+ */
+async function felrakoIgazoltFuvarok(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const sorok = await query<{ id: string }>(
+    `select distinct megbizas_id::text as id from fuvar_megallok
+      where megbizas_id = any($1::bigint[]) and tipus = 'felrako'
+        and (gps_erkezes is not null or sofor_kesz_at is not null)`,
+    [ids]
+  );
+  return new Set(sorok.map((r) => r.id));
+}
+
+/**
  * A figyelő életjele (rendszer_eletjel, 043): a Rendszer lap ebből látja,
  * fut-e a kör. Soha nem dob — ha a tábla még nincs meg (migráció előtt),
  * csak naplóz.
@@ -241,9 +257,11 @@ export async function futtatTeljesitesFigyeles(): Promise<TeljesitesFigyelesEred
         }; nyomvonal vége: ${utolso ? `${utolso.tipus}${utolso.tipus !== "indulas" && utolso.elo ? " (élő)" : ""}` : "üres"}`
       );
 
+      const felrakoIgazolt = await felrakoIgazoltFuvarok(sajat.map((s) => s.id));
       const jelolt = jelolMegallokat(
         fuvarok.map((f) => f.megallok),
-        szakaszok
+        szakaszok,
+        fuvarok.map((f) => felrakoIgazolt.has(f.sor.id))
       );
 
       const erintesek = fuvarok.flatMap((f, i) =>
